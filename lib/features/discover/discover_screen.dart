@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../../core/widgets/platform_scan_image.dart';
 
 import 'package:flutter/material.dart';
 
@@ -746,12 +746,12 @@ class DiscoverScreenState extends State<DiscoverScreen> {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: Image.file(
-              File(scan.imagePath),
+            child: PlatformScanImage(
+              imagePath: scan.imagePath,
               width: 44,
               height: 44,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
+              fallback: Container(
                 width: 44,
                 height: 44,
                 color: st.tint,

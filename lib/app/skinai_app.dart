@@ -3,7 +3,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/l10n/app_language.dart';
 import '../core/theme/app_theme.dart';
+import '../features/guest/guest_setup_sheet.dart';
 import '../features/onboarding/onboarding_screen.dart';
+import '../services/guest_profile_storage.dart';
 import 'app_navigation.dart';
 
 class SkinAiApp extends StatelessWidget {
@@ -54,6 +56,14 @@ class _StartGateState extends State<_StartGate> {
     await prefs.setBool(_seenKey, true);
     if (!mounted) return;
     setState(() => _seen = true);
+    final existing = await GuestProfileStorage.load();
+    if (existing == null && mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          GuestSetupSheet.show(context, canDismiss: true);
+        }
+      });
+    }
   }
 
   @override

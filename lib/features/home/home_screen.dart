@@ -4,10 +4,15 @@ import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../models/product.dart';
+import '../../services/guest_profile_storage.dart';
 import '../../services/product_data_service.dart';
 import '../../services/questionnaire_storage.dart';
 import '../../services/recommendation_service.dart';
 import '../../services/scan_history_storage.dart';
+import '../assistant/skin_assistant_sheet.dart';
+import '../bottle_scanner/bottle_scanner_screen.dart';
+import '../guest/guest_setup_sheet.dart';
+import '../passport/skin_passport_screen.dart';
 import '../product/product_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -49,6 +54,7 @@ class HomeScreenState extends State<HomeScreen> {
   }
 
   Future<_HomeSnapshot> _fetchSnapshot() async {
+    final guest = await GuestProfileStorage.load();
     final answers = await QuestionnaireStorage.loadAnswers();
     final scanStorage = ScanHistoryStorage();
     final scans = await scanStorage.getScans();
@@ -78,11 +84,57 @@ class HomeScreenState extends State<HomeScreen> {
     }
 
     return _HomeSnapshot(
+      guest: guest,
       answers: answers,
       latestOrSelectedScan: activeScan,
       totalScans: scans.length,
       topMatches: topMatches,
     );
+  }
+
+  Future<void> _openGuestSetup(GuestProfile? current) async {
+    final updated = await GuestSetupSheet.show(
+      context,
+      initialProfile: current,
+    );
+    if (updated != null && mounted) {
+      await refresh();
+    }
+  }
+
+  Future<void> _startNextVisitorKiosk() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          context.tr('Next Booth Visitor?', 'Pelawat Seterusnya?'),
+        ),
+        content: Text(
+          context.tr(
+            'Clears the current visitor\'s quiz, face scan and nickname for a fresh kiosk demo (anonymous booth counts are kept).',
+            'Memadam sesi pelawat semasa untuk demo baharu (statistik pameran tanpa nama dikekalkan).',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(context.tr('Cancel', 'Batal')),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(context.tr('Start Fresh', 'Mula Baharu')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await QuestionnaireStorage.deleteAllAnswers();
+    await ScanHistoryStorage().clearHistory();
+    await GuestProfileStorage.clearGuest();
+    if (!mounted) return;
+    await refresh();
+    if (!mounted) return;
+    await _openGuestSetup(null);
   }
 
   String _greeting(BuildContext context) {
@@ -178,10 +230,13 @@ class HomeScreenState extends State<HomeScreen> {
       future: _snapshotFuture,
       builder: (context, snapshot) {
         final data = snapshot.data;
+        final guest = data?.guest;
         final quizSkinType = data?.answers?['skinType']?.toString();
         final sensitivity = data?.answers?['sensitivity']?.toString();
         final scan = data?.latestOrSelectedScan;
         final effectiveSkinType = quizSkinType ?? scan?.skinType;
+        final hasNickname =
+            guest != null && guest.nickname.isNotEmpty && guest.nickname != 'Guest';
 
         return RefreshIndicator(
           onRefresh: refresh,
@@ -194,32 +249,90 @@ class HomeScreenState extends State<HomeScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _greeting(context),
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.muted,
+                      child: GestureDetector(
+                        onTap: () => _openGuestSetup(guest),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    hasNickname
+                                        ? '${_greeting(context)}, ${guest.nickname}'
+                                        : _greeting(context),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.muted,
+                                    ),
+                                  ),
+                                ),
+                                if (guest != null) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.plum.withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      guest.ageShortLabel(context.isMalay),
+                                      style: const TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppTheme.plum,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'SkinAI',
-                            style: AppTheme.display(30, color: AppTheme.plum),
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            Text(
+                              'SkinAI',
+                              style: AppTheme.display(30, color: AppTheme.plum),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     const LanguageToggle(),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
+                    Tooltip(
+                      message: context.tr(
+                        'Kiosk Mode: Next Visitor',
+                        'Mod Kiosk: Pelawat Seterusnya',
+                      ),
+                      child: GestureDetector(
+                        onTap: _startNextVisitorKiosk,
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: AppTheme.softShadow,
+                          ),
+                          child: const Icon(
+                            Icons.person_add_alt_1_rounded,
+                            color: AppTheme.plum,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     GestureDetector(
                       onTap: widget.onProfileTap,
                       child: Container(
-                        width: 44,
-                        height: 44,
+                        width: 40,
+                        height: 40,
                         decoration: BoxDecoration(
                           color: Colors.white,
                           shape: BoxShape.circle,
@@ -228,7 +341,7 @@ class HomeScreenState extends State<HomeScreen> {
                         child: const Icon(
                           Icons.face_retouching_natural,
                           color: AppTheme.plum,
-                          size: 22,
+                          size: 20,
                         ),
                       ),
                     ),
@@ -326,6 +439,121 @@ class HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ActionBentoCard(
+                            icon: Icons.document_scanner_rounded,
+                            accent: const Color(0xFF7B4AA8),
+                            title: context.tr(
+                              'Bottle OCR Scan',
+                              'Imbas Botol INCI',
+                            ),
+                            subtitle: context.tr(
+                              'Scan any bottle label live',
+                              'Imbas label botol sebenar',
+                            ),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const BottleScannerScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _ActionBentoCard(
+                            icon: Icons.qr_code_2_rounded,
+                            accent: const Color(0xFFC27A2C),
+                            title: context.tr(
+                              'QR Skin Passport',
+                              'Pasport Kulit QR',
+                            ),
+                            subtitle: context.tr(
+                              'Zero-DB shareable report',
+                              'Laporan QR tanpa pelayan',
+                            ),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => SkinPassportScreen(
+                                    onNextVisitorReset: _startNextVisitorKiosk,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    SoftCard(
+                      onTap: () => SkinAssistantSheet.show(context),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF3E1833), Color(0xFF7A3059)],
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: const Icon(
+                              Icons.auto_awesome_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  context.tr(
+                                    'Ask SkinAI Skincare Advisor',
+                                    'Tanya Penasihat Skincare SkinAI',
+                                  ),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  context.tr(
+                                    'Offline AI Q&A for ingredients, RM budget & routines',
+                                    'Soal jawab AI luar talian tentang ramuan, bajet & rutin',
+                                  ),
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 11.8,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            color: Colors.white70,
+                            size: 16,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -814,12 +1042,14 @@ class HomeScreenState extends State<HomeScreen> {
 }
 
 class _HomeSnapshot {
+  final GuestProfile? guest;
   final Map<String, dynamic>? answers;
   final ScanRecord? latestOrSelectedScan;
   final int totalScans;
   final List<Product> topMatches;
 
   const _HomeSnapshot({
+    required this.guest,
     required this.answers,
     required this.latestOrSelectedScan,
     required this.totalScans,

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../../services/guest_profile_storage.dart';
 import '../../services/questionnaire_storage.dart';
 import 'questionnaire_data.dart';
 import 'quiz_result_screen.dart';
@@ -119,14 +120,17 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
   Future<void> _saveQuestionnaire() async {
     setState(() => _isSaving = true);
 
-    final inferredSkinType = QuestionnaireData.inferSkinType(
+    final assessment = QuestionnaireData.assessSkinQuiz(
       afternoonFeel: _situationAnswers['afternoonFeel'],
+      cheekTexture: _situationAnswers['cheekTexture'],
       afterWashFeel: _situationAnswers['afterWashFeel'],
-      aircondEffect: _situationAnswers['aircondEffect'],
-      skinGoal: _situationAnswers['skinGoal'],
       mainProblem: _situationAnswers['mainProblem'],
+      aircondEffect: _situationAnswers['aircondEffect'],
       poreLook: _situationAnswers['poreLook'],
+      newProductReaction: _situationAnswers['newProductReaction'],
+      skinGoal: _situationAnswers['skinGoal'],
     );
+    final inferredSkinType = assessment.skinType;
 
     final inferredConcerns = QuestionnaireData.inferConcerns(
       cheekTexture: _situationAnswers['cheekTexture'],
@@ -144,6 +148,10 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
 
     final answers = <String, dynamic>{
       'skinType': inferredSkinType,
+      'quizConfidence': assessment.confidencePercent,
+      'quizConfidenceBand': assessment.confidenceBand,
+      'skinTypeScores': assessment.scores,
+      'combinationBonusApplied': assessment.combinationBonusApplied,
       'skinConcerns': inferredConcerns,
       'sensitivity': inferredSensitivity,
       'skincareRoutine': _skincareRoutine,
@@ -157,6 +165,11 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
 
     try {
       await QuestionnaireStorage.saveAnswers(answers);
+      final guest = await GuestProfileStorage.load();
+      await GuestProfileStorage.recordBoothSession(
+        ageGroup: guest?.ageGroup,
+        skinType: inferredSkinType,
+      );
 
       if (!mounted) return;
       await Navigator.push<void>(

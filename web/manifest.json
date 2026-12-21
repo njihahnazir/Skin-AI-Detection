@@ -1,11 +1,11 @@
 {
-    "name": "skinai_app",
-    "short_name": "skinai_app",
+    "name": "SkinAI — AI Skincare Studio",
+    "short_name": "SkinAI",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FBF7F4",
+    "theme_color": "#4A1C3A",
+    "description": "AI-Based Skincare Product Recommendation System with On-Device Facial CNN, COSMILE INCI Decoding, and Product Comparison.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

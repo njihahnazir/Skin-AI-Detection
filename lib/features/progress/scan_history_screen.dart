@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../../core/widgets/platform_scan_image.dart';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -117,10 +117,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
 
     try {
       await _storage.deleteScan(record);
-      final imageFile = File(record.imagePath);
-      if (await imageFile.exists()) {
-        await imageFile.delete();
-      }
+      await PlatformScanImage.deleteLocalFile(record.imagePath);
       await _loadScans();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -562,7 +559,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
   }
 
   Widget _buildScanCard(BuildContext context, ScanRecord record) {
-    final imageFile = File(record.imagePath);
     final isSelected = _selectedScanKey == _storage.scanKey(record);
     final isEligible = record.confidence >= 80;
     final style = SkinTypeStyle.of(record.skinType);
@@ -583,16 +579,18 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                 child: SizedBox(
                   width: 78,
                   height: 94,
-                  child: imageFile.existsSync()
-                      ? Image.file(imageFile, fit: BoxFit.cover)
-                      : Container(
-                          color: style.tint,
-                          child: Icon(
-                            style.icon,
-                            color: style.color,
-                            size: 30,
-                          ),
-                        ),
+                  child: PlatformScanImage(
+                    imagePath: record.imagePath,
+                    fit: BoxFit.cover,
+                    fallback: Container(
+                      color: style.tint,
+                      child: Icon(
+                        style.icon,
+                        color: style.color,
+                        size: 30,
+                      ),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 14),

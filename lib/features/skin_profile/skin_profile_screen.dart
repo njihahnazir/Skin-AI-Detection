@@ -1,4 +1,7 @@
-import 'dart:io';
+import '../../core/widgets/platform_scan_image.dart';
+import '../../services/guest_profile_storage.dart';
+import '../guest/guest_setup_sheet.dart';
+import '../passport/skin_passport_screen.dart';
 
 import 'package:flutter/material.dart';
 
@@ -50,10 +53,14 @@ class _SkinProfileScreenState extends State<SkinProfileScreen> {
   }
 
   Future<_ProfileBundle> _fetchBundle() async {
+    final guest = await GuestProfileStorage.load();
+    final boothStats = await GuestProfileStorage.loadBoothStats();
     final answers = await QuestionnaireStorage.loadAnswers();
     final scans = await _scanStorage.getScans();
     final selectedKey = await _scanStorage.getSelectedScanKey();
     return _ProfileBundle(
+      guest: guest,
+      boothStats: boothStats,
       answers: answers,
       scans: scans,
       selectedScanKey: selectedKey,
@@ -328,12 +335,12 @@ class _SkinProfileScreenState extends State<SkinProfileScreen> {
                         children: [
                           ClipRRect(
                             borderRadius: BorderRadius.circular(10),
-                            child: Image.file(
-                              File(activeScan.imagePath),
+                            child: PlatformScanImage(
+                              imagePath: activeScan.imagePath,
                               width: 44,
                               height: 44,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Container(
+                              fallback: Container(
                                 width: 44,
                                 height: 44,
                                 color: Colors.white24,
@@ -553,8 +560,74 @@ class _SkinProfileScreenState extends State<SkinProfileScreen> {
 
           const SizedBox(height: 16),
 
+          if (bundle.guest != null || bundle.boothStats.totalSessions > 0) ...[
+            FadeSlideIn(
+              index: 4,
+              child: SoftCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr(
+                        'Guest Age-Safety & Booth Insights',
+                        'Keselamatan Umur & Statistik Pameran',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (bundle.guest != null) ...[
+                      _infoRow(
+                        Icons.person_outline_rounded,
+                        context.tr('Guest Nickname', 'Nama Panggilan Tetamu'),
+                        bundle.guest!.nickname,
+                      ),
+                      _infoRow(
+                        Icons.cake_outlined,
+                        context.tr('Age Group', 'Kumpulan Umur'),
+                        bundle.guest!.ageLabel(context.isMalay),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.plum.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          bundle.guest!.ageGuidance(context.isMalay),
+                          style: const TextStyle(
+                            fontSize: 12.2,
+                            color: AppTheme.ink,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (bundle.boothStats.totalSessions > 0) ...[
+                      const Divider(height: 22),
+                      Text(
+                        context.tr(
+                          'Anonymous Booth Sessions: ${bundle.boothStats.totalSessions} (zero personal data stored)',
+                          'Sesi Pameran Tanpa Nama: ${bundle.boothStats.totalSessions} (tiada data peribadi disimpan)',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 12.2,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.muted,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+
           FadeSlideIn(
-            index: 4,
+            index: 5,
             child: _buildSettingsCard(context),
           ),
         ],
@@ -673,6 +746,49 @@ class _SkinProfileScreenState extends State<SkinProfileScreen> {
             const Divider(height: 24),
             SizedBox(
               width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const SkinPassportScreen(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                label: Text(
+                  context.tr(
+                    'Open QR Digital Skin Passport',
+                    'Buka Pasport Kulit Digital QR',
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  final current = await GuestProfileStorage.load();
+                  if (!context.mounted) return;
+                  final updated = await GuestSetupSheet.show(
+                    context,
+                    initialProfile: current,
+                  );
+                  if (updated != null && mounted) _refreshProfile();
+                },
+                icon: const Icon(Icons.badge_outlined, size: 18),
+                label: Text(
+                  context.tr(
+                    'Edit Guest Nickname & Age Group',
+                    'Ubah Nama Panggilan & Kumpulan Umur',
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: widget.onRetakeQuiz,
                 icon: const Icon(Icons.quiz_outlined, size: 18),
@@ -717,11 +833,15 @@ class _SkinProfileScreenState extends State<SkinProfileScreen> {
 }
 
 class _ProfileBundle {
+  final GuestProfile? guest;
+  final BoothStats boothStats;
   final Map<String, dynamic>? answers;
   final List<ScanRecord> scans;
   final String? selectedScanKey;
 
   const _ProfileBundle({
+    required this.guest,
+    required this.boothStats,
     required this.answers,
     required this.scans,
     required this.selectedScanKey,

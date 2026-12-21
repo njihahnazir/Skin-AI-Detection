@@ -14,6 +14,7 @@ class AppTheme {
   static const Color ink = Color(0xFF231A22); // main text
   static const Color muted = Color(0xFF8A7D86); // secondary text
   static const Color line = Color(0xFFEADFD8); // borders
+  static const Color divider = line;
   static const Color success = Color(0xFF3F9C7F);
   static const Color warning = Color(0xFFE09245);
   static const Color danger = Color(0xFFD0505E);

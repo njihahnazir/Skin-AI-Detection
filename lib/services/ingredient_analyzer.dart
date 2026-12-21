@@ -2,6 +2,22 @@ import '../models/product.dart';
 
 enum WatchOutSeverity { high, medium, info }
 
+class ActiveConflict {
+  final String titleEn;
+  final String titleMs;
+  final String detailEn;
+  final String detailMs;
+  final WatchOutSeverity severity;
+
+  const ActiveConflict({
+    required this.titleEn,
+    required this.titleMs,
+    required this.detailEn,
+    required this.detailMs,
+    required this.severity,
+  });
+}
+
 class KeyActiveHit {
   final String id;
   final String displayName;
@@ -429,6 +445,7 @@ class IngredientAnalyzer {
     String? skinType,
     String? sensitivity,
     List<String> avoidList = const [],
+    String? ageGroup,
   }) {
     final items = product.ingredients;
     final classified = <ClassifiedIngredient>[];
@@ -459,6 +476,7 @@ class IngredientAnalyzer {
         lowerFunc,
         skinType: skinType,
         sensitivity: sensitivity,
+        ageGroup: ageGroup,
       );
       if (watchOut != null) {
         watchOuts.add(watchOut);
@@ -511,6 +529,158 @@ class IngredientAnalyzer {
       watchOuts: watchOuts,
       classifiedIngredients: classified,
     );
+  }
+
+  /// Parses raw INCI text from a live bottle OCR scan or user paste and
+  /// produces a complete IngredientReport using the exact same decoder.
+  static IngredientReport analyzeRawInciText(
+    String rawText, {
+    String? skinType,
+    String? sensitivity,
+    List<String> avoidList = const [],
+    String? ageGroup,
+  }) {
+    final tokens = parseRawInciTokens(rawText);
+    final ingredients = <ProductIngredient>[];
+    for (int i = 0; i < tokens.length; i++) {
+      final name = tokens[i];
+      ingredients.add(
+        ProductIngredient(
+          order: i + 1,
+          name: name,
+          searchKey: name.toLowerCase(),
+          functions: '',
+          normalizedFunctionGroups: '',
+          verificationStatus: 'Live Bottle Scan',
+          isSourceChecked: false,
+          requiresManualReview: false,
+        ),
+      );
+    }
+
+    final synthetic = Product(
+      id: 'LIVE-OCR',
+      name: 'Scanned Bottle',
+      brand: 'Live Label',
+      category: 'Skincare',
+      productSize: '',
+      priceRM: null,
+      regularPriceRM: null,
+      listedSkinType: 'For all',
+      listedConcerns: '',
+      description: '',
+      howToUse: '',
+      warnings: '',
+      sourceUrl: '',
+      isFacialProduct: true,
+      ingredients: ingredients,
+    );
+
+    return analyze(
+      synthetic,
+      skinType: skinType,
+      sensitivity: sensitivity,
+      avoidList: avoidList,
+      ageGroup: ageGroup,
+    );
+  }
+
+  /// Extracts clean ingredient names from OCR text or pasted bottle labels.
+  static List<String> parseRawInciTokens(String rawText) {
+    var cleaned = rawText.replaceAll('\r', ' ').replaceAll('\n', ', ');
+    final headerMatch = RegExp(
+      r'(ingredients?|ramuan|kandungan)\s*[:\-]\s*',
+      caseSensitive: false,
+    ).firstMatch(cleaned);
+    if (headerMatch != null) {
+      cleaned = cleaned.substring(headerMatch.end);
+    }
+
+    final parts = cleaned.split(RegExp(r'[,;•·|]+'));
+    final seen = <String>{};
+    final out = <String>[];
+    for (var part in parts) {
+      part = part.replaceAll(RegExp(r'\s+'), ' ').trim();
+      part = part.replaceAll(RegExp(r'^[\.\-\*\(\)]+|[\.\-\*]+$'), '').trim();
+      if (part.length < 2 || part.length > 65) continue;
+      if (RegExp(r'^\d+([.,]\d+)?%?$').hasMatch(part)) continue;
+      final key = part.toLowerCase();
+      if (seen.add(key)) {
+        out.add(part);
+      }
+    }
+    return out;
+  }
+
+  /// Detects potential active-ingredient conflicts when layering or comparing
+  /// 2-3 products in the same skincare routine.
+  static List<ActiveConflict> detectConflicts(List<Product> products) {
+    if (products.length < 2) return const [];
+
+    bool hasId(IngredientReport r, String id) =>
+        r.keyActives.any((a) => a.id == id);
+
+    final reports = products.map((p) => analyze(p)).toList();
+    final retinolProducts = <String>[];
+    final ahaProducts = <String>[];
+    final bhaProducts = <String>[];
+    final vitCProducts = <String>[];
+
+    for (int i = 0; i < products.length; i++) {
+      final r = reports[i];
+      final label = '${products[i].brand} ${products[i].name}';
+      if (hasId(r, 'retinoid')) retinolProducts.add(label);
+      if (hasId(r, 'aha')) ahaProducts.add(label);
+      if (hasId(r, 'salicylic_acid')) bhaProducts.add(label);
+      if (hasId(r, 'vitamin_c')) vitCProducts.add(label);
+    }
+
+    final conflicts = <ActiveConflict>[];
+
+    if (retinolProducts.isNotEmpty &&
+        (ahaProducts.isNotEmpty || bhaProducts.isNotEmpty)) {
+      conflicts.add(
+        const ActiveConflict(
+          titleEn: 'Retinoid + Exfoliating Acid (AHA/BHA)',
+          titleMs: 'Retinoid + Asid Pengelupas (AHA/BHA)',
+          detailEn:
+              'Layering Retinol with AHA/BHA in the same routine can over-exfoliate and irritate the skin barrier. Use on alternate nights.',
+          detailMs:
+              'Menggunakan Retinol bersama AHA/BHA dalam rutin yang sama boleh merengsakan lapisan kulit. Selang-selikan pada malam berbeza.',
+          severity: WatchOutSeverity.high,
+        ),
+      );
+    }
+
+    if (retinolProducts.isNotEmpty && vitCProducts.isNotEmpty) {
+      conflicts.add(
+        const ActiveConflict(
+          titleEn: 'Retinoid + Vitamin C Separation Tip',
+          titleMs: 'Tip Pengasingan Retinoid + Vitamin C',
+          detailEn:
+              'Using Vitamin C in the morning (with SPF) and Retinol at night maximizes benefits while reducing stinging.',
+          detailMs:
+              'Gunakan Vitamin C pada waktu pagi (bersama pelindung UV) dan Retinol pada waktu malam untuk kesan terbaik tanpa pedih.',
+          severity: WatchOutSeverity.medium,
+        ),
+      );
+    }
+
+    if (ahaProducts.isNotEmpty && bhaProducts.isNotEmpty) {
+      conflicts.add(
+        const ActiveConflict(
+          titleEn: 'Multiple Exfoliating Acids (AHA + BHA)',
+          titleMs: 'Gabungan Asid Pengelupas (AHA + BHA)',
+          detailEn:
+              'Combining separate AHA and BHA products frequently may dry out sensitive skin. Limit to 2–3 nights per week.',
+          detailMs:
+              'Menggabungkan produk AHA dan BHA secara kerap boleh mengeringkan kulit sensitif. Hadkan kepada 2–3 malam seminggu.',
+          severity: WatchOutSeverity.medium,
+        ),
+      );
+    }
+
+    return conflicts;
   }
 
   static KeyActiveHit? _detectActive(String rawName, String lowerName) {
@@ -570,10 +740,48 @@ class IngredientAnalyzer {
     String lowerFunc, {
     String? skinType,
     String? sensitivity,
+    String? ageGroup,
   }) {
     final isSensitive =
         sensitivity == 'Often' || sensitivity == 'Sometimes';
     final normalizedSkin = (skinType ?? '').toLowerCase();
+    final isTeen = ageGroup == 'under_18';
+
+    // Age-safe guardrail for teens / children (<18): block harsh Retinoids & flag strong acids.
+    if (isTeen &&
+        (lowerName.contains('retinol') ||
+            lowerName.contains('retinal') ||
+            lowerName.contains('retinyl') ||
+            lowerName.contains('adapalene'))) {
+      return WatchOutHit(
+        tag: 'Age safety (<18)',
+        categoryEn: 'Age Guardrail (<18): Retinoid',
+        categoryMs: 'Amaran Umur (<18): Retinoid',
+        ingredientName: rawName,
+        reasonEn:
+            'Retinoids are strong anti-aging actives generally not recommended for under-18 skin without dermatologist advice.',
+        reasonMs:
+            'Retinoid ialah bahan anti-penuaan kuat yang tidak digalakkan untuk umur bawah 18 tanpa nasihat doktor kulit.',
+        severity: WatchOutSeverity.high,
+      );
+    }
+
+    if (isTeen &&
+        (lowerName.contains('glycolic acid') ||
+            lowerName.contains('salicylic acid') ||
+            lowerName.contains('lactic acid'))) {
+      return WatchOutHit(
+        tag: 'Age safety (<18)',
+        categoryEn: 'Age Advisory (<18): Exfoliating Acid',
+        categoryMs: 'Nasihat Umur (<18): Asid Pengelupas',
+        ingredientName: rawName,
+        reasonEn:
+            'Strong exfoliating acids can irritate young skin barriers — start slowly and always wear sunscreen.',
+        reasonMs:
+            'Asid pengelupas kuat boleh merengsakan kulit remaja — mula secara perlahan dan sentiasa pakai pelindung UV.',
+        severity: WatchOutSeverity.medium,
+      );
+    }
 
     if (_isDryingAlcohol(lowerName)) {
       final highRisk = isSensitive || normalizedSkin == 'dry';

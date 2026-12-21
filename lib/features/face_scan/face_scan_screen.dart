@@ -1,14 +1,18 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/platform_scan_image.dart';
 import '../../services/face_scan_service.dart';
+import '../../services/guest_profile_storage.dart';
 import '../../services/scan_history_storage.dart';
+import '../passport/skin_passport_screen.dart';
 
 class FaceScanScreen extends StatefulWidget {
   final bool isActive;
@@ -26,6 +30,7 @@ class _FaceScanScreenState extends State<FaceScanScreen>
 
   final FaceScanService _faceScanService = FaceScanService();
   final ScanHistoryStorage _historyStorage = ScanHistoryStorage();
+  final ImagePicker _imagePicker = ImagePicker();
 
   bool _isInitializing = true;
   bool _isCapturing = false;
@@ -115,20 +120,10 @@ class _FaceScanScreenState extends State<FaceScanScreen>
     }
   }
 
-  Future<void> _captureAndAnalyze() async {
-    final controller = _cameraController;
-    if (controller == null || !controller.value.isInitialized) {
-      setState(() {
-        _scanErrorMessage = context.tr(
-          'Camera is not ready yet. Please try again.',
-          'Kamera belum bersedia. Sila cuba sebentar lagi.',
-        );
-      });
-      return;
-    }
-
-    if (_isCapturing) return;
-
+  Future<void> _analyzePickedOrCaptured({
+    String? filePath,
+    Uint8List? bytes,
+  }) async {
     setState(() {
       _isCapturing = true;
       _analysisStage = 1;
@@ -141,32 +136,24 @@ class _FaceScanScreenState extends State<FaceScanScreen>
     });
 
     try {
-      final XFile image = await controller.takePicture();
-      if (!mounted) return;
-
-      setState(() => _analysisStage = 2);
-      final faces = await _faceScanService.detectFaces(image.path);
-
-      if (faces.isEmpty) {
-        if (!mounted) return;
-        setState(() {
-          _noFaceDetected = true;
-        });
-        return;
-      }
-
-      final croppedPath = await _faceScanService.cropFaceImage(
-        image.path,
-        faces.first,
+      final outcome = await _faceScanService.analyzePhoto(
+        filePath: filePath,
+        imageBytes: bytes,
+        onStageChanged: (stage) {
+          if (mounted) setState(() => _analysisStage = stage);
+        },
       );
 
       if (!mounted) return;
-      setState(() => _analysisStage = 3);
+      if (outcome.noFaceDetected || outcome.prediction == null) {
+        setState(() => _noFaceDetected = true);
+        return;
+      }
 
-      final prediction = await _faceScanService.predictSkinType(croppedPath);
-
+      final prediction = outcome.prediction!;
+      final savedPath = outcome.savedImagePath ?? '';
       final record = ScanRecord(
-        imagePath: croppedPath,
+        imagePath: savedPath,
         skinType: prediction.skinType,
         confidence: prediction.confidence,
         scannedAt: DateTime.now(),
@@ -174,10 +161,15 @@ class _FaceScanScreenState extends State<FaceScanScreen>
       );
 
       await _historyStorage.addScan(record);
+      final guest = await GuestProfileStorage.load();
+      await GuestProfileStorage.recordBoothSession(
+        ageGroup: guest?.ageGroup,
+        skinType: prediction.skinType,
+      );
 
       if (!mounted) return;
       setState(() {
-        _savedImagePath = croppedPath;
+        _savedImagePath = savedPath;
         _prediction = prediction;
         _latestRecord = record;
       });
@@ -193,6 +185,58 @@ class _FaceScanScreenState extends State<FaceScanScreen>
           _analysisStage = 0;
         });
       }
+    }
+  }
+
+  Future<void> _captureAndAnalyze() async {
+    final controller = _cameraController;
+    if (controller == null || !controller.value.isInitialized) {
+      await _pickFromDevice(ImageSource.camera);
+      return;
+    }
+
+    if (_isCapturing) return;
+
+    try {
+      setState(() {
+        _isCapturing = true;
+        _analysisStage = 1;
+      });
+      final XFile image = await controller.takePicture();
+      final bytes = await image.readAsBytes();
+      if (!mounted) return;
+      await _analyzePickedOrCaptured(
+        filePath: kIsWeb ? null : image.path,
+        bytes: bytes,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isCapturing = false;
+        _analysisStage = 0;
+        _scanErrorMessage = error.toString();
+      });
+    }
+  }
+
+  Future<void> _pickFromDevice(ImageSource source) async {
+    if (_isCapturing) return;
+    try {
+      final XFile? picked = await _imagePicker.pickImage(
+        source: source,
+        preferredCameraDevice: CameraDevice.front,
+        imageQuality: 90,
+        maxWidth: 1280,
+      );
+      if (picked == null || !mounted) return;
+      final bytes = await picked.readAsBytes();
+      await _analyzePickedOrCaptured(
+        filePath: kIsWeb ? null : picked.path,
+        bytes: bytes,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _scanErrorMessage = error.toString());
     }
   }
 
@@ -329,9 +373,39 @@ class _FaceScanScreenState extends State<FaceScanScreen>
                 : context.tr('Capture & Analyse Skin', 'Tangkap & Analisis Kulit'),
             icon: Icons.camera_alt_rounded,
             loading: _isCapturing,
-            onPressed: (_isInitializing || _cameraError != null || _isCapturing)
-                ? null
-                : _captureAndAnalyze,
+            onPressed: _isCapturing ? null : _captureAndAnalyze,
+          ),
+
+          const SizedBox(height: 10),
+
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _isCapturing
+                      ? null
+                      : () => _pickFromDevice(ImageSource.gallery),
+                  icon: const Icon(Icons.photo_library_rounded, size: 18),
+                  label: Text(
+                    context.tr('Upload Face Photo', 'Muat Naik Foto Wajah'),
+                  ),
+                ),
+              ),
+              if (kIsWeb || _cameraError != null) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _isCapturing
+                        ? null
+                        : () => _pickFromDevice(ImageSource.camera),
+                    icon: const Icon(Icons.photo_camera_front_rounded, size: 18),
+                    label: Text(
+                      context.tr('Device Camera', 'Kamera Peranti'),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
 
           const SizedBox(height: 20),
@@ -629,8 +703,8 @@ class _FaceScanScreenState extends State<FaceScanScreen>
                 if (_savedImagePath != null)
                   ClipRRect(
                     borderRadius: BorderRadius.circular(16),
-                    child: Image.file(
-                      File(_savedImagePath!),
+                    child: PlatformScanImage(
+                      imagePath: _savedImagePath!,
                       width: 72,
                       height: 84,
                       fit: BoxFit.cover,
@@ -749,6 +823,27 @@ class _FaceScanScreenState extends State<FaceScanScreen>
                         ),
                       ),
                     ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const SkinPassportScreen(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                label: Text(
+                  context.tr(
+                    'Generate QR Digital Skin Passport',
+                    'Jana Pasport Kulit Digital QR',
+                  ),
+                ),
+              ),
             ),
           ],
         ),

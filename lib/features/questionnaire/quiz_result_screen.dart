@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../passport/skin_passport_screen.dart';
 import 'questionnaire_data.dart';
 
 class QuizResultScreen extends StatelessWidget {
@@ -81,6 +82,8 @@ class QuizResultScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final skinType = answers['skinType']?.toString() ?? 'Normal';
+    final quizConfidence = (answers['quizConfidence'] as num?)?.toDouble();
+    final quizBand = answers['quizConfidenceBand']?.toString() ?? '';
     final style = SkinTypeStyle.of(skinType);
     final concerns = _stringList(answers['skinConcerns']);
     final sensitivity = answers['sensitivity']?.toString() ?? 'Never';
@@ -148,6 +151,44 @@ class QuizResultScreen extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: AppTheme.display(34, color: Colors.white),
                   ),
+                  if (quizConfidence != null && quizConfidence > 0) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Text(
+                        quizBand == 'strong'
+                            ? context.tr(
+                                'Quiz Confidence: ${quizConfidence.toStringAsFixed(0)}% • Strong match',
+                                'Keyakinan Kuiz: ${quizConfidence.toStringAsFixed(0)}% • Padanan kukuh',
+                              )
+                            : (quizBand == 'moderate'
+                                ? context.tr(
+                                    'Quiz Confidence: ${quizConfidence.toStringAsFixed(0)}% • Moderate (verify with Face Scan)',
+                                    'Keyakinan Kuiz: ${quizConfidence.toStringAsFixed(0)}% • Sederhana (sahkan dengan Imbasan Wajah)',
+                                  )
+                                : context.tr(
+                                    'Quiz Confidence: ${quizConfidence.toStringAsFixed(0)}% • Mixed signs — try AI Face Scan',
+                                    'Keyakinan Kuiz: ${quizConfidence.toStringAsFixed(0)}% • Tanda bercampur — cuba Imbasan Wajah AI',
+                                  )),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   Text(
                     context.tr(style.descEn, style.descMs),
@@ -358,6 +399,28 @@ class QuizResultScreen extends StatelessWidget {
             ),
             icon: Icons.auto_awesome,
             onPressed: () => Navigator.pop(context),
+          ),
+
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const SkinPassportScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.qr_code_2_rounded, size: 19),
+              label: Text(
+                context.tr(
+                  'Show QR Digital Skin Passport',
+                  'Papar Pasport Kulit Digital QR',
+                ),
+              ),
+            ),
           ),
 
           const SizedBox(height: 14),

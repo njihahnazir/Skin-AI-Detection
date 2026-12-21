@@ -1,5 +1,21 @@
 import 'package:flutter/material.dart';
 
+class SkinQuizAssessment {
+  final String skinType;
+  final double confidencePercent;
+  final String confidenceBand; // 'strong' (>=60), 'moderate' (40-59), 'mixed' (<40)
+  final Map<String, int> scores;
+  final bool combinationBonusApplied;
+
+  const SkinQuizAssessment({
+    required this.skinType,
+    required this.confidencePercent,
+    required this.confidenceBand,
+    required this.scores,
+    required this.combinationBonusApplied,
+  });
+}
+
 class QuizOptionData {
   final String label;
   final String value;
@@ -387,7 +403,150 @@ class QuestionnaireData {
     'Essential oils',
   ];
 
-  // ---- Baseline inference logic (preserved identically pending user approval of v2) ----
+  // ---- Weighted Skin-Type Inference Engine v2 (Approved skin_scoring_proposal.md) ----
+
+  static SkinQuizAssessment assessSkinQuiz({
+    required String? afternoonFeel,
+    required String? cheekTexture,
+    required String? afterWashFeel,
+    required String? mainProblem,
+    required String? aircondEffect,
+    required String? poreLook,
+    required String? newProductReaction,
+    required String? skinGoal,
+  }) {
+    final scores = <String, int>{
+      'Dry': 0,
+      'Normal': 0,
+      'Combination': 0,
+      'Oily': 0,
+    };
+
+    void addScore(String? key, int weight) {
+      if (key != null && scores.containsKey(key)) {
+        scores[key] = scores[key]! + weight;
+      }
+    }
+
+    // Q1 Afternoon feel (weight x3 — primary sebum production signal)
+    addScore(afternoonFeel, 3);
+
+    // Q2 Cheek texture (weight x1)
+    switch (cheekTexture) {
+      case 'smooth':
+        addScore('Normal', 1);
+        break;
+      case 'tiny_bumps':
+        addScore('Combination', 1);
+        break;
+      case 'rough_patches':
+        addScore('Dry', 1);
+        break;
+      case 'pimples_sensitive':
+        addScore('Oily', 1);
+        break;
+    }
+
+    // Q3 Bare-face after-wash test (weight x3 — classic dermatology check)
+    addScore(afterWashFeel, 3);
+
+    // Q4 Main recurring problem (weight x1; red_stinging affects sensitivity only)
+    switch (mainProblem) {
+      case 'dry_flaky':
+        addScore('Dry', 1);
+        break;
+      case 'pimples_tzone':
+      case 'uneven_bumpy':
+        addScore('Combination', 1);
+        break;
+    }
+
+    // Q5 Aircond moisture retention (weight x2)
+    addScore(aircondEffect, 2);
+
+    // Q6 Pore visibility (weight x2)
+    switch (poreLook) {
+      case 'small':
+        addScore('Normal', 2);
+        break;
+      case 'nose_only':
+        addScore('Combination', 1);
+        addScore('Normal', 1);
+        break;
+      case 'clogged_tzone':
+        addScore('Combination', 2);
+        break;
+      case 'visible_all':
+        addScore('Oily', 2);
+        break;
+    }
+
+    // Q7 Product reaction (weight x1; Often/Sometimes affect sensitivity only)
+    switch (newProductReaction) {
+      case 'Never':
+        addScore('Normal', 1);
+        break;
+      case 'Sometimes_breakout':
+        addScore('Oily', 1);
+        break;
+    }
+
+    // Q8 Primary skin goal (weight x1; balance -> Combination)
+    switch (skinGoal) {
+      case 'moisture':
+        addScore('Dry', 1);
+        break;
+      case 'balance':
+        addScore('Combination', 1);
+        break;
+      case 'less_oily':
+        addScore('Oily', 1);
+        break;
+    }
+
+    // Special dermatological Combination bonus: simultaneous Dry & Oily signs
+    bool combinationBonusApplied = false;
+    if (scores['Dry']! >= 3 && scores['Oily']! >= 3) {
+      scores['Combination'] = scores['Combination']! + 2;
+      combinationBonusApplied = true;
+    }
+
+    final maxScore = scores.values.fold<int>(0, (a, b) => a > b ? a : b);
+    final totalScore = scores.values.fold<int>(0, (a, b) => a + b);
+
+    final topTypes = scores.entries
+        .where((e) => e.value == maxScore)
+        .map((e) => e.key)
+        .toList();
+
+    // Deterministic tie-breaker: Q1 -> Q3 -> Combination (safest baseline)
+    String winner;
+    if (topTypes.length == 1) {
+      winner = topTypes.first;
+    } else if (afternoonFeel != null && topTypes.contains(afternoonFeel)) {
+      winner = afternoonFeel;
+    } else if (afterWashFeel != null && topTypes.contains(afterWashFeel)) {
+      winner = afterWashFeel;
+    } else if (topTypes.contains('Combination')) {
+      winner = 'Combination';
+    } else {
+      winner = topTypes.first;
+    }
+
+    final confidence =
+        totalScore == 0 ? 0.0 : (maxScore / totalScore) * 100.0;
+    final band = confidence >= 60
+        ? 'strong'
+        : (confidence >= 40 ? 'moderate' : 'mixed');
+
+    return SkinQuizAssessment(
+      skinType: winner,
+      confidencePercent: double.parse(confidence.toStringAsFixed(1)),
+      confidenceBand: band,
+      scores: Map<String, int>.unmodifiable(scores),
+      combinationBonusApplied: combinationBonusApplied,
+    );
+  }
 
   static String inferSkinType({
     required String? afternoonFeel,
@@ -396,33 +555,19 @@ class QuestionnaireData {
     required String? skinGoal,
     required String? mainProblem,
     required String? poreLook,
+    String? cheekTexture,
+    String? newProductReaction,
   }) {
-    final scores = <String, int>{
-      'Dry': 0,
-      'Combination': 0,
-      'Normal': 0,
-      'Oily': 0,
-    };
-
-    for (final pick in [afternoonFeel, afterWashFeel, aircondEffect]) {
-      if (pick != null && scores.containsKey(pick)) {
-        scores[pick] = scores[pick]! + 2;
-      }
-    }
-
-    if (skinGoal == 'moisture') scores['Dry'] = scores['Dry']! + 1;
-    if (skinGoal == 'balance') scores['Normal'] = scores['Normal']! + 1;
-    if (skinGoal == 'less_oily') scores['Oily'] = scores['Oily']! + 1;
-    if (mainProblem == 'dry_flaky') scores['Dry'] = scores['Dry']! + 1;
-    if (poreLook == 'clogged_tzone') {
-      scores['Combination'] = scores['Combination']! + 1;
-    }
-    if (poreLook == 'visible_all') scores['Oily'] = scores['Oily']! + 1;
-
-    final sorted = scores.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-
-    return sorted.first.key;
+    return assessSkinQuiz(
+      afternoonFeel: afternoonFeel,
+      cheekTexture: cheekTexture,
+      afterWashFeel: afterWashFeel,
+      mainProblem: mainProblem,
+      aircondEffect: aircondEffect,
+      poreLook: poreLook,
+      newProductReaction: newProductReaction,
+      skinGoal: skinGoal,
+    ).skinType;
   }
 
   static List<String> inferConcerns({

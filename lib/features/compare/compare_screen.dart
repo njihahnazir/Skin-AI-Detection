@@ -48,6 +48,7 @@ class CompareScreen extends StatelessWidget {
           ),
         )
         .toList();
+    final conflicts = IngredientAnalyzer.detectConflicts(products);
 
     // Find winners
     int bestMatchIdx = 0;
@@ -243,6 +244,104 @@ class CompareScreen extends StatelessWidget {
                     context.tr('Gentlest Formula', 'Formula Paling Lembut'),
                     products[bestGentleIdx].name,
                   ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // ACTIVE COMPATIBILITY / LAYERING SAFETY CARD
+          FadeSlideIn(
+            index: 2,
+            child: SoftCard(
+              color: conflicts.isEmpty
+                  ? const Color(0xFFF1FBF6)
+                  : const Color(0xFFFFF5EE),
+              border: Border.all(
+                color: conflicts.isEmpty
+                    ? AppTheme.success.withValues(alpha: 0.45)
+                    : AppTheme.warning.withValues(alpha: 0.6),
+                width: 1.4,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        conflicts.isEmpty
+                            ? Icons.verified_user_rounded
+                            : Icons.warning_amber_rounded,
+                        color: conflicts.isEmpty
+                            ? AppTheme.success
+                            : AppTheme.warning,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          conflicts.isEmpty
+                              ? context.tr(
+                                  'Active Layering Compatibility: Safe',
+                                  'Keserasian Bahan Aktif: Selamat Digabung',
+                                )
+                              : context.tr(
+                                  'Active Layering Advisory (${conflicts.length})',
+                                  'Amaran Gabungan Bahan Aktif (${conflicts.length})',
+                                ),
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w800,
+                            color: conflicts.isEmpty
+                                ? AppTheme.success
+                                : AppTheme.warning,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (conflicts.isEmpty)
+                    Text(
+                      context.tr(
+                        'No strong active-ingredient conflicts (such as Retinoid + AHA/BHA) were detected across these compared formulas.',
+                        'Tiada konflik bahan aktif kuat (seperti Retinoid + AHA/BHA) dikesan antara formula produk yang dibandingkan ini.',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 12.8,
+                        color: AppTheme.ink,
+                        height: 1.45,
+                      ),
+                    )
+                  else
+                    ...conflicts.map(
+                      (c) => Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.tr(c.titleEn, c.titleMs),
+                              style: const TextStyle(
+                                fontSize: 13.2,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              context.tr(c.detailEn, c.detailMs),
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: AppTheme.muted,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
