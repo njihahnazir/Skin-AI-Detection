@@ -394,14 +394,29 @@ class QuizResultScreen extends StatelessWidget {
 
           GradientButton(
             label: context.tr(
-              'See My Product Matches →',
-              'Lihat Cadangan Produk Saya →',
+              'Next Step: See My Product Matches →',
+              'Seterusnya: Lihat Cadangan Produk →',
             ),
             icon: Icons.auto_awesome,
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(context, 'discover'),
           ),
 
           const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.pop(context, 'scan'),
+              icon: const Icon(Icons.center_focus_strong_rounded, size: 19),
+              label: Text(
+                context.tr(
+                  'Next Step: Run AI Face Scan (Hybrid Boost)',
+                  'Seterusnya: Imbas Muka AI (Gabungan Hibrid)',
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(

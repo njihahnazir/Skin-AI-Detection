@@ -125,6 +125,7 @@ class _IngredientAnalysisScreenState extends State<IngredientAnalysisScreen> {
                           children: [
                             ProductThumb(
                               category: widget.product.category,
+                              imageUrl: widget.product.imageUrl,
                               size: 56,
                             ),
                             const SizedBox(width: 14),

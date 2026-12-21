@@ -16,8 +16,15 @@ import '../passport/skin_passport_screen.dart';
 
 class FaceScanScreen extends StatefulWidget {
   final bool isActive;
+  final VoidCallback? onNextQuizTap;
+  final VoidCallback? onNextDiscoverTap;
 
-  const FaceScanScreen({super.key, required this.isActive});
+  const FaceScanScreen({
+    super.key,
+    required this.isActive,
+    this.onNextQuizTap,
+    this.onNextDiscoverTap,
+  });
 
   @override
   State<FaceScanScreen> createState() => _FaceScanScreenState();
@@ -800,6 +807,34 @@ class _FaceScanScreenState extends State<FaceScanScreen>
             }),
 
             const SizedBox(height: 10),
+            if (widget.onNextDiscoverTap != null) ...[
+              GradientButton(
+                height: 48,
+                label: context.tr(
+                  'Next Step: View Matched Products →',
+                  'Seterusnya: Lihat Produk Padan →',
+                ),
+                icon: Icons.shopping_bag_rounded,
+                onPressed: widget.onNextDiscoverTap,
+              ),
+              const SizedBox(height: 8),
+            ],
+            if (widget.onNextQuizTap != null) ...[
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: widget.onNextQuizTap,
+                  icon: const Icon(Icons.quiz_rounded, size: 18),
+                  label: Text(
+                    context.tr(
+                      'Next / Update 2-Min Skin Quiz',
+                      'Seterusnya / Kemaskini Kuiz Kulit 2 Minit',
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             SizedBox(
               width: double.infinity,
               child: _isSelectedForRecs

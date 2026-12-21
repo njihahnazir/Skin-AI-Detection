@@ -172,7 +172,7 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
       );
 
       if (!mounted) return;
-      await Navigator.push<void>(
+      final nextStep = await Navigator.push<String>(
         context,
         MaterialPageRoute(
           builder: (_) => QuizResultScreen(answers: answers),
@@ -180,7 +180,7 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
       );
 
       if (!mounted) return;
-      Navigator.pop(context, true);
+      Navigator.pop(context, nextStep ?? 'discover');
     } catch (_) {
       if (!mounted) return;
       setState(() => _isSaving = false);

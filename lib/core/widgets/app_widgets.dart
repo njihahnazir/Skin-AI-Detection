@@ -474,15 +474,18 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// Category-based product visual (catalogue has no product photos).
+/// Product thumbnail showing real Watsons product photo when available,
+/// with a luxury category-gradient icon fallback offline or when missing.
 class ProductThumb extends StatelessWidget {
   final String category;
+  final String? imageUrl;
   final double size;
   final double radius;
 
   const ProductThumb({
     super.key,
     required this.category,
+    this.imageUrl,
     this.size = 64,
     this.radius = 18,
   });
@@ -495,25 +498,31 @@ class ProductThumb extends StatelessWidget {
         colors: const [Color(0xFFFFD59E), Color(0xFFF6A97A)],
       );
     }
-    if (c.contains('cleanser') || c.contains('wash')) {
+    if (c.contains('cleanser') || c.contains('wash') || c.contains('remover')) {
       return (
         icon: Icons.bubble_chart_rounded,
         colors: const [Color(0xFFBFE3F0), Color(0xFF8CC7DD)],
       );
     }
-    if (c.contains('serum')) {
+    if (c.contains('serum') || c.contains('essence') || c.contains('ampoule')) {
       return (
         icon: Icons.science_rounded,
         colors: const [Color(0xFFE9C6E3), Color(0xFFC08BBA)],
       );
     }
-    if (c.contains('toner')) {
+    if (c.contains('toner') || c.contains('lotion')) {
       return (
         icon: Icons.water_drop_rounded,
         colors: const [Color(0xFFCFEBDD), Color(0xFF93CDB2)],
       );
     }
-    if (c.contains('moist')) {
+    if (c.contains('mask')) {
+      return (
+        icon: Icons.face_retouching_natural_rounded,
+        colors: const [Color(0xFFD6D2F5), Color(0xFFA79EE0)],
+      );
+    }
+    if (c.contains('moist') || c.contains('cream') || c.contains('balm')) {
       return (
         icon: Icons.spa_rounded,
         colors: const [Color(0xFFFBD9D3), Color(0xFFEBA3A6)],
@@ -525,8 +534,7 @@ class ProductThumb extends StatelessWidget {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _fallback() {
     final s = styleFor(category);
     return Container(
       width: size,
@@ -540,6 +548,35 @@ class ProductThumb extends StatelessWidget {
         ),
       ),
       child: Icon(s.icon, color: Colors.white, size: size * 0.46),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final url = imageUrl?.trim() ?? '';
+    if (url.isEmpty || !url.startsWith('http')) {
+      return _fallback();
+    }
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: AppTheme.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Image.network(
+        url,
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => _fallback(),
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) return child;
+          return _fallback();
+        },
+      ),
     );
   }
 }

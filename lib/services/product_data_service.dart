@@ -147,6 +147,7 @@ class ProductDataService {
       regularPriceRM: regularPrice,
       price: price == null ? 'TBA' : price.toStringAsFixed(2),
       sourceUrl: _stringFrom(data, const ['sourceUrl', 'source_url']),
+      imageUrl: _stringFrom(data, const ['imageUrl', 'image_url']),
       listedSkinType: _stringFrom(
         data,
         const ['listedSkinType', 'skin_type_as_listed'],

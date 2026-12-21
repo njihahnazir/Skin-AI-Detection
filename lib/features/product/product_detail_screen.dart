@@ -101,6 +101,7 @@ class ProductDetailScreen extends StatelessWidget {
                         const SizedBox(height: 24),
                         ProductThumb(
                           category: product.category,
+                          imageUrl: product.imageUrl,
                           size: 102,
                           radius: 28,
                         ),

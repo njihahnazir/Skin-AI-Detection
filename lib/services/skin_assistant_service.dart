@@ -51,65 +51,187 @@ class SkinAssistantService {
     'pregnant',
     'mengandung',
     'hamil',
+    'blister',
+    'melepuh',
+    'swollen',
+    'bengkak',
+    'allergy',
+    'allergic',
+    'alergi',
+    'hives',
   ];
 
-  static const List<String> _skincareScopeKeywords = [
+  static const List<String> _burnOrIrritationKeywords = [
+    'burn',
+    'burning',
+    'burnt',
+    'sunburn',
+    'terbakar',
+    'melecur',
+    'pedih',
+    'sting',
+    'stinging',
+    'rash',
+    'ruam',
+    'itch',
+    'itchy',
+    'gatal',
+    'peeling',
+    'mengelupas',
+    'irritat',
+    'iritasi',
+    'redness',
+    'kemerahan',
+    'inflamed',
+    'radang',
+  ];
+
+  /// Multi-word phrases matched via simple contains().
+  static const List<String> _skincarePhrases = [
+    'vitamin c',
+    'dark spot',
+    'dark spots',
+    'skin barrier',
+    'skin type',
+    'jenis kulit',
+    'face wash',
+    'facial wash',
+    'pencuci muka',
+    'sun block',
+    'sunblock',
+    'sheet mask',
+    'eye cream',
+    'makeup remover',
+    'micellar water',
+    'hyaluronic acid',
+    'salicylic acid',
+    'glycolic acid',
+    'lactic acid',
+    'azelaic acid',
+    'tranexamic acid',
+    'mandelic acid',
+    'kojic acid',
+    'la roche',
+    'hada labo',
+    'the raw',
+    'skin care',
+    'skincare',
+  ];
+
+  /// Single-word keywords matched using WHOLE-WORD boundaries (\b...\b)
+  /// so words like "icecream" NEVER falsely match "am" or "cream"!
+  static const List<String> _skincareWholeWords = [
     'skin',
     'kulit',
+    'face',
+    'wajah',
+    'muka',
     'cleanser',
     'pencuci',
-    'moistur',
+    'wash',
+    'moisturiser',
+    'moisturizer',
     'pelembap',
+    'lotion',
+    'losyen',
+    'gel',
     'sunscreen',
     'spf',
     'pelindung',
+    'uv',
     'serum',
     'toner',
+    'essence',
+    'ampoule',
+    'mask',
+    'exfoliator',
+    'scrub',
     'routine',
     'rutin',
-    'am',
-    'pm',
     'pagi',
     'malam',
     'acne',
+    'pimple',
+    'pimples',
+    'blemish',
+    'breakout',
+    'breakouts',
     'jerawat',
     'oily',
     'berminyak',
+    'sebum',
     'dry',
+    'dryness',
     'kering',
+    'flaky',
+    'tight',
     'normal',
     'combination',
     'kombinasi',
     'sensitive',
     'sensitif',
     'pore',
+    'pores',
     'pori',
     'blackhead',
+    'blackheads',
+    'whitehead',
+    'pigmentation',
+    'pigmentasi',
+    'parut',
+    'scar',
+    'scars',
+    'dull',
+    'kusam',
+    'wrinkle',
+    'wrinkles',
+    'aging',
+    'anti-aging',
+    'kedut',
     'niacinamide',
     'retinol',
+    'retinoid',
     'salicylic',
     'bha',
     'aha',
+    'pha',
     'glycolic',
     'hyaluronic',
     'ceramide',
+    'ceramides',
     'centella',
     'cica',
-    'vitamin c',
+    'panthenol',
+    'peptide',
+    'peptides',
+    'squalane',
+    'arbutin',
+    'collagen',
+    'kolagen',
     'alcohol',
     'alkohol',
     'fragrance',
+    'parfum',
     'pewangi',
     'paraben',
+    'sulfate',
     'ingredient',
+    'ingredients',
     'ramuan',
+    'bahan',
     'inci',
+    'cosmile',
     'product',
+    'products',
     'produk',
     'watsons',
+    'cerave',
+    'skintific',
+    'medicube',
+    'simple',
+    'glad2glow',
     'budget',
     'bajet',
-    'rm',
     'cheap',
     'murah',
     'price',
@@ -117,18 +239,19 @@ class SkinAssistantService {
     'compare',
     'banding',
     'recommend',
+    'recommendation',
     'cadang',
+    'cadangan',
     'sesuai',
     'mix',
     'layer',
+    'layering',
     'campur',
     'gabung',
     'scan',
     'imbas',
     'quiz',
     'kuiz',
-    'ai',
-    '80%',
     'accuracy',
     'ketepatan',
     'privacy',
@@ -136,20 +259,45 @@ class SkinAssistantService {
     'pdpa',
     'qr',
     'passport',
-    'age',
-    'umur',
+    'pasport',
     'teen',
     'remaja',
-    'hello',
-    'hi',
-    'hai',
-    'salam',
-    'help',
-    'tolong',
-    'apa',
-    'how',
-    'macam mana',
+    'burn',
+    'burning',
+    'sunburn',
+    'terbakar',
+    'melecur',
+    'pedih',
+    'sting',
+    'stinging',
+    'rash',
+    'ruam',
+    'itch',
+    'itchy',
+    'gatal',
+    'redness',
+    'kemerahan',
+    'peeling',
+    'mengelupas',
+    'irritated',
+    'irritation',
+    'iritasi',
   ];
+
+  static bool _hasWord(String text, String word) {
+    return RegExp(r'\b' + RegExp.escape(word) + r'\b').hasMatch(text);
+  }
+
+  static bool _isInSkincareScope(String lower) {
+    if (_skincarePhrases.any(lower.contains)) return true;
+    if (_skincareWholeWords.any((w) => _hasWord(lower, w))) return true;
+    // Matches explicit RM prices like "RM30", "RM 50", or "80%", or "AM/PM"
+    if (RegExp(r'\brm\s*\d+').hasMatch(lower)) return true;
+    if (lower.contains('80%') || RegExp(r'\bam\s*/\s*pm\b').hasMatch(lower)) {
+      return true;
+    }
+    return false;
+  }
 
   static AssistantReply respond({
     required String query,
@@ -170,58 +318,92 @@ class SkinAssistantService {
       );
     }
 
-    // 1. STRICT MEDICAL GUARDRAIL
-    if (_medicalKeywords.any(lower.contains)) {
+    // 1. STRICT MEDICAL GUARDRAIL (whole-word / phrase)
+    final isMedical = _medicalKeywords.any(
+      (kw) => kw.contains(' ') ? lower.contains(kw) : _hasWord(lower, kw),
+    );
+    if (isMedical) {
       return AssistantReply(
         isGuardrailRefusal: true,
         text: isMalay
-            ? 'Maaf, SkinAI ialah penasihat skincare bukan perubatan dan tidak boleh mendiagnosis penyakit kulit, kehamilan atau mencadangkan ubat preskripsi. Sila rujuk doktor kulit (dermatologis) bertauliah untuk keadaan kulit perubatan.'
-            : 'I\'m sorry — SkinAI is a non-medical skincare advisor and cannot diagnose medical skin conditions, pregnancy safety, or prescribe treatments. Please consult a certified dermatologist for medical concerns.',
+            ? 'Maaf, SkinAI ialah penasihat skincare bukan perubatan dan tidak boleh mendiagnosis penyakit kulit, alahan teruk, kehamilan atau mencadangkan ubat preskripsi. Sila rujuk doktor atau dermatologis bertauliah dengan segera.'
+            : 'I\'m sorry — SkinAI is a non-medical skincare advisor and cannot diagnose medical skin conditions, severe allergic reactions, pregnancy safety, or prescribe medication. Please consult a certified doctor or dermatologist.',
         followUpChips: isMalay
-            ? ['Cadangkan produk lembut', 'Bina rutin AM/PM saya']
-            : ['Recommend gentle picks', 'Build my AM/PM routine'],
+            ? ['Cadangkan produk kulit sensitif', 'Bina rutin AM/PM saya']
+            : ['Gentle picks for sensitive skin', 'Build my AM/PM routine'],
       );
     }
 
-    // 2. GREETING
+    // 2. SKIN BURN / SUNBURN / STINGING / IRRITATION SAFETY HANDLER
+    final isBurnOrIrritation = _burnOrIrritationKeywords.any(
+      (kw) => kw.endsWith('t') && kw == 'irritat'
+          ? lower.contains(kw)
+          : _hasWord(lower, kw),
+    );
+    if (isBurnOrIrritation) {
+      final isActualBurn = _hasWord(lower, 'burn') ||
+          _hasWord(lower, 'burning') ||
+          _hasWord(lower, 'burnt') ||
+          _hasWord(lower, 'sunburn') ||
+          _hasWord(lower, 'terbakar') ||
+          _hasWord(lower, 'melecur') ||
+          _hasWord(lower, 'pedih') ||
+          _hasWord(lower, 'sting') ||
+          _hasWord(lower, 'stinging');
+      return AssistantReply(
+        isGuardrailRefusal: isActualBurn,
+        text: isActualBurn
+            ? (isMalay
+                ? '⚠️ Keselamatan Kulit Terbakar / Pedih:\n• Jika kulit melecur teruk, melepuh, bengkak atau sangat sakit (termasuk lecur haba/kimia), JANGAN sapu skincare biasa — bilas dengan air sejuk dan terus jumpa doktor.\n• Jika hanya pedih ringan akibat sunburn atau produk terlalu kuat:\n  1. Hentikan serta-merta semua asid aktif (AHA/BHA/Retinol/Vitamin C).\n  2. Cuci lembut dengan air sejuk / pencuci bebas pewangi.\n  3. Sapu pelembap penenang barrier (Panthenol, Centella/Cica, atau Ceramide) tanpa pewangi & tanpa alkohol.\n  4. Elakkan cahaya matahari dan guna pelindung UV lembut setelah kulit tenang.'
+                : '⚠️ Skin Burn / Stinging Safety Advice:\n• If your skin has a severe thermal/chemical burn, blistering, open skin, or intense pain, DO NOT apply regular skincare — rinse gently with cool water and see a doctor immediately.\n• If it is mild sunburn or stinging from a skincare product:\n  1. Pause all strong actives right away (Retinol, AHA/BHA, Vitamin C, scrubs).\n  2. Rinse with cool water and stick to a fragrance-free gentle cleanser.\n  3. Soothe with barrier-repair ingredients like Panthenol (B5), Centella (Cica), or Ceramides (fragrance- & alcohol-free).\n  4. Stay out of direct sun and consult a dermatologist if burning persists.')
+            : (isMalay
+                ? 'Kulit yang kemerahan, gatal atau mengelupas menandakan skin barrier sedang merengsa:\n1. Hentikan bahan aktif kuat (Retinol, AHA/BHA, skrub) buat sementara.\n2. Kembali kepada rutin asas 3 langkah bebas pewangi & alkohol pengering.\n3. Pilih bahan penenang seperti Ceramide, Panthenol atau Centella Asiatica.\n⚠️ Jika ruam merebak, bengkak atau tidak pulih dalam beberapa hari, sila rujuk doktor kulit.'
+                : 'Redness, itching, or peeling usually points to an irritated skin barrier:\n1. Pause strong actives (Retinol, AHA/BHA, scrubs) for a few days.\n2. Simplify to a fragrance-free, alcohol-free 3-step routine.\n3. Look for calming barrier ingredients like Ceramides, Panthenol, or Centella Asiatica.\n⚠️ If a rash spreads, swells, or worsens, please see a doctor or dermatologist.'),
+        followUpChips: isMalay
+            ? ['Pelembap untuk kulit sensitif', 'Apa fungsi Ceramide?']
+            : ['Moisturiser for sensitive skin', 'What do Ceramides do?'],
+      );
+    }
+
+    // 3. GREETING
     if (RegExp(r'^(hi|hello|hey|hai|salam|assalamualaikum)\b').hasMatch(lower) &&
-        lower.split(' ').length <= 4) {
+        lower.split(RegExp(r'\s+')).length <= 4) {
       final name = (guest?.nickname.isNotEmpty == true && guest!.nickname != 'Guest')
           ? ' ${guest.nickname}'
           : '';
       return AssistantReply(
         text: isMalay
-            ? 'Hai$name! Saya Pembantu SkinAI. Saya boleh bantu cadangkan produk Watsons mengikut profil kulit & bajet anda, terangkan ramuan INCI, semak keserasian bahan aktif, atau bina rutin pagi & malam.'
+            ? 'Hai$name! Saya Pembantu SkinAI. Saya boleh bantu cadangkan produk Watsons mengikut jenis kulit & bajet anda, terangkan ramuan INCI, semak keserasian bahan aktif, atau bina rutin pagi & malam.'
             : 'Hi$name! I\'m your SkinAI Advisor. I can recommend Watsons products matched to your skin & budget, decode INCI ingredients, check active layering conflicts, or build your AM/PM routine.',
         followUpChips: isMalay
-            ? ['Produk sesuai untuk saya', 'Pencuci bawah RM30', 'Bina rutin AM/PM']
+            ? ['Produk sesuai untuk kulit kering', 'Pencuci bawah RM30', 'Bina rutin AM/PM']
             : ['Best match for my skin', 'Cleanser under RM30', 'Build my AM/PM routine'],
       );
     }
 
-    // 3. STRICT OUT-OF-SCOPE GUARDRAIL
-    final inScope = _skincareScopeKeywords.any(lower.contains);
-    if (!inScope) {
+    // 4. STRICT OUT-OF-SCOPE GUARDRAIL (word-boundary safe — blocks "i want icecream"!)
+    if (!_isInSkincareScope(lower)) {
       return AssistantReply(
         isGuardrailRefusal: true,
         text: isMalay
-            ? 'Maaf, soalan tersebut berada di luar skop data SkinAI. Saya hanya dilatih untuk menjawab tentang analisis jenis kulit, ramuan INCI, keserasian bahan aktif, rutin skincare dan katalog produk Watsons dalam sistem SkinAI.'
-            : 'I\'m sorry, that topic is outside SkinAI\'s knowledge scope. I can only answer questions about your skin profile, INCI ingredients, active compatibility, skincare routines, and our verified Watsons Malaysia catalogue.',
+            ? 'Maaf, soalan tersebut berada di luar skop SkinAI. Saya hanya boleh membantu berkaitan analisis jenis kulit, ramuan INCI, keserasian bahan aktif, rutin penjagaan kulit, dan katalog produk Watsons Malaysia dalam SkinAI.'
+            : 'I\'m sorry, that topic is outside SkinAI\'s skincare scope. I can only help with your skin profile, INCI ingredients, active compatibility, skincare routines, and our verified Watsons Malaysia catalogue.',
         followUpChips: isMalay
-            ? ['Cadangkan produk saya', 'Boleh campur Retinol & AHA?', 'Privasi foto & AI 80%']
-            : ['Recommend for my skin', 'Can I mix Retinol & AHA?', 'How does the 80% AI gate work?'],
+            ? ['Produk untuk kulit kering', 'Boleh campur Retinol & AHA?', 'Privasi foto & AI 80%']
+            : ['Products for dry skin', 'Can I mix Retinol & AHA?', 'How does the 80% AI gate work?'],
       );
     }
 
-    // 4. PRIVACY / PDPA / AI 80% GATE / QR PASSPORT FAQ
-    if (lower.contains('privacy') ||
-        lower.contains('privasi') ||
-        lower.contains('pdpa') ||
+    // 5. PRIVACY / PDPA / AI 80% GATE / QR PASSPORT FAQ
+    if (_hasWord(lower, 'privacy') ||
+        _hasWord(lower, 'privasi') ||
+        _hasWord(lower, 'pdpa') ||
         lower.contains('80%') ||
-        lower.contains('qr') ||
-        lower.contains('passport') ||
-        lower.contains('accuracy') ||
-        lower.contains('ketepatan')) {
+        _hasWord(lower, 'qr') ||
+        _hasWord(lower, 'passport') ||
+        _hasWord(lower, 'pasport') ||
+        _hasWord(lower, 'accuracy') ||
+        _hasWord(lower, 'ketepatan')) {
       return AssistantReply(
         text: isMalay
             ? 'SkinAI berjalan 100% secara luar talian (on-device) — swafoto anda TIDAK pernah dimuat naik ke pelayan awan (selamat PDPA). Model CNN kami mencapai ketepatan ujian 87.01% (4,077 imej) dan menggunakan pintu keselamatan ≥80%: jika keyakinan imbasan bawah 80%, sistem kekal bergantung pada kuiz 8-senario anda. Pasport QR juga berkod terus pada pautan tanpa pangkalan data pelayan!'
@@ -232,27 +414,28 @@ class SkinAssistantService {
       );
     }
 
-    // 5. ACTIVE LAYERING / MIXING QUESTIONS
-    if (lower.contains('mix') ||
-        lower.contains('layer') ||
-        lower.contains('campur') ||
-        lower.contains('gabung')) {
-      if (lower.contains('retinol') &&
-          (lower.contains('aha') ||
-              lower.contains('bha') ||
-              lower.contains('salicylic') ||
-              lower.contains('glycolic'))) {
+    // 6. ACTIVE LAYERING / MIXING QUESTIONS
+    if (_hasWord(lower, 'mix') ||
+        _hasWord(lower, 'layer') ||
+        _hasWord(lower, 'layering') ||
+        _hasWord(lower, 'campur') ||
+        _hasWord(lower, 'gabung')) {
+      if (_hasWord(lower, 'retinol') &&
+          (_hasWord(lower, 'aha') ||
+              _hasWord(lower, 'bha') ||
+              _hasWord(lower, 'salicylic') ||
+              _hasWord(lower, 'glycolic'))) {
         return AssistantReply(
           text: isMalay
               ? 'Elakkan menggabungkan Retinol dengan AHA/BHA (Salicylic/Glycolic Acid) pada malam yang sama kerana berisiko menyebabkan iritasi dan kulit mengelupas. Sebaiknya selang-selikan pada malam berbeza dan pakai pelindung UV setiap pagi.'
               : 'Avoid layering Retinol with AHA/BHA (Salicylic or Glycolic Acid) on the same night — it increases barrier irritation. Alternate them on separate nights and wear SPF 50+ every morning.',
         );
       }
-      if (lower.contains('niacinamide') &&
-          (lower.contains('salicylic') ||
-              lower.contains('bha') ||
+      if (_hasWord(lower, 'niacinamide') &&
+          (_hasWord(lower, 'salicylic') ||
+              _hasWord(lower, 'bha') ||
               lower.contains('vitamin c') ||
-              lower.contains('hyaluronic'))) {
+              _hasWord(lower, 'hyaluronic'))) {
         return AssistantReply(
           text: isMalay
               ? 'Ya, selamat! Niacinamide sangat serasi digandingkan dengan Salicylic Acid (BHA), Hyaluronic Acid, Ceramides, mahupun Vitamin C moden. Ia membantu menenangkan kulit sambil mengawal minyak dan pori.'
@@ -266,18 +449,37 @@ class SkinAssistantService {
       );
     }
 
-    // 6. SPECIFIC INGREDIENT EXPLANATIONS
-    final ingredientResponse = _answerIngredientQuestion(lower, isMalay, guest);
-    if (ingredientResponse != null) {
-      return ingredientResponse;
+    // 7. SPECIFIC INGREDIENT EXPLANATIONS (only when user isn't explicitly asking to buy a product)
+    final wantsToBuy = _hasWord(lower, 'buy') ||
+        _hasWord(lower, 'beli') ||
+        _hasWord(lower, 'recommend') ||
+        _hasWord(lower, 'cadang') ||
+        _hasWord(lower, 'cadangkan') ||
+        _hasWord(lower, 'cleanser') ||
+        _hasWord(lower, 'moisturiser') ||
+        _hasWord(lower, 'moisturizer') ||
+        _hasWord(lower, 'sunscreen') ||
+        _hasWord(lower, 'serum') ||
+        _hasWord(lower, 'toner') ||
+        _hasWord(lower, 'pencuci') ||
+        _hasWord(lower, 'pelembap');
+    if (!wantsToBuy) {
+      final ingredientResponse = _answerIngredientQuestion(lower, isMalay, guest);
+      if (ingredientResponse != null) {
+        return ingredientResponse;
+      }
     }
 
-    // 7. ROUTINE BUILDER
-    if (lower.contains('routine') ||
-        lower.contains('rutin') ||
-        lower.contains('pagi') ||
-        lower.contains('malam')) {
-      final st = answers?['skinType']?.toString() ?? activeScan?.skinType ?? 'Combination';
+    // 8. ROUTINE BUILDER
+    if (_hasWord(lower, 'routine') ||
+        _hasWord(lower, 'rutin') ||
+        _hasWord(lower, 'pagi') ||
+        _hasWord(lower, 'malam') ||
+        RegExp(r'\bam\s*/\s*pm\b').hasMatch(lower)) {
+      final st = _extractSkinType(lower) ??
+          answers?['skinType']?.toString() ??
+          activeScan?.skinType ??
+          'Combination';
       final teenNote = guest?.isTeenOrChild == true
           ? (isMalay
               ? '\n\n🛡️ Mod Remaja (<18): Kekalkan rutin 3 langkah lembut tanpa Retinol atau asid kuat.'
@@ -290,7 +492,7 @@ class SkinAssistantService {
       );
     }
 
-    // 8. LIVE PRODUCT RECOMMENDATION FROM WATSONS CATALOGUE (CATEGORY / BUDGET / PROFILE)
+    // 9. LIVE PRODUCT RECOMMENDATION FROM WATSONS CATALOGUE (SKIN TYPE / CONCERN / BRAND / CATEGORY / BUDGET)
     return _recommendFromCatalogue(
       lower: lower,
       isMalay: isMalay,
@@ -299,6 +501,77 @@ class SkinAssistantService {
       activeScan: activeScan,
       guest: guest,
     );
+  }
+
+  static String? _extractSkinType(String lower) {
+    if (_hasWord(lower, 'dry') ||
+        _hasWord(lower, 'dryness') ||
+        _hasWord(lower, 'kering') ||
+        _hasWord(lower, 'flaky')) {
+      return 'Dry';
+    }
+    if (_hasWord(lower, 'oily') ||
+        _hasWord(lower, 'berminyak') ||
+        _hasWord(lower, 'sebum')) {
+      return 'Oily';
+    }
+    if (_hasWord(lower, 'combination') || _hasWord(lower, 'kombinasi')) {
+      return 'Combination';
+    }
+    if (_hasWord(lower, 'normal')) {
+      return 'Normal';
+    }
+    return null;
+  }
+
+  static List<String> _extractConcerns(String lower) {
+    final concerns = <String>[];
+    if (_hasWord(lower, 'acne') ||
+        _hasWord(lower, 'pimple') ||
+        _hasWord(lower, 'pimples') ||
+        _hasWord(lower, 'blemish') ||
+        _hasWord(lower, 'breakout') ||
+        _hasWord(lower, 'jerawat')) {
+      concerns.add('Acne');
+    }
+    if (_hasWord(lower, 'pore') ||
+        _hasWord(lower, 'pores') ||
+        _hasWord(lower, 'pori')) {
+      concerns.add('Visible pores');
+    }
+    if (_hasWord(lower, 'blackhead') || _hasWord(lower, 'blackheads')) {
+      concerns.add('Blackheads');
+    }
+    if (lower.contains('dark spot') ||
+        _hasWord(lower, 'pigmentation') ||
+        _hasWord(lower, 'pigmentasi') ||
+        _hasWord(lower, 'parut') ||
+        _hasWord(lower, 'scar') ||
+        _hasWord(lower, 'dull') ||
+        _hasWord(lower, 'kusam')) {
+      concerns.add('Pigmentation');
+    }
+    if (_hasWord(lower, 'dry') || _hasWord(lower, 'kering')) {
+      concerns.add('Dry-looking areas');
+    }
+    return concerns;
+  }
+
+  static String? _extractBrand(String lower) {
+    const knownBrands = [
+      'cerave',
+      'la roche',
+      'skintific',
+      'medicube',
+      'simple',
+      'glad2glow',
+      'hada labo',
+      'the raw',
+    ];
+    for (final b in knownBrands) {
+      if (lower.contains(b)) return b;
+    }
+    return null;
   }
 
   static AssistantReply? _answerIngredientQuestion(
@@ -381,23 +654,38 @@ class SkinAssistantService {
       );
     }
 
-    // Detect requested category
+    // 1. Detect explicit skin type, sensitivity, concerns, brand, category & budget from query
+    final querySkinType = _extractSkinType(lower);
+    final querySensitive = _hasWord(lower, 'sensitive') || _hasWord(lower, 'sensitif');
+    final queryConcerns = _extractConcerns(lower);
+    final queryBrand = _extractBrand(lower);
+
     String? wantedCat;
-    if (lower.contains('cleanser') || lower.contains('pencuci')) {
+    if (_hasWord(lower, 'cleanser') ||
+        _hasWord(lower, 'pencuci') ||
+        lower.contains('face wash') ||
+        lower.contains('facial wash')) {
       wantedCat = 'Cleanser';
-    } else if (lower.contains('moistur') || lower.contains('pelembap')) {
+    } else if (_hasWord(lower, 'moisturiser') ||
+        _hasWord(lower, 'moisturizer') ||
+        _hasWord(lower, 'pelembap') ||
+        _hasWord(lower, 'lotion') ||
+        _hasWord(lower, 'losyen')) {
       wantedCat = 'Moisturiser';
-    } else if (lower.contains('sunscreen') ||
-        lower.contains('spf') ||
-        lower.contains('pelindung')) {
+    } else if (_hasWord(lower, 'sunscreen') ||
+        _hasWord(lower, 'spf') ||
+        _hasWord(lower, 'pelindung') ||
+        lower.contains('sunblock')) {
       wantedCat = 'Sunscreen';
-    } else if (lower.contains('serum')) {
+    } else if (_hasWord(lower, 'serum') || _hasWord(lower, 'ampoule') || _hasWord(lower, 'essence')) {
       wantedCat = 'Serum';
-    } else if (lower.contains('toner')) {
+    } else if (_hasWord(lower, 'toner')) {
       wantedCat = 'Toner';
+    } else if (_hasWord(lower, 'mask')) {
+      wantedCat = 'Mask';
     }
 
-    // Detect max budget in RM (e.g. "under RM30", "bawah 40")
+    // Detect max budget in RM (e.g. "under RM30", "bawah 40", "rm50")
     double? maxRm;
     final rmMatch = RegExp(r'(?:rm\s*|bawah\s*|under\s*|below\s*)(\d{2,3})')
         .firstMatch(lower);
@@ -405,16 +693,32 @@ class SkinAssistantService {
       maxRm = double.tryParse(rmMatch.group(1) ?? '');
     }
 
-    final effectiveAnswers = <String, dynamic>{
+    // Start from user profile answers, but override with explicit query intent
+    // and never let stale saved category/budget filters return 0 results for an open chat query.
+    final baseAnswers = <String, dynamic>{
       if (answers != null) ...answers,
-      if (wantedCat != null) 'productCategories': [wantedCat],
+      'budget': 'Not sure',
+      'productCategories': wantedCat != null ? <String>[wantedCat] : <String>[],
+      if (querySkinType != null) 'skinType': querySkinType,
+      if (querySensitive) 'sensitivity': 'Often',
+      if (queryConcerns.isNotEmpty) 'skinConcerns': queryConcerns,
     };
 
+    var pool = facial;
+    if (queryBrand != null) {
+      final brandPool = facial
+          .where((p) => p.brand.toLowerCase().contains(queryBrand))
+          .toList();
+      if (brandPool.isNotEmpty) {
+        pool = brandPool;
+      }
+    }
+
     var ranked = RecommendationService.recommendProducts(
-      products: facial,
-      answers: effectiveAnswers,
-      aiSkinType: activeScan?.skinType,
-      aiConfidence: activeScan?.confidence,
+      products: pool,
+      answers: baseAnswers,
+      aiSkinType: querySkinType ?? activeScan?.skinType,
+      aiConfidence: querySkinType != null ? 95.0 : activeScan?.confidence,
     );
 
     if (maxRm != null) {
@@ -423,20 +727,47 @@ class SkinAssistantService {
           .toList();
     }
 
+    // Graceful fallback if category+price cap was too tight: relax category filter
+    if (ranked.isEmpty && wantedCat != null) {
+      final relaxed = <String, dynamic>{...baseAnswers, 'productCategories': <String>[]};
+      ranked = RecommendationService.recommendProducts(
+        products: pool,
+        answers: relaxed,
+        aiSkinType: querySkinType ?? activeScan?.skinType,
+        aiConfidence: querySkinType != null ? 95.0 : activeScan?.confidence,
+      );
+      if (maxRm != null) {
+        ranked = ranked
+            .where((p) => p.priceRM != null && p.priceRM! <= maxRm!)
+            .toList();
+      }
+    }
+
     if (ranked.isEmpty) {
       return AssistantReply(
         text: isMalay
-            ? 'Tiada produk dalam katalog 31 item Watsons kami yang menepati penapis tepat itu. Cuba longgarkan had harga atau buka tab Produk untuk lihat pilihan hampir padan.'
-            : 'No item in our 31-product Watsons catalogue matched that exact filter. Try relaxing your price cap or explore the Discover tab for close matches.',
+            ? 'Tiada produk dalam katalog ${facial.length} item Watsons kami yang menepati had harga tepat itu. Cuba naikkan bajet atau buka tab Produk untuk lihat pilihan terbaik.'
+            : 'No item in our ${facial.length}-product Watsons catalogue matched that exact price cap. Try raising the RM budget or explore the Discover tab for close matches.',
+        followUpChips: isMalay
+            ? ['Produk untuk kulit kering', 'Pencuci bawah RM50']
+            : ['Products for dry skin', 'Cleanser under RM50'],
       );
     }
 
     final top3 = ranked.take(3).toList();
-    final skinLabel =
-        answers?['skinType']?.toString() ?? activeScan?.skinType ?? 'your';
+    final skinLabel = querySkinType ??
+        (querySensitive
+            ? (isMalay ? 'Sensitif' : 'Sensitive')
+            : (answers?['skinType']?.toString() ??
+                activeScan?.skinType ??
+                (isMalay ? 'anda' : 'your')));
+    final brandPart = queryBrand != null ? ' (${top3.first.brand})' : '';
+    final catPart = wantedCat != null ? ' • $wantedCat' : '';
+    final rmPart = maxRm != null ? ' • ≤ RM${maxRm.toStringAsFixed(0)}' : '';
+
     final header = isMalay
-        ? 'Berdasarkan profil kulit $skinLabel${maxRm != null ? ' (≤ RM${maxRm.toStringAsFixed(0)})' : ''}, ini ${top3.length} pilihan terbaik Watsons Malaysia:'
-        : 'Based on your $skinLabel skin profile${maxRm != null ? ' (≤ RM${maxRm.toStringAsFixed(0)})' : ''}, here are the top ${top3.length} Watsons Malaysia picks:';
+        ? 'Berdasarkan keperluan kulit $skinLabel$brandPart$catPart$rmPart, ini ${top3.length} pilihan terbaik daripada ${facial.length} produk Watsons Malaysia kami:'
+        : 'For $skinLabel skin$brandPart$catPart$rmPart, here are the top ${top3.length} picks from our ${facial.length}-product Watsons Malaysia catalogue:';
 
     final lines = top3.asMap().entries.map((entry) {
       final p = entry.value;
@@ -454,8 +785,8 @@ class SkinAssistantService {
     return AssistantReply(
       text: '$header\n\n$lines$teenNote',
       followUpChips: isMalay
-          ? ['Bina rutin AM/PM saya', 'Alkohol dalam skincare selamat?']
-          : ['Build my AM/PM routine', 'Is alcohol in skincare safe?'],
+          ? ['Bina rutin AM/PM saya', 'Pencuci bawah RM40', 'Alkohol dalam skincare selamat?']
+          : ['Build my AM/PM routine', 'Cleanser under RM40', 'Is alcohol in skincare safe?'],
     );
   }
 }

@@ -12,6 +12,7 @@ import '../../services/scan_history_storage.dart';
 import '../assistant/skin_assistant_sheet.dart';
 import '../bottle_scanner/bottle_scanner_screen.dart';
 import '../guest/guest_setup_sheet.dart';
+import '../guide/user_guide_sheet.dart';
 import '../passport/skin_passport_screen.dart';
 import '../product/product_detail_screen.dart';
 
@@ -306,6 +307,39 @@ class HomeScreenState extends State<HomeScreen> {
                     const SizedBox(width: 8),
                     Tooltip(
                       message: context.tr(
+                        'User Guide (How to use)',
+                        'Panduan Penggunaan',
+                      ),
+                      child: GestureDetector(
+                        onTap: () => UserGuideSheet.show(
+                          context,
+                          step1Done: guest != null,
+                          step2Done: quizSkinType != null,
+                          step3Done: (data?.totalScans ?? 0) > 0,
+                          onStep1: () => _openGuestSetup(guest),
+                          onStep2: widget.onQuestionnaireTap,
+                          onStep3: widget.onScanTap,
+                          onStep4: widget.onDiscoverTap,
+                        ),
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: AppTheme.softShadow,
+                          ),
+                          child: const Icon(
+                            Icons.help_outline_rounded,
+                            color: AppTheme.plum,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Tooltip(
+                      message: context.tr(
                         'Kiosk Mode: Next Visitor',
                         'Mod Kiosk: Pelawat Seterusnya',
                       ),
@@ -359,7 +393,20 @@ class HomeScreenState extends State<HomeScreen> {
                     : _buildSnapshotHero(context, data!),
               ),
 
-              const SizedBox(height: 26),
+              const SizedBox(height: 16),
+
+              // INTERACTIVE 4-STEP USER GUIDELINE ("WHAT TO TAP NEXT?")
+              FadeSlideIn(
+                index: 2,
+                child: _buildGuidedJourneyCard(
+                  context,
+                  guest: guest,
+                  hasQuiz: quizSkinType != null,
+                  hasScan: (data?.totalScans ?? 0) > 0,
+                ),
+              ),
+
+              const SizedBox(height: 22),
 
               // QUICK ACTIONS BENTO
               FadeSlideIn(
@@ -593,7 +640,7 @@ class HomeScreenState extends State<HomeScreen> {
                           },
                           child: Row(
                             children: [
-                              ProductThumb(category: p.category, size: 52),
+                              ProductThumb(category: p.category, imageUrl: p.imageUrl, size: 52),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
@@ -1036,6 +1083,211 @@ class HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildGuidedJourneyCard(
+    BuildContext context, {
+    required GuestProfile? guest,
+    required bool hasQuiz,
+    required bool hasScan,
+  }) {
+    final step1Done = guest != null;
+    final step2Done = hasQuiz;
+    final step3Done = hasScan;
+
+    final int completedCount =
+        (step1Done ? 1 : 0) + (step2Done ? 1 : 0) + (step3Done ? 1 : 0);
+
+    // Determine exact next action so users ALWAYS know "next nak tekan apa?"
+    final String nextTitle;
+    final String nextCta;
+    final IconData nextIcon;
+    final VoidCallback nextAction;
+
+    if (!step1Done) {
+      nextTitle = context.tr(
+        'Step 1 of 4 • Set nickname & age group',
+        'Langkah 1 daripada 4 • Tetapkan nama & umur',
+      );
+      nextCta = context.tr('Next: Set Guest Profile →', 'Seterusnya: Isi Profil →');
+      nextIcon = Icons.badge_outlined;
+      nextAction = () => _openGuestSetup(guest);
+    } else if (!step2Done) {
+      nextTitle = context.tr(
+        'Step 2 of 4 • Take our 2-min skin quiz',
+        'Langkah 2 daripada 4 • Jawab kuiz kulit 2 minit',
+      );
+      nextCta = context.tr('Next: Start Skin Quiz →', 'Seterusnya: Mula Kuiz →');
+      nextIcon = Icons.quiz_rounded;
+      nextAction = widget.onQuestionnaireTap;
+    } else if (!step3Done) {
+      nextTitle = context.tr(
+        'Step 3 of 4 • Boost with AI Face Scan',
+        'Langkah 3 daripada 4 • Imbas Muka AI (Hibrid)',
+      );
+      nextCta = context.tr('Next: Run AI Face Scan →', 'Seterusnya: Imbas Muka AI →');
+      nextIcon = Icons.center_focus_strong_rounded;
+      nextAction = widget.onScanTap;
+    } else {
+      nextTitle = context.tr(
+        'Step 4 of 4 • Explore matches & QR Passport!',
+        'Langkah 4 daripada 4 • Lihat produk & Pasport QR!',
+      );
+      nextCta = context.tr('Next: View Matched Products →', 'Seterusnya: Lihat Produk →');
+      nextIcon = Icons.shopping_bag_rounded;
+      nextAction = widget.onDiscoverTap;
+    }
+
+    Widget stepPill(int num, String label, bool done, bool current, VoidCallback onTap) {
+      return Expanded(
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+            decoration: BoxDecoration(
+              color: done
+                  ? AppTheme.success.withValues(alpha: 0.12)
+                  : (current
+                      ? AppTheme.plum.withValues(alpha: 0.12)
+                      : AppTheme.cream),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: done
+                    ? AppTheme.success.withValues(alpha: 0.4)
+                    : (current ? AppTheme.plum : AppTheme.line),
+                width: current ? 1.4 : 1.0,
+              ),
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  done ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+                  size: 16,
+                  color: done
+                      ? AppTheme.success
+                      : (current ? AppTheme.plum : AppTheme.muted),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '$num. $label',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: done
+                        ? AppTheme.success
+                        : (current ? AppTheme.plum : AppTheme.muted),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SoftCard(
+      padding: const EdgeInsets.all(16),
+      border: Border.all(color: AppTheme.rose.withValues(alpha: 0.5)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.route_rounded,
+                size: 18,
+                color: AppTheme.plum,
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  context.tr('Quick Step-by-Step Guide', 'Panduan Langkah Demi Langkah'),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.plum,
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: () => UserGuideSheet.show(
+                  context,
+                  step1Done: step1Done,
+                  step2Done: step2Done,
+                  step3Done: step3Done,
+                  onStep1: () => _openGuestSetup(guest),
+                  onStep2: widget.onQuestionnaireTap,
+                  onStep3: widget.onScanTap,
+                  onStep4: widget.onDiscoverTap,
+                ),
+                child: Text(
+                  context.tr('Full Guide ?', 'Panduan ?'),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.roseDeep,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              stepPill(
+                1,
+                context.tr('Guest', 'Profil'),
+                step1Done,
+                !step1Done,
+                () => _openGuestSetup(guest),
+              ),
+              const SizedBox(width: 6),
+              stepPill(
+                2,
+                context.tr('Quiz', 'Kuiz'),
+                step2Done,
+                step1Done && !step2Done,
+                widget.onQuestionnaireTap,
+              ),
+              const SizedBox(width: 6),
+              stepPill(
+                3,
+                context.tr('AI Scan', 'Imbas'),
+                step3Done,
+                step1Done && step2Done && !step3Done,
+                widget.onScanTap,
+              ),
+              const SizedBox(width: 6),
+              stepPill(
+                4,
+                context.tr('Match', 'Produk'),
+                false,
+                completedCount == 3,
+                widget.onDiscoverTap,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            nextTitle,
+            style: const TextStyle(
+              fontSize: 12.2,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.muted,
+            ),
+          ),
+          const SizedBox(height: 8),
+          GradientButton(
+            height: 44,
+            label: nextCta,
+            icon: nextIcon,
+            onPressed: nextAction,
+          ),
+        ],
       ),
     );
   }

@@ -4,9 +4,11 @@ import 'package:skinai_app/models/product.dart';
 import 'package:skinai_app/services/guest_profile_storage.dart';
 import 'package:skinai_app/services/ingredient_analyzer.dart';
 import 'package:skinai_app/services/passport_codec.dart';
+import 'package:skinai_app/services/product_data_service.dart';
 import 'package:skinai_app/services/skin_assistant_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('Weighted Skin Quiz Scoring v2', () {
     test('strong combination match calculates >=60% confidence', () {
       final res = QuestionnaireData.assessSkinQuiz(
@@ -123,13 +125,50 @@ void main() {
       expect(reply.text.toLowerCase(), contains('dermatologist'));
     });
 
-    test('refuses unrelated out-of-scope queries', () {
-      final reply = SkinAssistantService.respond(
+    test('refuses unrelated out-of-scope queries including icecream', () {
+      final football = SkinAssistantService.respond(
         query: 'Who won the world cup football match yesterday?',
         isMalay: false,
         products: const [],
       );
+      expect(football.isGuardrailRefusal, isTrue);
+
+      final icecream = SkinAssistantService.respond(
+        query: 'i want icecream',
+        isMalay: false,
+        products: const [],
+      );
+      expect(icecream.isGuardrailRefusal, isTrue);
+      expect(icecream.text.toLowerCase(), contains('outside'));
+    });
+
+    test('gives burn safety & medical escalation advice for "my skin burn"', () {
+      final reply = SkinAssistantService.respond(
+        query: 'my skin burn',
+        isMalay: false,
+        products: const [],
+      );
       expect(reply.isGuardrailRefusal, isTrue);
+      expect(reply.text.toLowerCase(), contains('doctor'));
+      expect(reply.text.toLowerCase(), contains('cool water'));
+    });
+
+    test('recommends real dry-skin Watsons items for "i want to buy for my skin dry"', () async {
+      final products = await ProductDataService().loadProducts();
+      final reply = SkinAssistantService.respond(
+        query: 'i want to buy for my skin dry',
+        isMalay: false,
+        products: products,
+        // Even with restrictive saved quiz filters, direct chat query must still match!
+        answers: {
+          'skinType': 'Oily',
+          'budget': 'Below RM30',
+          'productCategories': ['Sunscreen'],
+        },
+      );
+      expect(reply.isGuardrailRefusal, isFalse);
+      expect(reply.text, contains('1. '));
+      expect(reply.text.toLowerCase(), contains('dry skin'));
     });
 
     test('answers skincare ingredient questions accurately', () {

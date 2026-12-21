@@ -25,16 +25,21 @@ class _AppNavigationState extends State<AppNavigation> {
   final GlobalKey<HomeScreenState> _homeKey = GlobalKey<HomeScreenState>();
 
   Future<void> _openQuestionnaire() async {
-    final completed = await Navigator.push<bool>(
+    final result = await Navigator.push<Object?>(
       context,
       MaterialPageRoute(builder: (context) => const QuestionnaireScreen()),
     );
 
     if (!mounted) return;
 
-    if (completed == true) {
+    if (result == true || result is String) {
       await _discoverKey.currentState?.refresh();
       await _homeKey.currentState?.refresh();
+      if (result == 'discover') {
+        _goTo(2);
+      } else if (result == 'scan') {
+        _goTo(1);
+      }
     }
   }
 
@@ -63,7 +68,11 @@ class _AppNavigationState extends State<AppNavigation> {
         onProgressTap: () => _goTo(3),
         onProfileTap: () => _goTo(4),
       ),
-      FaceScanScreen(isActive: _selectedIndex == 1),
+      FaceScanScreen(
+        isActive: _selectedIndex == 1,
+        onNextQuizTap: _openQuestionnaire,
+        onNextDiscoverTap: () => _goTo(2),
+      ),
       DiscoverScreen(key: _discoverKey, onQuestionnaireTap: _openQuestionnaire),
       ScanHistoryScreen(isActive: _selectedIndex == 3),
       SkinProfileScreen(

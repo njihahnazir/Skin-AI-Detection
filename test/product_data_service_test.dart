@@ -8,19 +8,24 @@ void main() {
 
   final productService = ProductDataService();
 
-  test('Loads all facial products from Watsons catalogue', () async {
+  test('Loads all facial products from expanded Watsons catalogue', () async {
     final products = await productService.loadProducts();
 
     expect(products, isNotEmpty);
-    expect(products.length, 31);
+    expect(products.length, greaterThanOrEqualTo(300));
     expect(products.every((product) => product.isFacialProduct), isTrue);
+    expect(
+      products.any((product) => product.imageUrl.startsWith('https://')),
+      isTrue,
+    );
   });
 
-  test('Can include the non-facial product when requested', () async {
-    final products = await productService.loadProducts(
+  test('Can include non-facial products when requested', () async {
+    final facial = await productService.loadProducts();
+    final all = await productService.loadProducts(
       includeNonFacial: true,
     );
 
-    expect(products.length, 32);
+    expect(all.length, greaterThan(facial.length));
   });
 }

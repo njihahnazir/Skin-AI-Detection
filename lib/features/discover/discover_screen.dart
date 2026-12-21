@@ -29,6 +29,7 @@ class DiscoverScreenState extends State<DiscoverScreen> {
 
   String _searchQuery = '';
   String _selectedCategory = 'All';
+  String _selectedBrand = 'All';
   String _sortBy = 'match'; // match | price_asc | price_desc | suitability
   bool _browseAllCatalogue = false;
 
@@ -41,6 +42,8 @@ class DiscoverScreenState extends State<DiscoverScreen> {
     'Serum',
     'Moisturiser',
     'Sunscreen',
+    'Mask',
+    'Makeup Remover',
   ];
 
   @override
@@ -162,6 +165,10 @@ class DiscoverScreenState extends State<DiscoverScreen> {
   }) {
     var list = source.where((p) {
       if (!_matchesCategoryFilter(p, _selectedCategory)) return false;
+      if (_selectedBrand != 'All' &&
+          p.brand.toUpperCase() != _selectedBrand.toUpperCase()) {
+        return false;
+      }
       if (_searchQuery.trim().isNotEmpty) {
         final q = _searchQuery.toLowerCase().trim();
         final ingText = p.ingredients.map((i) => i.name).join(' ');
@@ -217,6 +224,10 @@ class DiscoverScreenState extends State<DiscoverScreen> {
         return context.tr('Moisturiser', 'Pelembap');
       case 'Sunscreen':
         return context.tr('Sunscreen', 'Pelindung UV');
+      case 'Mask':
+        return context.tr('Mask', 'Topeng Muka');
+      case 'Makeup Remover':
+        return context.tr('Remover', 'Pencuci Solekan');
       default:
         return cat;
     }
@@ -353,10 +364,26 @@ class DiscoverScreenState extends State<DiscoverScreen> {
           final topPick = (!useFull &&
                   _searchQuery.isEmpty &&
                   _selectedCategory == 'All' &&
+                  _selectedBrand == 'All' &&
                   _sortBy == 'match' &&
                   visibleProducts.isNotEmpty)
               ? visibleProducts.first
               : null;
+
+          // Build top brands list ordered by count for instant brand browsing
+          final brandCounts = <String, int>{};
+          for (final p in baseList) {
+            final b = p.brand.trim().toUpperCase();
+            if (b.isNotEmpty) {
+              brandCounts[b] = (brandCounts[b] ?? 0) + 1;
+            }
+          }
+          final topBrands = brandCounts.entries.toList()
+            ..sort((a, b) => b.value.compareTo(a.value));
+          final brandChips = <String>[
+            'All',
+            ...topBrands.where((e) => e.value >= 2).map((e) => e.key),
+          ];
 
           final listProducts = topPick != null
               ? visibleProducts.skip(1).toList()
@@ -509,6 +536,77 @@ class DiscoverScreenState extends State<DiscoverScreen> {
                             ),
                           );
                         }).toList(),
+                      ),
+                    ),
+
+                    // BRAND FILTER CHIPS
+                    if (brandChips.length > 2) ...[
+                      const SizedBox(height: 8),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: brandChips.map((brand) {
+                            final selected = _selectedBrand == brand;
+                            final label = brand == 'All'
+                                ? context.tr('All Brands', 'Semua Jenama')
+                                : '$brand (${brandCounts[brand]})';
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ChoiceChip(
+                                label: Text(label),
+                                selected: selected,
+                                onSelected: (_) =>
+                                    setState(() => _selectedBrand = brand),
+                                selectedColor: AppTheme.roseDeep,
+                                backgroundColor: Colors.white,
+                                showCheckmark: false,
+                                visualDensity: VisualDensity.compact,
+                                labelStyle: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: selected ? Colors.white : AppTheme.plum,
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ],
+
+                    const SizedBox(height: 10),
+
+                    // QUICK NEXT-STEP HINT FOR FIRST-TIME USERS
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.plum.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.tips_and_updates_outlined,
+                            size: 16,
+                            color: AppTheme.plum,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              context.tr(
+                                'Next: Tap any product to decode INCI, or tap + Compare on 2–3 items for a side-by-side verdict.',
+                                'Seterusnya: Tekan mana-mana produk untuk semak INCI, atau tekan + Banding pada 2–3 item.',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 11.8,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.plum,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
 
@@ -929,7 +1027,7 @@ class _TopPickHero extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              ProductThumb(category: product.category, size: 68, radius: 20),
+              ProductThumb(category: product.category, imageUrl: product.imageUrl, size: 68, radius: 20),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -1131,7 +1229,7 @@ class _DiscoverProductCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ProductThumb(category: product.category, size: 60),
+              ProductThumb(category: product.category, imageUrl: product.imageUrl, size: 60),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

@@ -9,6 +9,7 @@ class Product {
   final double? regularPriceRM;
   final String price;
   final String sourceUrl;
+  final String imageUrl;
   final String listedSkinType;
   final String listedConcerns;
   final String description;
@@ -35,6 +36,7 @@ class Product {
     this.regularPriceRM,
     this.price = 'TBA',
     required this.sourceUrl,
+    this.imageUrl = '',
     this.listedSkinType = '',
     this.listedConcerns = '',
     this.description = '',
@@ -67,6 +69,7 @@ class Product {
       regularPriceRM: regularPriceRM,
       price: price,
       sourceUrl: sourceUrl,
+      imageUrl: imageUrl,
       listedSkinType: listedSkinType,
       listedConcerns: listedConcerns,
       description: description,

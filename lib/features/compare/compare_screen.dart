@@ -163,7 +163,7 @@ class CompareScreen extends StatelessWidget {
                                 filled: true,
                               ),
                             ),
-                          ProductThumb(category: p.category, size: 52),
+                          ProductThumb(category: p.category, imageUrl: p.imageUrl, size: 52),
                           const SizedBox(height: 10),
                           Text(
                             p.brand.toUpperCase(),
