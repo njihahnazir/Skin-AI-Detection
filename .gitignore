@@ -66,7 +66,8 @@ venv/
 # Local IDE settings (optional)
 .vscode/
 
-# Built app binaries (>100MB GitHub limit)
+# Built app binaries (ignore debug/oversized binaries, keep lightweight Release APK!)
 *.apk
+!SkinAI-Ready-To-Install.apk
 *.aab
 *.ipa
