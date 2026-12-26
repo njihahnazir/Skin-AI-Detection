@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SkinAI — Digital Skin Passport</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #EEF5EC;
+    color: #1A2B1C;
+    min-height: 100vh;
+    padding: 18px 14px 40px;
+  }
+  .wrap { max-width: 500px; margin: 0 auto; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .brand { font-family: Georgia, serif; font-size: 24px; font-weight: 900; color: #3D593A; }
+  .lang-btn {
+    border: 1.5px solid #3D593A; background: #FFF; color: #3D593A;
+    border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 12px; cursor: pointer;
+  }
+  .hero {
+    background: linear-gradient(135deg, #2D452B 0%, #476343 58%, #6D9566 100%);
+    color: #FFF; border-radius: 26px; padding: 24px 20px;
+    box-shadow: 0 16px 36px rgba(45,69,43,0.22); margin-bottom: 16px;
+  }
+  .eyebrow {
+    font-size: 11px; font-weight: 800; letter-spacing: 1.6px; color: #D8F3D0;
+    text-transform: uppercase;
+  }
+  .hero h1 { font-family: Georgia, serif; font-size: 30px; margin: 6px 0 4px; }
+  .hero-sub { font-size: 14px; opacity: 0.90; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .badge {
+    background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700;
+  }
+  .card {
+    background: rgba(255,255,255,0.92); border-radius: 20px; padding: 18px;
+    box-shadow: 0 8px 24px rgba(40,65,40,0.07); margin-bottom: 14px;
+    border: 1px solid #D8E6D6;
+  }
+  .card h2 { font-size: 15px; font-weight: 800; color: #3D593A; margin-bottom: 10px; }
+  .prompt-card {
+    background: #FFF; border: 1.5px solid #96BA8E; border-radius: 20px;
+    padding: 20px; margin-bottom: 14px;
+    box-shadow: 0 10px 26px rgba(45,69,43,0.09);
+  }
+  .prompt-card h2 { font-size: 16px; font-weight: 800; color: #2D452B; margin-bottom: 8px; }
+  .prompt-card p { font-size: 13.5px; color: #4A5E4B; line-height: 1.5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip {
+    background: #E4F0E2; color: #2D452B; border-radius: 999px;
+    padding: 5px 12px; font-size: 12.5px; font-weight: 700;
+  }
+  .pick {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid #E8F1E7; gap: 10px;
+  }
+  .pick:last-child { border-bottom: none; padding-bottom: 0; }
+  .pick-brand { font-size: 11px; font-weight: 800; color: #4F784A; text-transform: uppercase; }
+  .pick-name { font-size: 14px; font-weight: 700; color: #1A2B1C; margin-top: 2px; }
+  .pick-right { text-align: right; flex-shrink: 0; }
+  .pick-rm { font-size: 14px; font-weight: 900; color: #2D452B; }
+  .pick-m {
+    display: inline-block; background: #E3F7EF; color: #0B6E52;
+    font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-top: 3px;
+  }
+  .routine-step {
+    display: flex; gap: 10px; align-items: flex-start; margin-bottom: 9px; font-size: 13.5px;
+  }
+  .step-tag {
+    background: #3D593A; color: #FFF; font-size: 10.5px; font-weight: 800;
+    padding: 3px 8px; border-radius: 8px; flex-shrink: 0; margin-top: 1px;
+  }
+  .privacy {
+    background: #EFFBF5; border: 1px solid #B5E4D0; color: #0B5C44;
+    border-radius: 16px; padding: 13px 15px; font-size: 12px; line-height: 1.45;
+  }
+  .cta {
+    display: block; width: 100%; text-align: center; text-decoration: none;
+    background: linear-gradient(135deg, #2D452B, #4F784A); color: #FFF;
+    padding: 14px; border-radius: 16px; font-weight: 800; font-size: 14px;
+    margin-top: 14px; border: none; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">SkinAI</div>
+    <button class="lang-btn" id="langBtn">BM / EN</button>
+  </div>
+  <div id="content"></div>
+</div>
+<script>
+let isMs = false;
+function decodePayload() {
+  const hash = window.location.hash || '';
+  const m = hash.match(/p=([A-Za-z0-9\-_]+)/);
+  if (!m) {
+    return {
+      v: 2,
+      name: 'Guest Visitor',
+      age: '18_25',
+      analyzed: false,
+      d: new Date().toISOString().slice(0,10),
+      top: []
+    };
+  }
+  try {
+    let b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch (e) {
+    return null;
+  }
+}
+
+const payload = decodePayload();
+
+function render() {
+  const el = document.getElementById('content');
+  if (!payload) {
+    el.innerHTML = '<div class="card"><h2>Invalid Passport Link</h2><p>Please scan the QR code again from SkinAI.</p></div>';
+    return;
+  }
+  const ageMap = {
+    under_18: isMs ? 'Bawah 18 (Mod Remaja)' : 'Under 18 (Teen Safe)',
+    '18_25': '18 – 25', '26_35': '26 – 35', '36_plus': '36+'
+  };
+  const ageTxt = ageMap[payload.age] || payload.age || '';
+  const isAnalyzed = payload.analyzed !== false && !!payload.skin;
+
+  if (!isAnalyzed) {
+    el.innerHTML = `
+      <div class="hero">
+        <div class="eyebrow">${isMs ? 'PASPORT KULIT DIGITAL • SKINAI UTeM' : 'DIGITAL SKIN PASSPORT • SKINAI UTeM'}</div>
+        <h1>${payload.name || 'Guest'}</h1>
+        <div class="hero-sub">${isMs ? 'Kumpulan Umur' : 'Age Group'}: <b>${ageTxt}</b></div>
+        <div class="badges">
+          <span class="badge">${isMs ? 'Belum Dianalisis' : 'Not Analysed Yet'}</span>
+          ${payload.d ? `<span class="badge">${payload.d}</span>` : ''}
+        </div>
+      </div>
+
+      <div class="prompt-card">
+        <h2>✨ ${isMs ? 'Analisis Kulit Anda Dahulu!' : 'Complete Your Skin Analysis First!'}</h2>
+        <p>${isMs
+          ? 'Pasport ini buat masa ini hanya mengandungi Nama dan Kumpulan Umur anda. Buka aplikasi SkinAI dan buat <b>Kuiz Kulit 2 Minit</b> atau <b>Imbasan Muka AI</b> dahulu supaya kami dapat mengenali jenis kulit sebenar anda dan mengisi cadangan rutin serta produk Watsons Malaysia anda!'
+          : 'This passport currently holds only your Name and Age Group. Open SkinAI and complete the <b>2-Min Skin Quiz</b> or <b>AI Face Scan</b> first so we can identify your real skin type and populate your personalised routine and Watsons Malaysia matches!'}</p>
+        <a class="cta" href="./">${isMs ? '✨ Mula Analisis Kulit di SkinAI' : '✨ Start Skin Analysis in SkinAI'}</a>
+      </div>
+
+      <div class="privacy">
+        <b>🔒 ${isMs ? '100% Privasi Tanpa Pangkalan Data (PDPA 2010)' : '100% Zero-Database Privacy (PDPA 2010)'}:</b>
+        ${isMs
+          ? 'Tiada swafoto atau profil peribadi disimpan pada pelayan awan. Semua maklumat pasport dikodkan terus di dalam pautan QR ini sahaja.'
+          : 'Zero selfies and zero personal profiles are stored on any cloud server. Passport details are encoded directly inside this QR link.'}
+      </div>
+    `;
+    return;
+  }
+
+  const skin = payload.skin;
+  const isTeen = payload.age === 'under_18';
+
+  const steps = [
+    { t: 'AM+PM', en: 'Low-pH Gentle Facial Cleanser', ms: 'Pencuci Muka Lembut pH Rendah' },
+    { t: 'AM+PM', en: isTeen ? 'Gentle Niacinamide / Hydrating Serum (No Retinol)' : (skin === 'Oily' ? 'Niacinamide or Gentle BHA Serum' : 'Hydrating Hyaluronic + Ceramide Serum'), ms: isTeen ? 'Serum Niacinamide / Hidrasi Lembut (Tanpa Retinol)' : (skin === 'Oily' ? 'Serum Niacinamide atau BHA Lembut' : 'Serum Hialuronik + Ceramide') },
+    { t: 'AM+PM', en: skin === 'Oily' ? 'Lightweight Oil-Free Gel Moisturiser' : (skin === 'Dry' ? 'Rich Ceramide Barrier Cream' : 'Balanced Water-Cream Moisturiser'), ms: skin === 'Oily' ? 'Pelembap Gel Ringan Tanpa Minyak' : (skin === 'Dry' ? 'Krim Barrier Kaya Ceramide' : 'Pelembap Krim-Air Seimbang') },
+    { t: 'AM', en: 'Broad-Spectrum Sunscreen SPF 50+ PA++++', ms: 'Pelindung UV SPF 50+ PA++++' }
+  ];
+
+  el.innerHTML = `
+    <div class="hero">
+      <div class="eyebrow">${isMs ? 'PASPORT KULIT DIGITAL • SKINAI UTeM' : 'DIGITAL SKIN PASSPORT • SKINAI UTeM'}</div>
+      <h1>${payload.name || 'Guest'}</h1>
+      <div class="hero-sub">${isMs ? 'Jenis Kulit' : 'Skin Profile'}: <b>${skin}</b>${ageTxt ? ' • ' + ageTxt : ''}</div>
+      <div class="badges">
+        ${payload.ai ? `<span class="badge">AI Scan: ${payload.ai} (${payload.ac}%)</span>` : ''}
+        ${payload.qc ? `<span class="badge">${isMs ? 'Keyakinan Kuiz' : 'Quiz Match'}: ${payload.qc}%</span>` : ''}
+        ${payload.sens ? `<span class="badge">${isMs ? 'Sensitiviti' : 'Sensitivity'}: ${payload.sens}</span>` : ''}
+        ${payload.d ? `<span class="badge">${payload.d}</span>` : ''}
+      </div>
+    </div>
+
+    ${(payload.cn && payload.cn.length) ? `
+      <div class="card">
+        <h2>${isMs ? 'Fokus Kulit Dikesan' : 'Detected Skin Focus Areas'}</h2>
+        <div class="chips">${payload.cn.map(c => `<span class="chip">${c}</span>`).join('')}</div>
+      </div>` : ''}
+
+    <div class="card">
+      <h2>${isMs ? 'Cadangan Rutin AM / PM Anda' : 'Your Personalised AM / PM Routine'}</h2>
+      ${steps.map(s => `<div class="routine-step"><span class="step-tag">${s.t}</span><span>${isMs ? s.ms : s.en}</span></div>`).join('')}
+    </div>
+
+    ${(payload.top && payload.top.length) ? `
+      <div class="card">
+        <h2>${isMs ? 'Produk Watsons Malaysia Terbaik Untuk Anda' : 'Top Matched Watsons Malaysia Picks'}</h2>
+        ${payload.top.map(p => `
+          <div class="pick">
+            <div>
+              <div class="pick-brand">${p.b} • ${p.c}</div>
+              <div class="pick-name">${p.n}</div>
+            </div>
+            <div class="pick-right">
+              <div class="pick-rm">RM ${p.rm}</div>
+              <span class="pick-m">${p.m}% match</span>
+            </div>
+          </div>`).join('')}
+      </div>` : ''}
+
+    <div class="privacy">
+      <b>🔒 ${isMs ? '100% Privasi Tanpa Pangkalan Data (PDPA 2010)' : '100% Zero-Database Privacy (PDPA 2010)'}:</b>
+      ${isMs
+        ? 'Laporan ini dikodkan terus dalam pautan QR anda. Tiada swafoto atau data peribadi disimpan di mana-mana pelayan awan. Anda boleh simpan (bookmark) halaman ini untuk rujukan bila-bila masa!'
+        : 'This report is decoded directly from your QR link inside your browser. Zero selfies and zero personal data are stored on any server. Bookmark this page to review your skincare plan anytime!'}
+    </div>
+
+    <a class="cta" href="./">${isMs ? '✨ Buka Aplikasi Web SkinAI Penuh' : '✨ Open Full SkinAI Web App'}</a>
+  `;
+}
+
+document.getElementById('langBtn').addEventListener('click', () => { isMs = !isMs; render(); });
+render();
+</script>
+</body>
+</html>

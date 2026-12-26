@@ -1,0 +1,35 @@
+{
+    "name": "SkinAI — AI Skincare Studio",
+    "short_name": "SkinAI",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#EEF5EC",
+    "theme_color": "#476343",
+    "description": "AI-Based Skincare Product Recommendation System with On-Device Facial CNN, COSMILE INCI Decoding, and Product Comparison.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

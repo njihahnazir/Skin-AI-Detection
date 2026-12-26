@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="/Skin-AI-Detection/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="SkinAI — AI-Based Skincare Product Recommendation System with On-Device Facial CNN, Ingredient Analysis and Product Comparison.">
+
+  <!-- iOS / Apple PWA Support -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SkinAI">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>SkinAI — AI Skincare Studio</title>
+  <link rel="manifest" href="manifest.json">
+
+  <!-- On-Device ONNX Runtime Web for iPhone, iPad, Android & Laptop Browsers -->
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+  <script src="skinai_onnx_web.js"></script>
+</head>
+<body>
+  <script>
+    (function() {
+      var targetVer = '3.8.0';
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(regs) {
+          var hadOld = regs.length > 0;
+          Promise.all(regs.map(function(r) { return r.unregister(); })).then(function() {
+            if ('caches' in window) {
+              caches.keys().then(function(keys) {
+                return Promise.all(keys.map(function(k) { return caches.delete(k); }));
+              }).then(function() {
+                if (hadOld && sessionStorage.getItem('skinai_reloaded_' + targetVer) !== '1') {
+                  sessionStorage.setItem('skinai_reloaded_' + targetVer, '1');
+                  location.reload();
+                }
+              });
+            }
+          });
+        });
+      }
+    })();
+  </script>
+  <script src="flutter_bootstrap.js?v=380" async></script>
+</body>
+</html>
