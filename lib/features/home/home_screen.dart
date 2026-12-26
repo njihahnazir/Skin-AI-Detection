@@ -263,159 +263,293 @@ class HomeScreenState extends State<HomeScreen> {
         final hasNickname =
             guest != null && guest.nickname.isNotEmpty && guest.nickname != 'Guest';
 
-        return RefreshIndicator(
-          onRefresh: refresh,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
-            children: [
-              // TOP BAR
-              FadeSlideIn(
-                index: 0,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: GestureDetector(
+        return VerdiktAuraBackdrop(
+          child: RefreshIndicator(
+            onRefresh: refresh,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
+              children: [
+                // VERDIKT TOP BAR: [S] Mark + Language + Guide + Obsidian Kiosk + Profile
+                FadeSlideIn(
+                  index: 0,
+                  child: Row(
+                    children: [
+                      GestureDetector(
                         onTap: () => _openGuestSetup(guest),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    hasNickname
-                                        ? '${_greeting(context)}, ${guest.nickname}'
-                                        : _greeting(context),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppTheme.muted,
-                                    ),
+                            const VerdiktBracketMark(size: 32, color: AppTheme.plum),
+                            const SizedBox(width: 9),
+                            Text(
+                              'SkinAI',
+                              style: AppTheme.display(20, color: AppTheme.ink),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      const LanguageToggle(),
+                      const SizedBox(width: 8),
+                      Tooltip(
+                        message: context.tr(
+                          'User Guide (How to use)',
+                          'Panduan Penggunaan',
+                        ),
+                        child: GestureDetector(
+                          onTap: () => UserGuideSheet.show(
+                            context,
+                            step1Done: guest != null,
+                            step2Done: quizSkinType != null,
+                            step3Done: (data?.totalScans ?? 0) > 0,
+                            onStep1: () => _openGuestSetup(guest),
+                            onStep2: widget.onQuestionnaireTap,
+                            onStep3: widget.onScanTap,
+                            onStep4: widget.onDiscoverTap,
+                          ),
+                          child: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.92),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: AppTheme.line),
+                              boxShadow: AppTheme.softShadow,
+                            ),
+                            child: const Icon(
+                              Icons.help_outline_rounded,
+                              color: AppTheme.ink,
+                              size: 19,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      GestureDetector(
+                        onTap: widget.onProfileTap,
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.92),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppTheme.line),
+                            boxShadow: AppTheme.softShadow,
+                          ),
+                          child: const Icon(
+                            Icons.face_retouching_natural,
+                            color: AppTheme.plum,
+                            size: 19,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      // Verdikt signature solid near-black circular 4-dot action button (Kiosk / Reset)
+                      Tooltip(
+                        message: context.tr(
+                          'Kiosk Mode: Next Visitor',
+                          'Mod Kiosk: Pelawat Seterusnya',
+                        ),
+                        child: GestureDetector(
+                          onTap: _startNextVisitorKiosk,
+                          child: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: AppTheme.obsidian,
+                              shape: BoxShape.circle,
+                              boxShadow: AppTheme.glowShadow,
+                            ),
+                            child: const Icon(
+                              Icons.apps_rounded,
+                              color: Colors.white,
+                              size: 19,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 18),
+
+                // VERDIKT EDITORIAL GREETING HEADER ("Good morning, Nick" style)
+                FadeSlideIn(
+                  index: 1,
+                  child: GestureDetector(
+                    onTap: () => _openGuestSetup(guest),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              context.tr(
+                                'AI Skincare Dashboard',
+                                'Papan Pemuka Skincare AI',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.muted,
+                              ),
+                            ),
+                            if (guest != null) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: AppTheme.line),
+                                ),
+                                child: Text(
+                                  guest.ageShortLabel(context.isMalay),
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.plum,
                                   ),
                                 ),
-                                if (guest != null) ...[
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          hasNickname
+                              ? '${_greeting(context)},\n${guest.nickname}'
+                              : '${_greeting(context)}',
+                          style: AppTheme.display(29, color: AppTheme.ink),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // VERDIKT 2-COLUMN KPI TILES ("384 ↑ 12%" / "18 ↑ 50%" style)
+                FadeSlideIn(
+                  index: 1,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: SoftCard(
+                          onTap: widget.onDiscoverTap,
+                          color: Colors.white.withValues(alpha: 0.88),
+                          padding: const EdgeInsets.all(16),
+                          radius: 22,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.tr(
+                                  'Watsons\nCatalogue',
+                                  'Katalog\nWatsons MY',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  height: 1.25,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppTheme.muted,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Text(
+                                    '356',
+                                    style: AppTheme.display(26, color: AppTheme.ink),
+                                  ),
                                   const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppTheme.plum.withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
+                                  Flexible(
                                     child: Text(
-                                      guest.ageShortLabel(context.isMalay),
+                                      context.tr('↑ Verified', '↑ Sah'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w800,
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.success,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: SoftCard(
+                          onTap: widget.onProgressTap ?? widget.onScanTap,
+                          color: Colors.white.withValues(alpha: 0.88),
+                          padding: const EdgeInsets.all(16),
+                          radius: 22,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.tr(
+                                  'AI Face\nScans Saved',
+                                  'Imbasan AI\nDisimpan',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  height: 1.25,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppTheme.muted,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Text(
+                                    '${data?.totalScans ?? 0}',
+                                    style: AppTheme.display(26, color: AppTheme.ink),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Flexible(
+                                    child: Text(
+                                      '87% CNN',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
                                         color: AppTheme.plum,
                                       ),
                                     ),
                                   ),
                                 ],
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'SkinAI',
-                              style: AppTheme.display(30, color: AppTheme.plum),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const LanguageToggle(),
-                    const SizedBox(width: 8),
-                    Tooltip(
-                      message: context.tr(
-                        'User Guide (How to use)',
-                        'Panduan Penggunaan',
-                      ),
-                      child: GestureDetector(
-                        onTap: () => UserGuideSheet.show(
-                          context,
-                          step1Done: guest != null,
-                          step2Done: quizSkinType != null,
-                          step3Done: (data?.totalScans ?? 0) > 0,
-                          onStep1: () => _openGuestSetup(guest),
-                          onStep2: widget.onQuestionnaireTap,
-                          onStep3: widget.onScanTap,
-                          onStep4: widget.onDiscoverTap,
-                        ),
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            boxShadow: AppTheme.softShadow,
-                          ),
-                          child: const Icon(
-                            Icons.help_outline_rounded,
-                            color: AppTheme.plum,
-                            size: 20,
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Tooltip(
-                      message: context.tr(
-                        'Kiosk Mode: Next Visitor',
-                        'Mod Kiosk: Pelawat Seterusnya',
-                      ),
-                      child: GestureDetector(
-                        onTap: _startNextVisitorKiosk,
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            boxShadow: AppTheme.softShadow,
-                          ),
-                          child: const Icon(
-                            Icons.person_add_alt_1_rounded,
-                            color: AppTheme.plum,
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    GestureDetector(
-                      onTap: widget.onProfileTap,
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          boxShadow: AppTheme.softShadow,
-                        ),
-                        child: const Icon(
-                          Icons.face_retouching_natural,
-                          color: AppTheme.plum,
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
 
-              const SizedBox(height: 22),
+                const SizedBox(height: 14),
 
-              // HERO / SKIN SNAPSHOT
-              FadeSlideIn(
-                index: 1,
-                child: (quizSkinType == null && scan == null)
-                    ? _buildWelcomeHero(context)
-                    : _buildSnapshotHero(context, data!),
-              ),
+                // HERO / SKIN SNAPSHOT (Verdikt Periwinkle-Lavender Analytics Card)
+                FadeSlideIn(
+                  index: 1,
+                  child: (quizSkinType == null && scan == null)
+                      ? _buildWelcomeHero(context)
+                      : _buildSnapshotHero(context, data!),
+                ),
 
               const SizedBox(height: 16),
 
@@ -566,9 +700,7 @@ class HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 12),
                     SoftCard(
                       onTap: () => _openFutureForecast(data),
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF7B2F5E), Color(0xFFD06A8E)],
-                      ),
+                      gradient: AppTheme.heroGradient,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 14,
@@ -579,8 +711,8 @@ class HomeScreenState extends State<HomeScreen> {
                             width: 42,
                             height: 42,
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(13),
+                              color: Colors.white.withValues(alpha: 0.22),
+                              borderRadius: BorderRadius.circular(14),
                             ),
                             child: const Icon(
                               Icons.auto_fix_high_rounded,
@@ -600,7 +732,7 @@ class HomeScreenState extends State<HomeScreen> {
                                   ),
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                     fontSize: 14.5,
                                   ),
                                 ),
@@ -629,9 +761,7 @@ class HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 12),
                     SoftCard(
                       onTap: () => SkinAssistantSheet.show(context),
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF3E1833), Color(0xFF7A3059)],
-                      ),
+                      gradient: AppTheme.obsidianGradient,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 14,
@@ -642,8 +772,8 @@ class HomeScreenState extends State<HomeScreen> {
                             width: 42,
                             height: 42,
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(13),
+                              color: AppTheme.plum.withValues(alpha: 0.35),
+                              borderRadius: BorderRadius.circular(14),
                             ),
                             child: const Icon(
                               Icons.auto_awesome_rounded,
@@ -663,7 +793,7 @@ class HomeScreenState extends State<HomeScreen> {
                                   ),
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                     fontSize: 14.5,
                                   ),
                                 ),
@@ -917,6 +1047,7 @@ class HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
+        ),
         );
       },
     );

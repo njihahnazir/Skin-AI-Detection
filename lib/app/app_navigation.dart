@@ -135,13 +135,14 @@ class _FloatingNavBar extends StatelessWidget {
       child: Container(
         height: 70,
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(30),
+          color: Colors.white.withValues(alpha: 0.96),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: AppTheme.line, width: 1.1),
           boxShadow: [
             BoxShadow(
-              color: AppTheme.plum.withValues(alpha: 0.12),
-              blurRadius: 30,
-              offset: const Offset(0, 12),
+              color: AppTheme.plum.withValues(alpha: 0.10),
+              blurRadius: 28,
+              offset: const Offset(0, 10),
             ),
           ],
         ),
@@ -150,7 +151,7 @@ class _FloatingNavBar extends StatelessWidget {
             final item = items[i];
             final active = i == selectedIndex;
 
-            // Centre "Scan" button gets a raised gradient treatment.
+            // Centre "Scan" button uses Verdikt obsidian circle (glows periwinkle when active).
             if (i == 1) {
               return Expanded(
                 child: GestureDetector(
@@ -163,13 +164,15 @@ class _FloatingNavBar extends StatelessWidget {
                       height: 52,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: AppTheme.heroGradient,
-                        boxShadow: active ? AppTheme.glowShadow : null,
+                        gradient: active
+                            ? AppTheme.heroGradient
+                            : AppTheme.obsidianGradient,
+                        boxShadow: AppTheme.glowShadow,
                       ),
                       child: Icon(
                         active ? item.activeIcon : item.icon,
                         color: Colors.white,
-                        size: 26,
+                        size: 25,
                       ),
                     ),
                   ),
@@ -193,13 +196,13 @@ class _FloatingNavBar extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: active
-                            ? AppTheme.rose.withValues(alpha: 0.22)
+                            ? AppTheme.plum.withValues(alpha: 0.13)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Icon(
                         active ? item.activeIcon : item.icon,
-                        size: 23,
+                        size: 22,
                         color: active ? AppTheme.plum : AppTheme.muted,
                       ),
                     ),
@@ -210,8 +213,8 @@ class _FloatingNavBar extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 10.5,
-                        fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                        color: active ? AppTheme.plum : AppTheme.muted,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                        color: active ? AppTheme.ink : AppTheme.muted,
                       ),
                     ),
                   ],

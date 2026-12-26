@@ -30,15 +30,15 @@ class _IngredientAnalysisScreenState extends State<IngredientAnalysisScreen> {
   String _search = '';
 
   static const List<Color> _chartPalette = [
-    Color(0xFF4A2545),
-    Color(0xFFD46A7E),
-    Color(0xFF3F9C7F),
-    Color(0xFFE09245),
-    Color(0xFF3C8DAD),
-    Color(0xFF9C6ADE),
-    Color(0xFFE8A0A8),
-    Color(0xFF6B8E78),
-    Color(0xFFB5838D),
+    Color(0xFF5A72D6), // Verdikt periwinkle
+    Color(0xFF93A6F0), // Soft lavender-blue
+    Color(0xFF10B981), // Mint emerald
+    Color(0xFFF3B77E), // Soft peach
+    Color(0xFFEF8F9C), // Blush coral
+    Color(0xFFF3D56E), // Butter yellow
+    Color(0xFF5FA8D3), // Ice sky
+    Color(0xFF7B8EC8), // Slate indigo
+    Color(0xFFB8C6F2), // Pale mist blue
   ];
 
   Future<void> _openUrl(String url) async {

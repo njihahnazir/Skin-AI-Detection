@@ -825,9 +825,7 @@ class _FaceScanScreenState extends State<FaceScanScreen>
                   ),
                 );
               },
-              gradient: const LinearGradient(
-                colors: [Color(0xFF5A214A), Color(0xFFA94D7C)],
-              ),
+              gradient: AppTheme.heroGradient,
               padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
               child: Row(
                 children: [

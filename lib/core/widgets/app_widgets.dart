@@ -76,7 +76,7 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// White rounded card with a soft shadow.
+/// White rounded card with Verdikt hairline cool border and airy shadow.
 class SoftCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -109,13 +109,169 @@ class SoftCard extends StatelessWidget {
         gradient: gradient,
         borderRadius: BorderRadius.circular(radius),
         boxShadow: AppTheme.softShadow,
-        border: border,
+        border: border ??
+            (gradient == null
+                ? Border.all(color: AppTheme.line.withValues(alpha: 0.85))
+                : null),
       ),
       child: child,
     );
     if (onTap == null) return card;
     return Pressable(onTap: onTap, child: card);
   }
+}
+
+/// Verdikt signature ambient soft blurred peach + periwinkle mesh glow canvas.
+class VerdiktAuraBackdrop extends StatelessWidget {
+  final Widget child;
+
+  const VerdiktAuraBackdrop({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        const Positioned.fill(
+          child: ColoredBox(color: AppTheme.cream),
+        ),
+        // Soft warm peach radial aura (upper-left / center)
+        Positioned(
+          top: 40,
+          left: -50,
+          child: IgnorePointer(
+            child: Container(
+              width: 280,
+              height: 280,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    AppTheme.peach.withValues(alpha: 0.55),
+                    AppTheme.peach.withValues(alpha: 0.0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        // Soft periwinkle-lavender radial aura (upper-right)
+        Positioned(
+          top: 90,
+          right: -70,
+          child: IgnorePointer(
+            child: Container(
+              width: 310,
+              height: 310,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    AppTheme.plum.withValues(alpha: 0.34),
+                    AppTheme.rose.withValues(alpha: 0.14),
+                    AppTheme.rose.withValues(alpha: 0.0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+/// Minimalist Verdikt-style bracketed `[S]` SkinAI monogram emblem.
+class VerdiktBracketMark extends StatelessWidget {
+  final double size;
+  final Color color;
+
+  const VerdiktBracketMark({
+    super.key,
+    this.size = 34,
+    this.color = AppTheme.plum,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _BracketPainter(color: color),
+        child: Center(
+          child: Text(
+            'S',
+            style: TextStyle(
+              fontSize: size * 0.48,
+              fontWeight: FontWeight.w700,
+              color: color,
+              height: 1.0,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BracketPainter extends CustomPainter {
+  final Color color;
+  const _BracketPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.085
+      ..strokeCap = StrokeCap.round;
+
+    final w = size.width;
+    final h = size.height;
+    final len = w * 0.25;
+    final r = w * 0.16;
+
+    // Top-left corner
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, len)
+        ..lineTo(0, r)
+        ..quadraticBezierTo(0, 0, r, 0)
+        ..lineTo(len, 0),
+      paint,
+    );
+    // Top-right corner
+    canvas.drawPath(
+      Path()
+        ..moveTo(w - len, 0)
+        ..lineTo(w - r, 0)
+        ..quadraticBezierTo(w, 0, w, r)
+        ..lineTo(w, len),
+      paint,
+    );
+    // Bottom-left corner
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, h - len)
+        ..lineTo(0, h - r)
+        ..quadraticBezierTo(0, h, r, h)
+        ..lineTo(len, h),
+      paint,
+    );
+    // Bottom-right corner
+    canvas.drawPath(
+      Path()
+        ..moveTo(w - len, h)
+        ..lineTo(w - r, h)
+        ..quadraticBezierTo(w, h, w, h - r)
+        ..lineTo(w, h - len),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _BracketPainter old) => old.color != color;
 }
 
 /// Section title with optional trailing action.
@@ -212,7 +368,7 @@ class TagChip extends StatelessWidget {
   }
 }
 
-/// Gradient pill button.
+/// Verdikt obsidian pill CTA button (supports custom gradient overrides).
 class GradientButton extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -226,9 +382,9 @@ class GradientButton extends StatelessWidget {
     required this.label,
     this.icon,
     this.onPressed,
-    this.gradient = AppTheme.heroGradient,
+    this.gradient = AppTheme.obsidianGradient,
     this.loading = false,
-    this.height = 56,
+    this.height = 54,
   });
 
   @override
@@ -495,42 +651,42 @@ class ProductThumb extends StatelessWidget {
     if (c.contains('sunscreen')) {
       return (
         icon: Icons.wb_sunny_rounded,
-        colors: const [Color(0xFFFFD59E), Color(0xFFF6A97A)],
+        colors: const [Color(0xFFFCE2B6), Color(0xFFF3B77E)],
       );
     }
     if (c.contains('cleanser') || c.contains('wash') || c.contains('remover')) {
       return (
         icon: Icons.bubble_chart_rounded,
-        colors: const [Color(0xFFBFE3F0), Color(0xFF8CC7DD)],
+        colors: const [Color(0xFFC5DAF9), Color(0xFF7FA2E6)],
       );
     }
     if (c.contains('serum') || c.contains('essence') || c.contains('ampoule')) {
       return (
         icon: Icons.science_rounded,
-        colors: const [Color(0xFFE9C6E3), Color(0xFFC08BBA)],
+        colors: const [Color(0xFFC9C4F8), Color(0xFF7A88E2)],
       );
     }
     if (c.contains('toner') || c.contains('lotion')) {
       return (
         icon: Icons.water_drop_rounded,
-        colors: const [Color(0xFFCFEBDD), Color(0xFF93CDB2)],
+        colors: const [Color(0xFFC4ECDD), Color(0xFF68C5A5)],
       );
     }
     if (c.contains('mask')) {
       return (
         icon: Icons.face_retouching_natural_rounded,
-        colors: const [Color(0xFFD6D2F5), Color(0xFFA79EE0)],
+        colors: const [Color(0xFFD8DDFC), Color(0xFF93A5ED)],
       );
     }
     if (c.contains('moist') || c.contains('cream') || c.contains('balm')) {
       return (
         icon: Icons.spa_rounded,
-        colors: const [Color(0xFFFBD9D3), Color(0xFFEBA3A6)],
+        colors: const [Color(0xFFFAD8DF), Color(0xFFEC9EB0)],
       );
     }
     return (
       icon: Icons.local_florist_rounded,
-      colors: const [Color(0xFFEDE3DA), Color(0xFFD7C3B3)],
+      colors: const [Color(0xFFE3EAF8), Color(0xFFB5C4E8)],
     );
   }
 

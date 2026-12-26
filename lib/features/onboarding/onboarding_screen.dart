@@ -38,7 +38,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   List<_Slide> _slides(BuildContext context) => [
         _Slide(
           icon: Icons.center_focus_strong_rounded,
-          accent: const Color(0xFF8E4A78),
+          accent: const Color(0xFF5A72D6),
           title: context.tr('Meet your skin', 'Kenali kulit anda'),
           body: context.tr(
             'Our AI analyses a selfie to estimate your skin type — Dry, Oily, Normal or Combination.',
@@ -47,7 +47,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         ),
         _Slide(
           icon: Icons.quiz_rounded,
-          accent: const Color(0xFFD46A7E),
+          accent: const Color(0xFF7E93EA),
           title: context.tr('Tell us your story', 'Ceritakan kulit anda'),
           body: context.tr(
             'A 2-minute quiz about how your skin feels in real life — aircond, afternoons and all.',
@@ -56,7 +56,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         ),
         _Slide(
           icon: Icons.science_rounded,
-          accent: const Color(0xFF3F9C7F),
+          accent: const Color(0xFF10B981),
           title: context.tr('Shop smarter', 'Beli dengan bijak'),
           body: context.tr(
             'Get matched products, decode every ingredient and compare side-by-side before you buy.',
@@ -83,26 +83,29 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
     return Scaffold(
       backgroundColor: AppTheme.cream,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 12, 12, 0),
-              child: Row(
-                children: [
-                  Text(
-                    'SkinAI',
-                    style: AppTheme.display(24, color: AppTheme.plum),
-                  ),
-                  const Spacer(),
-                  const LanguageToggle(),
-                  TextButton(
-                    onPressed: widget.onFinish,
-                    child: Text(context.tr('Skip', 'Langkau')),
-                  ),
-                ],
+      body: VerdiktAuraBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 12, 12, 0),
+                child: Row(
+                  children: [
+                    const VerdiktBracketMark(size: 30, color: AppTheme.plum),
+                    const SizedBox(width: 9),
+                    Text(
+                      'SkinAI',
+                      style: AppTheme.display(22, color: AppTheme.ink),
+                    ),
+                    const Spacer(),
+                    const LanguageToggle(),
+                    TextButton(
+                      onPressed: widget.onFinish,
+                      child: Text(context.tr('Skip', 'Langkau')),
+                    ),
+                  ],
+                ),
               ),
-            ),
             Expanded(
               child: PageView.builder(
                 controller: _controller,
@@ -173,6 +176,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             ),
           ],
         ),
+      ),
       ),
     );
   }
