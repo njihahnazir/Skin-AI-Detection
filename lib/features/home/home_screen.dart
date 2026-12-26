@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/scan_image_bytes.dart';
 import '../../models/product.dart';
 import '../../services/guest_profile_storage.dart';
 import '../../services/product_data_service.dart';
@@ -11,6 +12,7 @@ import '../../services/recommendation_service.dart';
 import '../../services/scan_history_storage.dart';
 import '../assistant/skin_assistant_sheet.dart';
 import '../bottle_scanner/bottle_scanner_screen.dart';
+import '../future_forecast/skin_future_forecast_screen.dart';
 import '../guest/guest_setup_sheet.dart';
 import '../guide/user_guide_sheet.dart';
 import '../passport/skin_passport_screen.dart';
@@ -101,6 +103,28 @@ class HomeScreenState extends State<HomeScreen> {
     if (updated != null && mounted) {
       await refresh();
     }
+  }
+
+  Future<void> _openFutureForecast(_HomeSnapshot? data) async {
+    final scan = data?.latestOrSelectedScan;
+    final bytes = (scan != null && scan.imagePath.isNotEmpty)
+        ? await loadScanImageBytes(scan.imagePath)
+        : null;
+    if (!mounted) return;
+    final skinType = data?.answers?['skinType']?.toString() ??
+        scan?.skinType ??
+        'Combination';
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SkinFutureForecastScreen(
+          initialImageBytes: bytes,
+          skinType: skinType,
+          confidence: scan?.confidence,
+          onExploreProducts: widget.onDiscoverTap,
+        ),
+      ),
+    );
   }
 
   Future<void> _startNextVisitorKiosk() async {
@@ -538,6 +562,69 @@ class HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 12),
+                    SoftCard(
+                      onTap: () => _openFutureForecast(data),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF7B2F5E), Color(0xFFD06A8E)],
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: const Icon(
+                              Icons.auto_fix_high_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  context.tr(
+                                    'AI 5-Year Future Skin Forecast',
+                                    'Ramalan Kulit 5 Tahun AI',
+                                  ),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  context.tr(
+                                    'Before vs After slider — preview smoother, brighter & younger skin',
+                                    'Simulasi Sebelum vs Selepas — kulit licin, cerah & awet muda',
+                                  ),
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 11.8,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            color: Colors.white70,
+                            size: 16,
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 12),
                     SoftCard(

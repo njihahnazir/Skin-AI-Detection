@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:skinai_app/features/questionnaire/questionnaire_data.dart';
 import 'package:skinai_app/models/product.dart';
 import 'package:skinai_app/services/guest_profile_storage.dart';
@@ -6,6 +9,7 @@ import 'package:skinai_app/services/ingredient_analyzer.dart';
 import 'package:skinai_app/services/passport_codec.dart';
 import 'package:skinai_app/services/product_data_service.dart';
 import 'package:skinai_app/services/skin_assistant_service.dart';
+import 'package:skinai_app/services/skin_future_simulator.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -171,6 +175,73 @@ void main() {
       expect(reply.text.toLowerCase(), contains('dry skin'));
     });
 
+    test('handles team edge cases: negation, profanity, food-on-face, compliment, redness & vague "face"', () async {
+      final products = await ProductDataService().loadProducts();
+
+      // 1. Vague single word "face" -> must ask clarifying question, NOT dump products
+      final vague = SkinAssistantService.respond(
+        query: 'face',
+        isMalay: false,
+        products: products,
+      );
+      expect(vague.text, isNot(contains('1. ')));
+      expect(vague.text.toLowerCase(), contains('more'));
+
+      // 2. "my face have ice cream" -> off-topic food refusal, NOT toners
+      final iceCreamFace = SkinAssistantService.respond(
+        query: 'my face have ice cream',
+        isMalay: false,
+        products: products,
+      );
+      expect(iceCreamFace.isGuardrailRefusal, isTrue);
+      expect(iceCreamFace.text, isNot(contains('1. ')));
+
+      // 3. "my face got shit" -> profanity guardrail, NOT toners
+      final rude = SkinAssistantService.respond(
+        query: 'my face got shit',
+        isMalay: false,
+        products: products,
+      );
+      expect(rude.isGuardrailRefusal, isTrue);
+      expect(rude.text, isNot(contains('1. ')));
+
+      // 4. "my face dont have acne" -> negation-aware, MUST NOT recommend acne products
+      final noAcne = SkinAssistantService.respond(
+        query: 'my face dont have acne',
+        isMalay: false,
+        products: products,
+      );
+      expect(noAcne.text.toLowerCase(), contains('clear of acne'));
+      expect(noAcne.text.toLowerCase(), isNot(contains('spot treatment')));
+
+      // 5. "my face is pretty" -> warm compliment + maintenance, NOT random toners
+      final pretty = SkinAssistantService.respond(
+        query: 'my face is pretty',
+        isMalay: false,
+        products: products,
+      );
+      expect(pretty.isGuardrailRefusal, isFalse);
+      expect(pretty.text.toLowerCase(), contains('spf'));
+      expect(pretty.text, isNot(contains('Watsons Malaysia catalogue')));
+
+      // 6. "my face are red" -> redness/barrier calming guidance
+      final red = SkinAssistantService.respond(
+        query: 'my face are red',
+        isMalay: false,
+        products: products,
+      );
+      expect(red.text.toLowerCase(), contains('redness'));
+      expect(red.text.toLowerCase(), contains('centella'));
+
+      // 7. "what should I eat today" -> polite out-of-scope refusal
+      final food = SkinAssistantService.respond(
+        query: 'what should I eat today',
+        isMalay: false,
+        products: products,
+      );
+      expect(food.isGuardrailRefusal, isTrue);
+    });
+
     test('answers skincare ingredient questions accurately', () {
       final reply = SkinAssistantService.respond(
         query: 'Is alcohol safe in skincare?',
@@ -206,6 +277,32 @@ void main() {
       expect(decoded!['name'], 'Aina');
       expect(decoded['skin'], 'Combination');
       expect(decoded['age'], '18_25');
+    });
+  });
+
+  group('AI 5-Year Future Skin Forecast Simulator', () {
+    test('generates Today, +5Y Routine Glow, and +5Y No-SPF projection images', () async {
+      final canvas = img.Image(width: 96, height: 96);
+      for (var y = 0; y < 96; y++) {
+        for (var x = 0; x < 96; x++) {
+          // Warm skin-tone patch with mild noise
+          final delta = ((x + y) % 5) * 4;
+          canvas.setPixelRgba(x, y, 210 - delta, 165 - delta, 140 - delta, 255);
+        }
+      }
+      final inputJpg = Uint8List.fromList(img.encodeJpg(canvas, quality: 90));
+      final sim = await SkinFutureSimulator.simulate(
+        sourceBytes: inputJpg,
+        skinType: 'Combination',
+      );
+      expect(sim.todayBytes, isNotEmpty);
+      expect(sim.routine5YearBytes, isNotEmpty);
+      expect(sim.noRoutine5YearBytes, isNotEmpty);
+      expect(sim.width, 96);
+      expect(sim.height, 96);
+      // Projected images must actually differ from Today
+      expect(sim.routine5YearBytes, isNot(equals(sim.todayBytes)));
+      expect(sim.noRoutine5YearBytes, isNot(equals(sim.todayBytes)));
     });
   });
 }

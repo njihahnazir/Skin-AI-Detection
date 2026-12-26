@@ -12,6 +12,7 @@ import '../../core/widgets/platform_scan_image.dart';
 import '../../services/face_scan_service.dart';
 import '../../services/guest_profile_storage.dart';
 import '../../services/scan_history_storage.dart';
+import '../future_forecast/skin_future_forecast_screen.dart';
 import '../passport/skin_passport_screen.dart';
 
 class FaceScanScreen extends StatefulWidget {
@@ -47,6 +48,7 @@ class _FaceScanScreenState extends State<FaceScanScreen>
   bool _noFaceDetected = false;
   String? _scanErrorMessage;
   String? _savedImagePath;
+  Uint8List? _capturedImageBytes;
 
   SkinTypePrediction? _prediction;
   ScanRecord? _latestRecord;
@@ -177,6 +179,7 @@ class _FaceScanScreenState extends State<FaceScanScreen>
       if (!mounted) return;
       setState(() {
         _savedImagePath = savedPath;
+        _capturedImageBytes = bytes;
         _prediction = prediction;
         _latestRecord = record;
       });
@@ -806,6 +809,79 @@ class _FaceScanScreenState extends State<FaceScanScreen>
               );
             }),
 
+            const SizedBox(height: 10),
+            // AI 5-YEAR FUTURE SKIN FORECAST SPOTLIGHT CTA
+            SoftCard(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => SkinFutureForecastScreen(
+                      initialImageBytes: _capturedImageBytes,
+                      skinType: pred.skinType,
+                      confidence: pred.confidence,
+                      onExploreProducts: widget.onNextDiscoverTap,
+                    ),
+                  ),
+                );
+              },
+              gradient: const LinearGradient(
+                colors: [Color(0xFF5A214A), Color(0xFFA94D7C)],
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.auto_fix_high_rounded,
+                      color: Colors.white,
+                      size: 21,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.tr(
+                            'AI 5-Year Future Skin Forecast ✨',
+                            'Ramalan Kulit 5 Tahun AI ✨',
+                          ),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13.8,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          context.tr(
+                            'Preview smoother, brighter & −5 yrs look on your selfie',
+                            'Lihat simulasi kulit licin, cerah & 5 thn lebih muda',
+                          ),
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    color: Colors.white70,
+                    size: 15,
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 10),
             if (widget.onNextDiscoverTap != null) ...[
               GradientButton(
