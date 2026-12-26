@@ -31,7 +31,7 @@ class SkinAiApp extends StatelessWidget {
                 return child;
               }
               return ColoredBox(
-                color: const Color(0xFF141414),
+                color: const Color(0xFFCEDBD0), // Botanical sage showcase backdrop
                 child: Center(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -40,16 +40,16 @@ class SkinAiApp extends StatelessWidget {
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
                         color: AppTheme.cream,
-                        borderRadius: BorderRadius.circular(36),
+                        borderRadius: BorderRadius.circular(38),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.14),
-                          width: 4,
+                          color: Colors.white,
+                          width: 6,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.55),
-                            blurRadius: 48,
-                            offset: const Offset(0, 20),
+                            color: const Color(0xFF283E26).withValues(alpha: 0.18),
+                            blurRadius: 42,
+                            offset: const Offset(0, 18),
                           ),
                         ],
                       ),

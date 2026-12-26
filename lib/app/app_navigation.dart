@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../core/l10n/app_language.dart';
 import '../core/theme/app_theme.dart';
+import '../features/assistant/floating_skinbot.dart';
 import '../features/discover/discover_screen.dart';
 import '../features/face_scan/face_scan_screen.dart';
 import '../features/home/home_screen.dart';
@@ -84,9 +85,17 @@ class _AppNavigationState extends State<AppNavigation> {
     return Scaffold(
       backgroundColor: AppTheme.cream,
       extendBody: true,
-      body: SafeArea(
-        bottom: false,
-        child: IndexedStack(index: _selectedIndex, children: pages),
+      body: Stack(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: IndexedStack(index: _selectedIndex, children: pages),
+          ),
+          // Freely draggable emotive AI Robot Mascot ("SkinBot") floating across all tabs!
+          const Positioned.fill(
+            child: FloatingSkinBot(),
+          ),
+        ],
       ),
       bottomNavigationBar: _FloatingNavBar(
         selectedIndex: _selectedIndex,

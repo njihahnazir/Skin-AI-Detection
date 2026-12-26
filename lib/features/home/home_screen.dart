@@ -41,6 +41,7 @@ class HomeScreen extends StatefulWidget {
 class HomeScreenState extends State<HomeScreen> {
   Future<_HomeSnapshot>? _snapshotFuture;
   String _selectedCat = 'All';
+  double? _maxBudgetRm;
   String _quickSearch = '';
   final Set<String> _savedIds = {};
 
@@ -209,13 +210,164 @@ class HomeScreenState extends State<HomeScreen> {
                 : c.contains(norm));
         if (!hit) return false;
       }
+      if (_maxBudgetRm != null) {
+        if (p.priceRM == null || p.priceRM! > _maxBudgetRm!) return false;
+      }
       if (_quickSearch.trim().isNotEmpty) {
         final q = _quickSearch.toLowerCase().trim();
         final hay = '${p.name} ${p.brand} ${p.category} ${p.listedConcerns}'.toLowerCase();
         if (!hay.contains(q)) return false;
       }
       return true;
-    }).take(10).toList();
+    }).take(12).toList();
+  }
+
+  Future<void> _openQuickFilterSheet() async {
+    String tempCat = _selectedCat;
+    double? tempBudget = _maxBudgetRm;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Container(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          decoration: const BoxDecoration(
+            color: AppTheme.cream,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppTheme.line,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  const Icon(Icons.tune_rounded, color: AppTheme.plum, size: 20),
+                  const SizedBox(width: 8),
+                  Text(
+                    context.tr('Filter Products', 'Tapis Produk'),
+                    style: AppTheme.display(18),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () {
+                      setModalState(() {
+                        tempCat = 'All';
+                        tempBudget = null;
+                      });
+                    },
+                    child: Text(context.tr('Reset', 'Set Semula')),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                context.tr('Category', 'Kategori'),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.muted,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _homeCategories.map((cat) {
+                  final active = tempCat == cat;
+                  return ChoiceChip(
+                    label: Text(_catLabel(context, cat)),
+                    selected: active,
+                    showCheckmark: false,
+                    selectedColor: AppTheme.obsidian,
+                    backgroundColor: AppTheme.sand,
+                    labelStyle: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: active ? Colors.white : AppTheme.ink,
+                    ),
+                    onSelected: (_) => setModalState(() => tempCat = cat),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                context.tr('Max Budget (RM)', 'Had Bajet (RM)'),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.muted,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [null, 30.0, 60.0, 100.0].map((cap) {
+                  final active = tempBudget == cap;
+                  final label = cap == null
+                      ? context.tr('Any Price', 'Semua Harga')
+                      : '≤ RM ${cap.toStringAsFixed(0)}';
+                  return ChoiceChip(
+                    label: Text(label),
+                    selected: active,
+                    showCheckmark: false,
+                    selectedColor: AppTheme.obsidian,
+                    backgroundColor: AppTheme.sand,
+                    labelStyle: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: active ? Colors.white : AppTheme.ink,
+                    ),
+                    onSelected: (_) => setModalState(() => tempBudget = cap),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        widget.onDiscoverTap();
+                      },
+                      child: Text(context.tr('All 356 Items', 'Semua 356')),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: GradientButton(
+                      height: 48,
+                      label: context.tr('Apply Filters', 'Guna Tapisan'),
+                      onPressed: () {
+                        setState(() {
+                          _selectedCat = tempCat;
+                          _maxBudgetRm = tempBudget;
+                        });
+                        Navigator.pop(ctx);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   List<({String step, String detail, double progress, IconData icon})>
@@ -329,7 +481,7 @@ class HomeScreenState extends State<HomeScreen> {
 
         final featuredProducts = _filteredFeatured(data?.featuredPool ?? const []);
 
-        // CourseFlow "AI Studio" peeking carousel cards
+        // CourseFlow "AI Studio" peeking carousel cards (botanical emerald-sage covers)
         final studioTools = <_StudioCardData>[
           _StudioCardData(
             badge: '87% CNN',
@@ -339,7 +491,7 @@ class HomeScreenState extends State<HomeScreen> {
                 : context.tr('On-device skin classifier', 'Klasifikasi kulit AI'),
             meta: context.tr('10 sec · Offline', '10 saat · Luar talian'),
             icon: Icons.center_focus_strong_rounded,
-            coverColors: const [Color(0xFF18181B), Color(0xFF3F3F46)],
+            coverColors: const [Color(0xFF355234), Color(0xFF5D8458)],
             onTap: widget.onScanTap,
           ),
           _StudioCardData(
@@ -348,16 +500,16 @@ class HomeScreenState extends State<HomeScreen> {
             subtitle: context.tr('Before vs After slider', 'Simulasi Sebelum & Selepas'),
             meta: context.tr('AI Time-Machine', 'Unjuran Visual AI'),
             icon: Icons.auto_fix_high_rounded,
-            coverColors: const [Color(0xFF1E293B), Color(0xFF475569)],
+            coverColors: const [Color(0xFF2D5A47), Color(0xFF59947A)],
             onTap: () => _openFutureForecast(data),
           ),
           _StudioCardData(
-            badge: context.tr('AI CHAT', 'SEMBANG AI'),
+            badge: context.tr('SKINBOT AI', 'SKINBOT AI'),
             title: context.tr('SkinAI Advisor', 'Penasihat SkinAI'),
             subtitle: context.tr('Smart NLU + Gemini AI', 'Soal jawab skincare pintar'),
             meta: context.tr('356 Watsons MY', '356 Produk Watsons'),
             icon: Icons.auto_awesome_rounded,
-            coverColors: const [Color(0xFF111827), Color(0xFF374151)],
+            coverColors: const [Color(0xFF476343), Color(0xFF79A372)],
             onTap: () => SkinAssistantSheet.show(context),
           ),
           _StudioCardData(
@@ -366,7 +518,7 @@ class HomeScreenState extends State<HomeScreen> {
             subtitle: context.tr('Decode any real bottle', 'Semak ramuan botol sebenar'),
             meta: context.tr('Age-safe check', 'Semakan selamat umur'),
             icon: Icons.document_scanner_rounded,
-            coverColors: const [Color(0xFF27272A), Color(0xFF52525B)],
+            coverColors: const [Color(0xFF3F614A), Color(0xFF6B9879)],
             onTap: () {
               Navigator.push(
                 context,
@@ -380,7 +532,7 @@ class HomeScreenState extends State<HomeScreen> {
             subtitle: context.tr('Scan & keep your report', 'Laporan QR tanpa server'),
             meta: context.tr('100% PDPA-safe', '100% Selamat PDPA'),
             icon: Icons.qr_code_2_rounded,
-            coverColors: const [Color(0xFF1C1917), Color(0xFF44403C)],
+            coverColors: const [Color(0xFF4F6644), Color(0xFF88A478)],
             onTap: () {
               Navigator.push(
                 context,
@@ -400,7 +552,7 @@ class HomeScreenState extends State<HomeScreen> {
                 : context.tr('8 real-life scenarios', '8 senario kulit harian'),
             meta: context.tr('Weighted v2', 'Skor Berwajaran v2'),
             icon: Icons.quiz_rounded,
-            coverColors: const [Color(0xFF171717), Color(0xFF404040)],
+            coverColors: const [Color(0xFF3A573B), Color(0xFF6D936E)],
             onTap: widget.onQuestionnaireTap,
           ),
         ];
@@ -570,12 +722,17 @@ class HomeScreenState extends State<HomeScreen> {
                         size: 20,
                       ),
                       suffixIcon: IconButton(
-                        tooltip: context.tr('Open AI Advisor', 'Buka Penasihat AI'),
-                        onPressed: () => SkinAssistantSheet.show(context),
-                        icon: const Icon(
-                          Icons.tune_rounded,
-                          color: AppTheme.ink,
-                          size: 20,
+                        tooltip: context.tr('Filter Products', 'Tapis Produk'),
+                        onPressed: _openQuickFilterSheet,
+                        icon: Badge(
+                          isLabelVisible: _maxBudgetRm != null || _selectedCat != 'All',
+                          backgroundColor: AppTheme.plum,
+                          smallSize: 7,
+                          child: const Icon(
+                            Icons.tune_rounded,
+                            color: AppTheme.plum,
+                            size: 20,
+                          ),
                         ),
                       ),
                     ),
@@ -977,10 +1134,11 @@ class HomeScreenState extends State<HomeScreen> {
     return Pressable(
       onTap: onPlay,
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
-          color: const Color(0xFF141414),
-          borderRadius: BorderRadius.circular(16),
+          gradient: AppTheme.heroGradient,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: AppTheme.glowShadow,
         ),
         child: Column(
           children: [
@@ -988,13 +1146,13 @@ class HomeScreenState extends State<HomeScreen> {
               children: [
                 // Left rounded thumbnail tile
                 Container(
-                  width: 64,
-                  height: 64,
+                  width: 62,
+                  height: 62,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(11),
+                    color: Colors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(13),
                   ),
-                  child: Icon(icon, color: Colors.white, size: 30),
+                  child: Icon(icon, color: Colors.white, size: 29),
                 ),
                 const SizedBox(width: 12),
                 // Middle stacked text
@@ -1008,7 +1166,7 @@ class HomeScreenState extends State<HomeScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 15,
+                          fontSize: 15.5,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -1026,8 +1184,8 @@ class HomeScreenState extends State<HomeScreen> {
                       Text(
                         meta,
                         style: const TextStyle(
-                          color: AppTheme.peach,
-                          fontSize: 11,
+                          color: Color(0xFFD8F3D0),
+                          fontSize: 11.2,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -1035,7 +1193,7 @@ class HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                // Signature CourseFlow solid white circular Play button
+                // Signature solid white circular Play button
                 Container(
                   width: 40,
                   height: 40,
@@ -1045,7 +1203,7 @@ class HomeScreenState extends State<HomeScreen> {
                   ),
                   child: const Icon(
                     Icons.play_arrow_rounded,
-                    color: Color(0xFF141414),
+                    color: AppTheme.deepForest,
                     size: 24,
                   ),
                 ),

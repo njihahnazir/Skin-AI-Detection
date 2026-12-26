@@ -38,7 +38,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   List<_Slide> _slides(BuildContext context) => [
         _Slide(
           icon: Icons.center_focus_strong_rounded,
-          accent: const Color(0xFF141414),
+          accent: const Color(0xFF476343),
           title: context.tr('Meet your skin', 'Kenali kulit anda'),
           body: context.tr(
             'Our AI analyses a selfie to estimate your skin type — Dry, Oily, Normal or Combination.',
@@ -47,7 +47,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         ),
         _Slide(
           icon: Icons.quiz_rounded,
-          accent: const Color(0xFF27272A),
+          accent: const Color(0xFF5D8458),
           title: context.tr('Tell us your story', 'Ceritakan kulit anda'),
           body: context.tr(
             'A 2-minute quiz about how your skin feels in real life — aircond, afternoons and all.',
@@ -56,7 +56,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         ),
         _Slide(
           icon: Icons.auto_fix_high_rounded,
-          accent: const Color(0xFF111111),
+          accent: const Color(0xFF355234),
           title: context.tr('Shop smarter', 'Beli dengan bijak'),
           body: context.tr(
             'Browse 356 Watsons products, decode every INCI ingredient, and preview your 5-year AI glow.',
