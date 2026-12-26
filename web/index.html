@@ -24,6 +24,28 @@
   <script src="skinai_onnx_web.js"></script>
 </head>
 <body>
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    (function() {
+      var targetVer = '3.8.0';
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(regs) {
+          var hadOld = regs.length > 0;
+          Promise.all(regs.map(function(r) { return r.unregister(); })).then(function() {
+            if ('caches' in window) {
+              caches.keys().then(function(keys) {
+                return Promise.all(keys.map(function(k) { return caches.delete(k); }));
+              }).then(function() {
+                if (hadOld && sessionStorage.getItem('skinai_reloaded_' + targetVer) !== '1') {
+                  sessionStorage.setItem('skinai_reloaded_' + targetVer, '1');
+                  location.reload();
+                }
+              });
+            }
+          });
+        });
+      }
+    })();
+  </script>
+  <script src="flutter_bootstrap.js?v=380" async></script>
 </body>
 </html>
