@@ -38,7 +38,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   List<_Slide> _slides(BuildContext context) => [
         _Slide(
           icon: Icons.center_focus_strong_rounded,
-          accent: const Color(0xFF5A72D6),
+          accent: const Color(0xFF141414),
           title: context.tr('Meet your skin', 'Kenali kulit anda'),
           body: context.tr(
             'Our AI analyses a selfie to estimate your skin type — Dry, Oily, Normal or Combination.',
@@ -47,7 +47,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         ),
         _Slide(
           icon: Icons.quiz_rounded,
-          accent: const Color(0xFF7E93EA),
+          accent: const Color(0xFF27272A),
           title: context.tr('Tell us your story', 'Ceritakan kulit anda'),
           body: context.tr(
             'A 2-minute quiz about how your skin feels in real life — aircond, afternoons and all.',
@@ -55,12 +55,12 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           ),
         ),
         _Slide(
-          icon: Icons.science_rounded,
-          accent: const Color(0xFF10B981),
+          icon: Icons.auto_fix_high_rounded,
+          accent: const Color(0xFF111111),
           title: context.tr('Shop smarter', 'Beli dengan bijak'),
           body: context.tr(
-            'Get matched products, decode every ingredient and compare side-by-side before you buy.',
-            'Dapatkan produk yang sepadan, fahami setiap ramuan dan bandingkan sebelum membeli.',
+            'Browse 356 Watsons products, decode every INCI ingredient, and preview your 5-year AI glow.',
+            'Teroka 356 produk Watsons, fahami setiap ramuan INCI dan lihat simulasi kulit 5 tahun AI.',
           ),
         ),
       ];
@@ -113,36 +113,42 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 onPageChanged: (i) => setState(() => _page = i),
                 itemBuilder: (context, i) {
                   final s = slides[i];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 28),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AnimatedBuilder(
-                          animation: _float,
-                          builder: (context, child) => Transform.translate(
-                            offset: Offset(0, -10 + 20 * _float.value),
-                            child: child,
+                  return Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 28,
+                        vertical: 12,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedBuilder(
+                            animation: _float,
+                            builder: (context, child) => Transform.translate(
+                              offset: Offset(0, -8 + 16 * _float.value),
+                              child: child,
+                            ),
+                            child: _Orb(icon: s.icon, accent: s.accent),
                           ),
-                          child: _Orb(icon: s.icon, accent: s.accent),
-                        ),
-                        const SizedBox(height: 48),
-                        Text(
-                          s.title,
-                          textAlign: TextAlign.center,
-                          style: AppTheme.display(34),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          s.body,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 15.5,
-                            height: 1.55,
-                            color: AppTheme.muted,
+                          const SizedBox(height: 28),
+                          Text(
+                            s.title,
+                            textAlign: TextAlign.center,
+                            style: AppTheme.display(30),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 12),
+                          Text(
+                            s.body,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              height: 1.5,
+                              color: AppTheme.muted,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 },
@@ -203,65 +209,58 @@ class _Orb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 250,
-      height: 250,
+      width: 200,
+      height: 200,
       child: Stack(
         alignment: Alignment.center,
         children: [
           Container(
-            width: 250,
-            height: 250,
+            width: 200,
+            height: 200,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  accent.withValues(alpha: 0.22),
+                  accent.withValues(alpha: 0.14),
                   accent.withValues(alpha: 0.0),
                 ],
               ),
             ),
           ),
           Container(
-            width: 170,
-            height: 170,
+            width: 144,
+            height: 144,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: accent.withValues(alpha: 0.25),
-                  blurRadius: 40,
-                  offset: const Offset(0, 18),
-                ),
-              ],
+              color: AppTheme.sand,
             ),
           ),
           Container(
-            width: 116,
-            height: 116,
+            width: 100,
+            height: 100,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
-                colors: [accent, accent.withValues(alpha: 0.65)],
+                colors: [accent, accent.withValues(alpha: 0.8)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
             ),
-            child: Icon(icon, size: 54, color: Colors.white),
+            child: Icon(icon, size: 46, color: Colors.white),
           ),
           Positioned(
-            top: 34,
-            right: 40,
-            child: _dot(14, AppTheme.rose),
+            top: 26,
+            right: 32,
+            child: _dot(12, AppTheme.peach),
           ),
           Positioned(
-            bottom: 46,
-            left: 30,
-            child: _dot(10, AppTheme.peach),
+            bottom: 34,
+            left: 24,
+            child: _dot(9, AppTheme.obsidian),
           ),
           Positioned(
-            bottom: 30,
-            right: 60,
+            bottom: 24,
+            right: 48,
             child: _dot(7, accent),
           ),
         ],

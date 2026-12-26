@@ -1,32 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// SkinAI design system — Verdikt-inspired modern AI editorial palette
-/// (porcelain ice-white · periwinkle-lavender · soft peach aura · obsidian CTAs).
+/// SkinAI design system — CourseFlow-inspired monochrome minimalist UI
+/// (pure white #FFFFFF · soft neutral #F2F2F2 · jet-black #111111 · warm gold star).
 class AppTheme {
-  // ---- Core palette (legacy constant names preserved for zero-breakage compatibility) ----
-  static const Color plum = Color(0xFF5A72D6); // primary periwinkle-cobalt
-  static const Color plumLight = Color(0xFF7D93E8);
-  static const Color rose = Color(0xFFB6C6F8); // soft sky-lavender accent
-  static const Color roseDeep = Color(0xFF4C63C9); // deep indigo accent
-  static const Color peach = Color(0xFFF6D6BA); // warm ambient aura peach
-  static const Color cream = Color(0xFFF4F7FC); // cool porcelain background
-  static const Color sand = Color(0xFFE9EFFA); // cool mist surface
-  static const Color ink = Color(0xFF111318); // deep charcoal ink
-  static const Color obsidian = Color(0xFF0E1015); // primary pill CTA black
-  static const Color muted = Color(0xFF758096); // cool slate grey
-  static const Color line = Color(0xFFE3EAF6); // hairline cool border
+  // ---- Core palette (legacy names retained for seamless compatibility) ----
+  static const Color plum = Color(0xFF111111); // primary jet-black focal accent
+  static const Color plumLight = Color(0xFF2B2B2B);
+  static const Color rose = Color(0xFFE2E2E2); // soft neutral accent
+  static const Color roseDeep = Color(0xFF111111); // high-contrast black accent
+  static const Color peach = Color(0xFFF5C518); // CourseFlow warm gold accent
+  static const Color cream = Color(0xFFFFFFFF); // pure white app canvas
+  static const Color sand = Color(0xFFF2F2F2); // CourseFlow soft gray card/input surface
+  static const Color ink = Color(0xFF111111); // crisp primary text
+  static const Color obsidian = Color(0xFF111111); // jet-black CTA / hero surface
+  static const Color muted = Color(0xFF767676); // clean neutral secondary text
+  static const Color line = Color(0xFFE8E8E8); // subtle hairline divider
   static const Color divider = line;
-  static const Color success = Color(0xFF10B981); // emerald positive trend
-  static const Color warning = Color(0xFFE59A3B); // warm amber
-  static const Color danger = Color(0xFFEF5350); // soft coral alert
-
-  // ---- Verdikt pastel clause/tag highlight tints ----
-  static const Color blushTint = Color(0xFFFCE4E8);
-  static const Color peachTint = Color(0xFFFCEBD5);
-  static const Color butterTint = Color(0xFFFCF4C8);
-  static const Color mintTint = Color(0xFFDDF6EC);
-  static const Color iceTint = Color(0xFFE8F0FD);
+  static const Color badgeGray = Color(0xFFBFBCBC); // CourseFlow Details info tile tint
+  static const Color success = Color(0xFF16A34A); // clean semantic green
+  static const Color warning = Color(0xFFE59A24); // warm amber
+  static const Color danger = Color(0xFFDC2626); // crisp red alert
 
   // ---- Legacy aliases ----
   static const Color primaryPurple = plum;
@@ -36,108 +30,108 @@ class AppTheme {
   static const Color darkText = ink;
 
   // ---- Gradients ----
-  /// Verdikt signature periwinkle-indigo to luminous sky-lavender gradient.
+  /// CourseFlow signature obsidian hero surface (`Jump Back In` card).
   static const LinearGradient heroGradient = LinearGradient(
-    colors: [Color(0xFF5D74D8), Color(0xFF7E93EA), Color(0xFFB7C7F9)],
+    colors: [Color(0xFF141414), Color(0xFF232323)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  /// Verdikt obsidian pill CTA gradient.
   static const LinearGradient obsidianGradient = LinearGradient(
-    colors: [Color(0xFF0E1015), Color(0xFF1D2230)],
+    colors: [Color(0xFF111111), Color(0xFF1E1E1E)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  /// Airy frosted porcelain-blue surface gradient.
   static const LinearGradient softGradient = LinearGradient(
-    colors: [Color(0xFFF1F5FE), Color(0xFFE7EEFC)],
+    colors: [Color(0xFFF4F4F4), Color(0xFFEDEDED)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient roseGradient = LinearGradient(
-    colors: [Color(0xFF6B81E0), Color(0xFFA7B8F6)],
+    colors: [Color(0xFF1A1A1A), Color(0xFF333333)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  // ---- Radii & shadows ----
-  static const double radiusSm = 16;
-  static const double radiusMd = 24;
-  static const double radiusLg = 30;
+  // ---- Radii & shadows (CourseFlow crisp 10–16px geometry, minimal elevation) ----
+  static const double radiusSm = 10;
+  static const double radiusMd = 14;
+  static const double radiusLg = 18;
 
   static List<BoxShadow> get softShadow => [
         BoxShadow(
-          color: const Color(0xFF4C63C9).withValues(alpha: 0.06),
-          blurRadius: 24,
-          offset: const Offset(0, 8),
+          color: Colors.black.withValues(alpha: 0.03),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
         ),
       ];
 
   static List<BoxShadow> get glowShadow => [
         BoxShadow(
-          color: const Color(0xFF0E1015).withValues(alpha: 0.16),
-          blurRadius: 20,
-          offset: const Offset(0, 8),
+          color: Colors.black.withValues(alpha: 0.14),
+          blurRadius: 16,
+          offset: const Offset(0, 6),
         ),
       ];
 
-  // ---- Typography (Verdikt clean neo-grotesque sans-serif) ----
+  // ---- Typography (CourseFlow bold modern geometric sans-serif) ----
   static TextStyle display(double size, {Color color = ink}) =>
-      GoogleFonts.inter(
+      GoogleFonts.plusJakartaSans(
         fontSize: size,
-        fontWeight: FontWeight.w500,
+        fontWeight: FontWeight.w700,
         color: color,
-        height: 1.14,
-        letterSpacing: -0.6,
+        height: 1.18,
+        letterSpacing: -0.4,
       );
 
   static ThemeData get light {
     final base = ThemeData(useMaterial3: true, brightness: Brightness.light);
-    final textTheme = GoogleFonts.interTextTheme(base.textTheme)
+    final textTheme = GoogleFonts.plusJakartaSansTextTheme(base.textTheme)
         .apply(bodyColor: ink, displayColor: ink);
 
     return base.copyWith(
       scaffoldBackgroundColor: cream,
       textTheme: textTheme,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: plum,
-        brightness: Brightness.light,
-        primary: plum,
-        secondary: roseDeep,
+      colorScheme: const ColorScheme.light(
+        primary: obsidian,
+        onPrimary: white,
+        secondary: Color(0xFF2B2B2B),
+        onSecondary: white,
         surface: white,
+        onSurface: ink,
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: cream,
         foregroundColor: ink,
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: false,
-        titleTextStyle: GoogleFonts.inter(
-          fontSize: 19,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.4,
+        centerTitle: true,
+        titleTextStyle: GoogleFonts.plusJakartaSans(
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.2,
           color: ink,
         ),
       ),
       cardTheme: CardThemeData(
-        color: white,
+        color: sand,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusMd),
-          side: const BorderSide(color: line, width: 1),
         ),
       ),
       dividerTheme: const DividerThemeData(color: line, thickness: 1),
       chipTheme: ChipThemeData(
-        backgroundColor: white,
+        backgroundColor: sand,
         selectedColor: obsidian,
-        side: const BorderSide(color: line),
-        shape: const StadiumBorder(),
-        labelStyle: GoogleFonts.inter(
+        side: BorderSide.none,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(9),
+        ),
+        labelStyle: GoogleFonts.plusJakartaSans(
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
           color: ink,
@@ -148,12 +142,13 @@ class AppTheme {
           backgroundColor: obsidian,
           foregroundColor: white,
           elevation: 0,
-          minimumSize: const Size(double.infinity, 54),
-          shape: const StadiumBorder(),
-          textStyle: GoogleFonts.inter(
+          minimumSize: const Size(double.infinity, 52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: GoogleFonts.plusJakartaSans(
             fontSize: 14.5,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.2,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
@@ -161,51 +156,58 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: ink,
           backgroundColor: white,
-          minimumSize: const Size(0, 50),
+          minimumSize: const Size(0, 48),
           side: const BorderSide(color: line, width: 1.2),
-          shape: const StadiumBorder(),
-          textStyle: GoogleFonts.inter(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: GoogleFonts.plusJakartaSans(
             fontSize: 13.5,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: plum,
-          textStyle: GoogleFonts.inter(fontWeight: FontWeight.w600),
+          foregroundColor: ink,
+          textStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: white,
+        fillColor: sand,
+        hintStyle: GoogleFonts.plusJakartaSans(
+          color: muted,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
+        ),
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(999),
-          borderSide: const BorderSide(color: line),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(999),
-          borderSide: const BorderSide(color: line),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(999),
-          borderSide: const BorderSide(color: plum, width: 1.4),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: obsidian, width: 1.2),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: obsidian,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        contentTextStyle: GoogleFonts.inter(color: white),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        contentTextStyle: GoogleFonts.plusJakartaSans(color: white),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: plum),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: obsidian),
     );
   }
 }
 
-/// Visual identity for each skin type (aligned to Verdikt pastel accents).
+/// Visual identity for each skin type.
 class SkinTypeStyle {
   final Color color;
   final Color tint;
@@ -229,8 +231,8 @@ class SkinTypeStyle {
     switch ((skinType ?? '').toLowerCase()) {
       case 'dry':
         return const SkinTypeStyle(
-          color: Color(0xFFD98A3C),
-          tint: Color(0xFFFCEBD5),
+          color: Color(0xFFD97706),
+          tint: Color(0xFFFEF3C7),
           icon: Icons.water_drop_outlined,
           en: 'Dry',
           ms: 'Kering',
@@ -241,8 +243,8 @@ class SkinTypeStyle {
         );
       case 'oily':
         return const SkinTypeStyle(
-          color: Color(0xFF3A86C8),
-          tint: Color(0xFFE3F0FC),
+          color: Color(0xFF0284C7),
+          tint: Color(0xFFE0F2FE),
           icon: Icons.opacity,
           en: 'Oily',
           ms: 'Berminyak',
@@ -253,8 +255,8 @@ class SkinTypeStyle {
         );
       case 'normal':
         return const SkinTypeStyle(
-          color: Color(0xFF10B981),
-          tint: Color(0xFFDDF6EC),
+          color: Color(0xFF16A34A),
+          tint: Color(0xFFDCFCE7),
           icon: Icons.spa_outlined,
           en: 'Normal',
           ms: 'Normal',
@@ -265,8 +267,8 @@ class SkinTypeStyle {
         );
       case 'combination':
         return const SkinTypeStyle(
-          color: Color(0xFF5A72D6),
-          tint: Color(0xFFE8EEFC),
+          color: Color(0xFF111111),
+          tint: Color(0xFFF2F2F2),
           icon: Icons.contrast,
           en: 'Combination',
           ms: 'Kombinasi',

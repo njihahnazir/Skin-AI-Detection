@@ -76,7 +76,7 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// White rounded card with Verdikt hairline cool border and airy shadow.
+/// Clean CourseFlow-style neutral rounded card (#F2F2F2 or white).
 class SoftCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -90,10 +90,10 @@ class SoftCard extends StatelessWidget {
   const SoftCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(18),
+    this.padding = const EdgeInsets.all(16),
     this.margin,
     this.onTap,
-    this.color = Colors.white,
+    this.color = AppTheme.sand,
     this.gradient,
     this.radius = AppTheme.radiusMd,
     this.border,
@@ -108,11 +108,7 @@ class SoftCard extends StatelessWidget {
         color: gradient == null ? color : null,
         gradient: gradient,
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: AppTheme.softShadow,
-        border: border ??
-            (gradient == null
-                ? Border.all(color: AppTheme.line.withValues(alpha: 0.85))
-                : null),
+        border: border,
       ),
       child: child,
     );
@@ -121,7 +117,7 @@ class SoftCard extends StatelessWidget {
   }
 }
 
-/// Verdikt signature ambient soft blurred peach + periwinkle mesh glow canvas.
+/// Pure clean CourseFlow canvas (zero cluttered background blobs).
 class VerdiktAuraBackdrop extends StatelessWidget {
   final Widget child;
 
@@ -129,55 +125,7 @@ class VerdiktAuraBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        const Positioned.fill(
-          child: ColoredBox(color: AppTheme.cream),
-        ),
-        // Soft warm peach radial aura (upper-left / center)
-        Positioned(
-          top: 40,
-          left: -50,
-          child: IgnorePointer(
-            child: Container(
-              width: 280,
-              height: 280,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppTheme.peach.withValues(alpha: 0.55),
-                    AppTheme.peach.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        // Soft periwinkle-lavender radial aura (upper-right)
-        Positioned(
-          top: 90,
-          right: -70,
-          child: IgnorePointer(
-            child: Container(
-              width: 310,
-              height: 310,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppTheme.plum.withValues(alpha: 0.34),
-                    AppTheme.rose.withValues(alpha: 0.14),
-                    AppTheme.rose.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        child,
-      ],
-    );
+    return ColoredBox(color: AppTheme.cream, child: child);
   }
 }
 
@@ -368,7 +316,7 @@ class TagChip extends StatelessWidget {
   }
 }
 
-/// Verdikt obsidian pill CTA button (supports custom gradient overrides).
+/// CourseFlow crisp solid-black primary button (`12px` radius).
 class GradientButton extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -384,7 +332,7 @@ class GradientButton extends StatelessWidget {
     this.onPressed,
     this.gradient = AppTheme.obsidianGradient,
     this.loading = false,
-    this.height = 54,
+    this.height = 52,
   });
 
   @override
@@ -400,8 +348,7 @@ class GradientButton extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             gradient: gradient,
-            borderRadius: BorderRadius.circular(height),
-            boxShadow: enabled ? AppTheme.glowShadow : null,
+            borderRadius: BorderRadius.circular(12),
           ),
           child: loading
               ? const SizedBox(
@@ -416,16 +363,16 @@ class GradientButton extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (icon != null) ...[
-                      Icon(icon, color: Colors.white, size: 20),
+                      Icon(icon, color: Colors.white, size: 19),
                       const SizedBox(width: 8),
                     ],
                     Text(
                       label,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.2,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.1,
                       ),
                     ),
                   ],

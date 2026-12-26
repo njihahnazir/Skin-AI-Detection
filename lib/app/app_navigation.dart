@@ -130,99 +130,59 @@ class _FloatingNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).padding.bottom;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + bottomInset),
-      child: Container(
-        height: 70,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.96),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppTheme.line, width: 1.1),
-          boxShadow: [
-            BoxShadow(
-              color: AppTheme.plum.withValues(alpha: 0.10),
-              blurRadius: 28,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Row(
-          children: List.generate(items.length, (i) {
-            final item = items[i];
-            final active = i == selectedIndex;
+    // Exact CourseFlow bottom bar: clean pure white dock where the active tab
+    // expands into a solid #111111 black capsule pill (icon + label) and
+    // inactive tabs stay minimal outline icons.
+    return Container(
+      padding: EdgeInsets.fromLTRB(12, 10, 12, 10 + bottomInset),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: AppTheme.line, width: 1)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: List.generate(items.length, (i) {
+          final item = items[i];
+          final active = i == selectedIndex;
 
-            // Centre "Scan" button uses Verdikt obsidian circle (glows periwinkle when active).
-            if (i == 1) {
-              return Expanded(
-                child: GestureDetector(
-                  onTap: () => onSelect(i),
-                  behavior: HitTestBehavior.opaque,
-                  child: Center(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: active
-                            ? AppTheme.heroGradient
-                            : AppTheme.obsidianGradient,
-                        boxShadow: AppTheme.glowShadow,
-                      ),
-                      child: Icon(
-                        active ? item.activeIcon : item.icon,
-                        color: Colors.white,
-                        size: 25,
-                      ),
-                    ),
+          return GestureDetector(
+            onTap: () => onSelect(i),
+            behavior: HitTestBehavior.opaque,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              padding: EdgeInsets.symmetric(
+                horizontal: active ? 16 : 12,
+                vertical: 10,
+              ),
+              decoration: BoxDecoration(
+                color: active ? AppTheme.obsidian : Colors.transparent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    active ? item.activeIcon : item.icon,
+                    size: 21,
+                    color: active ? Colors.white : AppTheme.muted,
                   ),
-                ),
-              );
-            }
-
-            return Expanded(
-              child: GestureDetector(
-                onTap: () => onSelect(i),
-                behavior: HitTestBehavior.opaque,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      curve: Curves.easeOutCubic,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: active
-                            ? AppTheme.plum.withValues(alpha: 0.13)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Icon(
-                        active ? item.activeIcon : item.icon,
-                        size: 22,
-                        color: active ? AppTheme.plum : AppTheme.muted,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
+                  if (active) ...[
+                    const SizedBox(width: 7),
                     Text(
                       item.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                        color: active ? AppTheme.ink : AppTheme.muted,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
                       ),
                     ),
                   ],
-                ),
+                ],
               ),
-            );
-          }),
-        ),
+            ),
+          );
+        }),
       ),
     );
   }

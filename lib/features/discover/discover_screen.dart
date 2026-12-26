@@ -786,19 +786,22 @@ class DiscoverScreenState extends State<DiscoverScreen> {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
         decoration: BoxDecoration(
-          color: active ? AppTheme.plum : Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: active ? AppTheme.plum : AppTheme.line),
+          border: Border(
+            bottom: BorderSide(
+              color: active ? AppTheme.obsidian : Colors.transparent,
+              width: 2.4,
+            ),
+          ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w800,
-            color: active ? Colors.white : AppTheme.muted,
+            fontSize: 13.5,
+            fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+            color: active ? AppTheme.ink : AppTheme.muted,
           ),
         ),
       ),

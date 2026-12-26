@@ -21,6 +21,46 @@ class SkinAiApp extends StatelessWidget {
         title: 'SkinAI',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
+        // On desktop/wide browsers, present SkinAI inside a crisp CourseFlow-style
+        // centered mobile app frame (430px) so layouts never stretch flat like a 2000s webpage!
+        builder: (context, child) {
+          if (child == null) return const SizedBox.shrink();
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth <= 560) {
+                return child;
+              }
+              return ColoredBox(
+                color: const Color(0xFF141414),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Container(
+                      width: 430,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: AppTheme.cream,
+                        borderRadius: BorderRadius.circular(36),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.14),
+                          width: 4,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.55),
+                            blurRadius: 48,
+                            offset: const Offset(0, 20),
+                          ),
+                        ],
+                      ),
+                      child: child,
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+        },
         home: const _StartGate(),
       ),
     );
