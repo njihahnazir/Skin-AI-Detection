@@ -5,8 +5,14 @@ import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../models/product.dart';
+import '../../services/guest_profile_storage.dart';
 import '../../services/ingredient_analyzer.dart';
+import '../../services/product_data_service.dart';
+import '../../services/questionnaire_storage.dart';
+import '../../services/routine_storage.dart';
+import '../../services/scan_history_storage.dart';
 import '../ingredients/ingredient_analysis_screen.dart';
+import '../routine/routine_calendar_screen.dart';
 
 class ProductDetailScreen extends StatelessWidget {
   final Product product;
@@ -50,6 +56,51 @@ class ProductDetailScreen extends StatelessWidget {
           product: product,
           skinType: skinType,
           sensitivity: sensitivity,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _addToRoutine(BuildContext context) async {
+    final allProducts = await ProductDataService().loadProducts();
+    final answers = await QuestionnaireStorage.loadAnswers();
+    final guest = await GuestProfileStorage.load();
+    final scans = await ScanHistoryStorage().getScans();
+    final latestScan = scans.isNotEmpty ? scans.first : null;
+
+    final period = await RoutineStorage.addProductToRoutine(
+      product: product,
+      allProducts: allProducts,
+      answers: answers,
+      aiSkinType: latestScan?.skinType,
+      aiConfidence: latestScan?.confidence,
+      ageGroup: guest?.ageGroup,
+    );
+    if (!context.mounted) return;
+
+    final periodLabel = period == 'am'
+        ? context.tr('Morning (AM)', 'Pagi (AM)')
+        : (period == 'pm'
+            ? context.tr('Night (PM)', 'Malam (PM)')
+            : context.tr('Morning & Night (AM/PM)', 'Pagi & Malam (AM/PM)'));
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          context.tr(
+            'Added to your $periodLabel routine!',
+            'Ditambah ke rutin $periodLabel anda!',
+          ),
+        ),
+        action: SnackBarAction(
+          label: context.tr('Calendar →', 'Kalendar →'),
+          textColor: const Color(0xFFD8F3D0),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const RoutineCalendarScreen()),
+            );
+          },
         ),
       ),
     );
@@ -514,33 +565,47 @@ class ProductDetailScreen extends StatelessWidget {
         ],
       ),
       bottomNavigationBar: SafeArea(
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            boxShadow: AppTheme.softShadow,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _openIngredients(context),
-                  icon: const Icon(Icons.science_outlined, size: 18),
-                  label: Text(context.tr('Ingredients', 'Ramuan')),
-                ),
-              ),
-              if (product.sourceUrl.isNotEmpty) ...[
-                const SizedBox(width: 12),
-                Expanded(
-                  child: GradientButton(
-                    height: 50,
-                    label: context.tr('Watsons ↗', 'Watsons ↗'),
-                    icon: Icons.open_in_new_rounded,
-                    onPressed: () => _openWatsons(context),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+          child: LiquidGlassBox(
+            radius: 20,
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GradientButton(
+                  height: 46,
+                  label: context.tr(
+                    'Add to My AM / PM Routine',
+                    'Tambah ke Rutin Pagi & Malam',
                   ),
+                  icon: Icons.calendar_month_rounded,
+                  onPressed: () => _addToRoutine(context),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _openIngredients(context),
+                        icon: const Icon(Icons.science_outlined, size: 17),
+                        label: Text(context.tr('Ingredients', 'Ramuan')),
+                      ),
+                    ),
+                    if (product.sourceUrl.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openWatsons(context),
+                          icon: const Icon(Icons.open_in_new_rounded, size: 17),
+                          label: Text(context.tr('Watsons ↗', 'Watsons ↗')),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ],
-            ],
+            ),
           ),
         ),
       ),

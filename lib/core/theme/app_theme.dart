@@ -59,24 +59,49 @@ class AppTheme {
     end: Alignment.bottomRight,
   );
 
-  // ---- Radii & shadows ----
-  static const double radiusSm = 12;
-  static const double radiusMd = 18;
-  static const double radiusLg = 24;
+  // ---- Radii & 3D Liquid Glass shadows ----
+  static const double radiusSm = 14;
+  static const double radiusMd = 20;
+  static const double radiusLg = 26;
 
+  static const LinearGradient glassSurfaceGradient = LinearGradient(
+    colors: [Color(0xE8FFFFFF), Color(0xBDEDF5EB)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient glassTintedGradient = LinearGradient(
+    colors: [Color(0xDDF4FAF3), Color(0xB8DDEBD9)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  /// Dual-layer 3D Liquid Glass elevation (contact shadow + ambient floating lift).
   static List<BoxShadow> get softShadow => [
         BoxShadow(
-          color: const Color(0xFF283E26).withValues(alpha: 0.06),
-          blurRadius: 16,
-          offset: const Offset(0, 6),
+          color: const Color(0xFF1F351E).withValues(alpha: 0.08),
+          blurRadius: 18,
+          spreadRadius: -2,
+          offset: const Offset(0, 8),
+        ),
+        BoxShadow(
+          color: const Color(0xFF476343).withValues(alpha: 0.05),
+          blurRadius: 6,
+          offset: const Offset(0, 2),
         ),
       ];
 
   static List<BoxShadow> get glowShadow => [
         BoxShadow(
-          color: const Color(0xFF3D593A).withValues(alpha: 0.28),
-          blurRadius: 20,
-          offset: const Offset(0, 8),
+          color: const Color(0xFF283E26).withValues(alpha: 0.28),
+          blurRadius: 22,
+          spreadRadius: -2,
+          offset: const Offset(0, 10),
+        ),
+        BoxShadow(
+          color: const Color(0xFF6B8E64).withValues(alpha: 0.16),
+          blurRadius: 8,
+          offset: const Offset(0, 3),
         ),
       ];
 
@@ -181,7 +206,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: sand,
+        fillColor: Colors.white.withValues(alpha: 0.78),
         hintStyle: GoogleFonts.plusJakartaSans(
           color: muted,
           fontSize: 13.5,
@@ -190,16 +215,16 @@ class AppTheme {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.9), width: 1.2),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.9), width: 1.2),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: plum, width: 1.3),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: plum, width: 1.4),
         ),
       ),
       snackBarTheme: SnackBarThemeData(

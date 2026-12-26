@@ -8,6 +8,8 @@ import 'package:skinai_app/services/guest_profile_storage.dart';
 import 'package:skinai_app/services/ingredient_analyzer.dart';
 import 'package:skinai_app/services/passport_codec.dart';
 import 'package:skinai_app/services/product_data_service.dart';
+import 'package:skinai_app/services/product_search_helper.dart';
+import 'package:skinai_app/services/routine_storage.dart';
 import 'package:skinai_app/services/skin_assistant_service.dart';
 import 'package:skinai_app/services/skin_future_simulator.dart';
 
@@ -303,6 +305,81 @@ void main() {
       // Projected images must actually differ from Today
       expect(sim.routine5YearBytes, isNot(equals(sim.todayBytes)));
       expect(sim.noRoutine5YearBytes, isNot(equals(sim.todayBytes)));
+    });
+  });
+
+  group('Grouped Alphabet & Bilingual (BM/EN) Search Helper', () {
+    test('typing "n" groups Brands/Products starting with N and Ingredients starting with N', () async {
+      final products = await ProductDataService().loadProducts();
+      final res = ProductSearchHelper.searchGrouped(products, 'n');
+
+      expect(res.isEmpty, isFalse);
+      expect(res.matchedIngredients, isNotEmpty);
+      expect(
+        res.matchedIngredients.every((ing) => ing.toLowerCase().startsWith('n')),
+        isTrue,
+      );
+      expect(
+        res.matchedIngredients.any((ing) => ing.toLowerCase() == 'niacinamide'),
+        isTrue,
+      );
+      expect(
+        res.brandAndProductMatches.every(
+          (p) =>
+              p.brand.toLowerCase().startsWith('n') ||
+              p.name.toLowerCase().startsWith('n'),
+        ),
+        isTrue,
+      );
+    });
+
+    test('typing Malay "pencuci muka" maps cleanly to Cleanser category', () async {
+      final products = await ProductDataService().loadProducts();
+      final res = ProductSearchHelper.searchGrouped(products, 'pencuci muka');
+
+      expect(res.matchedCategoryEn, 'Cleanser');
+      expect(res.categoryMatches, isNotEmpty);
+    });
+
+    test('unknown query returns isEmpty == true for friendly Not-Found UX', () async {
+      final products = await ProductDataService().loadProducts();
+      final res = ProductSearchHelper.searchGrouped(products, 'zzzznotfound');
+      expect(res.isEmpty, isTrue);
+    });
+  });
+
+  group('AM/PM Routine Auto-Scheduler & Glow Streak', () {
+    test('builds exact AM (SPF step 5) & PM (no Retinol for under_18) sequence + streak', () async {
+      final products = await ProductDataService().loadProducts();
+      final steps = RoutineScheduler.buildAutoRoutine(
+        products: products,
+        answers: {'skinType': 'Combination', 'sensitivity': 'Sometimes'},
+        ageGroup: 'under_18',
+      );
+
+      final am = steps.where((s) => s.period == 'am').toList();
+      final pm = steps.where((s) => s.period == 'pm').toList();
+      expect(am.length, 5);
+      expect(pm.length, 5);
+      expect(am.last.slotType, 'sunscreen');
+      expect(pm.any((s) => s.slotType == 'sunscreen'), isFalse);
+
+      // Under-18 Teen-Safe check: no auto-assigned Retinol product
+      for (final s in steps) {
+        expect((s.productName ?? '').toLowerCase(), isNot(contains('retinol')));
+      }
+
+      // Glow Streak calculation
+      final now = DateTime(2026, 12, 26);
+      final streak = RoutineScheduler.calculateGlowStreak(
+        {
+          '2026-12-26': ['am_1_cleanser'],
+          '2026-12-25': ['am_1_cleanser', 'pm_2_cleanser'],
+          '2026-12-24': ['pm_5_moisturiser'],
+        },
+        now: now,
+      );
+      expect(streak, 3);
     });
   });
 }

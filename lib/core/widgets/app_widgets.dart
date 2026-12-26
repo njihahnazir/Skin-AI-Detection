@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
@@ -76,13 +77,14 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// Clean CourseFlow-style neutral rounded card (#F2F2F2 or white).
+/// Elevated iOS "Liquid Glass" 3D tactile card with crisp white specular rim
+/// and layered botanical floating shadow.
 class SoftCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry? margin;
   final VoidCallback? onTap;
-  final Color color;
+  final Color? color;
   final Gradient? gradient;
   final double radius;
   final BoxBorder? border;
@@ -93,7 +95,7 @@ class SoftCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.margin,
     this.onTap,
-    this.color = AppTheme.sand,
+    this.color,
     this.gradient,
     this.radius = AppTheme.radiusMd,
     this.border,
@@ -101,14 +103,22 @@ class SoftCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final useGlass = gradient == null && color == null;
     final card = Container(
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
         color: gradient == null ? color : null,
-        gradient: gradient,
+        gradient: gradient ?? (useGlass ? AppTheme.glassSurfaceGradient : null),
         borderRadius: BorderRadius.circular(radius),
-        border: border,
+        border: border ??
+            Border.all(
+              color: gradient != null
+                  ? Colors.white.withValues(alpha: 0.24)
+                  : Colors.white.withValues(alpha: 0.92),
+              width: 1.25,
+            ),
+        boxShadow: gradient != null ? AppTheme.glowShadow : AppTheme.softShadow,
       ),
       child: child,
     );
@@ -117,7 +127,63 @@ class SoftCard extends StatelessWidget {
   }
 }
 
-/// Pure clean CourseFlow canvas (zero cluttered background blobs).
+/// Real frosted Apple iOS "Liquid Glass" surface with BackdropFilter blur,
+/// top-left specular rim highlight, and soft 3D lift shadow.
+class LiquidGlassBox extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? margin;
+  final double radius;
+  final double blurSigma;
+  final Gradient? gradient;
+  final BoxBorder? border;
+  final List<BoxShadow>? shadows;
+
+  const LiquidGlassBox({
+    super.key,
+    required this.child,
+    this.padding = EdgeInsets.zero,
+    this.margin,
+    this.radius = AppTheme.radiusMd,
+    this.blurSigma = 16,
+    this.gradient,
+    this.border,
+    this.shadows,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: margin,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: shadows ?? AppTheme.softShadow,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+          child: Container(
+            padding: padding,
+            decoration: BoxDecoration(
+              gradient: gradient ?? AppTheme.glassSurfaceGradient,
+              borderRadius: BorderRadius.circular(radius),
+              border: border ??
+                  Border.all(
+                    color: Colors.white.withValues(alpha: 0.90),
+                    width: 1.3,
+                  ),
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Subtle luminous botanical mist aura behind Liquid Glass surfaces so
+/// translucent cards & floating dock exhibit genuine frosted 3D refraction.
 class VerdiktAuraBackdrop extends StatelessWidget {
   final Widget child;
 
@@ -125,7 +191,79 @@ class VerdiktAuraBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(color: AppTheme.cream, child: child);
+    return Stack(
+      children: [
+        const Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFFF3F8F1), Color(0xFFE7F1E5), Color(0xFFEDF5EC)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: -40,
+          right: -50,
+          child: IgnorePointer(
+            child: Container(
+              width: 240,
+              height: 240,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    const Color(0xFF9AC98E).withValues(alpha: 0.34),
+                    const Color(0xFF9AC98E).withValues(alpha: 0.0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 260,
+          left: -70,
+          child: IgnorePointer(
+            child: Container(
+              width: 260,
+              height: 260,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    const Color(0xFFE9D8A6).withValues(alpha: 0.28),
+                    const Color(0xFFE9D8A6).withValues(alpha: 0.0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: 40,
+          right: -40,
+          child: IgnorePointer(
+            child: Container(
+              width: 220,
+              height: 220,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    const Color(0xFF74A662).withValues(alpha: 0.22),
+                    const Color(0xFF74A662).withValues(alpha: 0.0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
   }
 }
 
@@ -348,7 +486,12 @@ class GradientButton extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             gradient: gradient,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.24),
+              width: 1.1,
+            ),
+            boxShadow: enabled ? AppTheme.glowShadow : null,
           ),
           child: loading
               ? const SizedBox(

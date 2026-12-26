@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../core/l10n/app_language.dart';
 import '../core/theme/app_theme.dart';
+import '../core/widgets/app_widgets.dart';
 import '../features/assistant/floating_skinbot.dart';
 import '../features/discover/discover_screen.dart';
 import '../features/face_scan/face_scan_screen.dart';
@@ -139,59 +140,95 @@ class _FloatingNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).padding.bottom;
 
-    // Exact CourseFlow bottom bar: clean pure white dock where the active tab
-    // expands into a solid #111111 black capsule pill (icon + label) and
-    // inactive tabs stay minimal outline icons.
-    return Container(
-      padding: EdgeInsets.fromLTRB(12, 10, 12, 10 + bottomInset),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: AppTheme.line, width: 1)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: List.generate(items.length, (i) {
-          final item = items[i];
-          final active = i == selectedIndex;
+    // Floating Apple iOS "Liquid Glass" capsule bottom dock with real frosted
+    // blur, crisp white specular rim, 3D float shadow & expanding forest capsule.
+    return Padding(
+      padding: EdgeInsets.fromLTRB(14, 0, 14, 12 + bottomInset),
+      child: LiquidGlassBox(
+        radius: 999,
+        blurSigma: 20,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        gradient: LinearGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.82),
+            const Color(0xFFE7F2E5).withValues(alpha: 0.72),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        shadows: [
+          BoxShadow(
+            color: const Color(0xFF1F351E).withValues(alpha: 0.14),
+            blurRadius: 26,
+            spreadRadius: -3,
+            offset: const Offset(0, 12),
+          ),
+          BoxShadow(
+            color: Colors.white.withValues(alpha: 0.7),
+            blurRadius: 4,
+            offset: const Offset(0, -1),
+          ),
+        ],
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: List.generate(items.length, (i) {
+            final item = items[i];
+            final active = i == selectedIndex;
 
-          return GestureDetector(
-            onTap: () => onSelect(i),
-            behavior: HitTestBehavior.opaque,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              padding: EdgeInsets.symmetric(
-                horizontal: active ? 16 : 12,
-                vertical: 10,
-              ),
-              decoration: BoxDecoration(
-                color: active ? AppTheme.obsidian : Colors.transparent,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    active ? item.activeIcon : item.icon,
-                    size: 21,
-                    color: active ? Colors.white : AppTheme.muted,
-                  ),
-                  if (active) ...[
-                    const SizedBox(width: 7),
-                    Text(
-                      item.label,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
+            return GestureDetector(
+              onTap: () => onSelect(i),
+              behavior: HitTestBehavior.opaque,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                padding: EdgeInsets.symmetric(
+                  horizontal: active ? 16 : 12,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  gradient: active ? AppTheme.obsidianGradient : null,
+                  borderRadius: BorderRadius.circular(999),
+                  border: active
+                      ? Border.all(
+                          color: Colors.white.withValues(alpha: 0.25),
+                          width: 1,
+                        )
+                      : null,
+                  boxShadow: active
+                      ? [
+                          BoxShadow(
+                            color: AppTheme.deepForest.withValues(alpha: 0.28),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      active ? item.activeIcon : item.icon,
+                      size: 20,
+                      color: active ? Colors.white : AppTheme.muted,
                     ),
+                    if (active) ...[
+                      const SizedBox(width: 7),
+                      Text(
+                        item.label,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          );
-        }),
+            );
+          }),
+        ),
       ),
     );
   }

@@ -7,8 +7,10 @@ import '../../core/widgets/scan_image_bytes.dart';
 import '../../models/product.dart';
 import '../../services/guest_profile_storage.dart';
 import '../../services/product_data_service.dart';
+import '../../services/product_search_helper.dart';
 import '../../services/questionnaire_storage.dart';
 import '../../services/recommendation_service.dart';
+import '../../services/routine_storage.dart';
 import '../../services/scan_history_storage.dart';
 import '../assistant/skin_assistant_sheet.dart';
 import '../bottle_scanner/bottle_scanner_screen.dart';
@@ -17,6 +19,7 @@ import '../guest/guest_setup_sheet.dart';
 import '../guide/user_guide_sheet.dart';
 import '../passport/skin_passport_screen.dart';
 import '../product/product_detail_screen.dart';
+import '../routine/routine_calendar_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback onQuestionnaireTap;
@@ -40,10 +43,17 @@ class HomeScreen extends StatefulWidget {
 
 class HomeScreenState extends State<HomeScreen> {
   Future<_HomeSnapshot>? _snapshotFuture;
+  final TextEditingController _searchController = TextEditingController();
   String _selectedCat = 'All';
   double? _maxBudgetRm;
   String _quickSearch = '';
   final Set<String> _savedIds = {};
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   static const List<String> _homeCategories = [
     'All',
@@ -101,13 +111,18 @@ class HomeScreenState extends State<HomeScreen> {
     final withoutPhotos = ranked.where((p) => !p.imageUrl.startsWith('http')).toList();
     final featuredPool = [...withPhotos.take(40), ...withoutPhotos.take(20)];
 
+    final routineLogs = await RoutineStorage.loadLogs();
+    final glowStreak = RoutineScheduler.calculateGlowStreak(routineLogs);
+
     return _HomeSnapshot(
       guest: guest,
       answers: answers,
       latestOrSelectedScan: activeScan,
       totalScans: scans.length,
       totalProducts: allProducts.length,
+      allProducts: allProducts,
       featuredPool: featuredPool,
+      glowStreak: glowStreak,
     );
   }
 
@@ -504,6 +519,26 @@ class HomeScreenState extends State<HomeScreen> {
             onTap: () => _openFutureForecast(data),
           ),
           _StudioCardData(
+            badge: context.tr(
+              '🔥 ${data?.glowStreak ?? 0}D STREAK',
+              '🔥 ${data?.glowStreak ?? 0} HARI',
+            ),
+            title: context.tr('AM/PM Routine Log', 'Kalendar Rutin AM/PM'),
+            subtitle: context.tr('Daily checklist & order', 'Jadual & turutan harian'),
+            meta: context.tr('Calendar Tracker', 'Kalendar Interaktif'),
+            icon: Icons.calendar_month_rounded,
+            coverColors: const [Color(0xFF3E6139), Color(0xFF6B9964)],
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const RoutineCalendarScreen(),
+                ),
+              );
+              if (mounted) await refresh();
+            },
+          ),
+          _StudioCardData(
             badge: context.tr('SKINBOT AI', 'SKINBOT AI'),
             title: context.tr('SkinAI Advisor', 'Penasihat SkinAI'),
             subtitle: context.tr('Smart NLU + Gemini AI', 'Soal jawab skincare pintar'),
@@ -557,12 +592,19 @@ class HomeScreenState extends State<HomeScreen> {
           ),
         ];
 
-        return ColoredBox(
-          color: AppTheme.cream,
+        final isSearching = _quickSearch.trim().isNotEmpty;
+        final groupedSearch = isSearching
+            ? ProductSearchHelper.searchGrouped(
+                data?.allProducts ?? const [],
+                _quickSearch,
+              )
+            : null;
+
+        return VerdiktAuraBackdrop(
           child: RefreshIndicator(
             onRefresh: refresh,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 108),
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 118),
               children: [
                 // 1. COURSEFLOW TOP HEADER: Avatar + Name/Subtitle + Minimal Icons
                 FadeSlideIn(
@@ -690,54 +732,92 @@ class HomeScreenState extends State<HomeScreen> {
 
                 const SizedBox(height: 18),
 
-                // 2. COURSEFLOW BOLD PROMPT HEADLINE
+                // 2. CHOSEN EDITORIAL HEADLINE #8
                 FadeSlideIn(
                   index: 1,
                   child: Text(
                     context.tr(
-                      'What Do You Want To Improve Today?',
-                      'Apa Yang Anda Mahu Rawat Hari Ini?',
+                      'Know Your Skin. Choose Smarter.',
+                      'Kenali Kulit Anda. Pilih Lebih Bijak.',
                     ),
-                    style: AppTheme.display(19.5, color: AppTheme.ink),
+                    style: AppTheme.display(20.5, color: AppTheme.ink),
                   ),
                 ),
 
                 const SizedBox(height: 12),
 
-                // 3. COURSEFLOW SEARCH BAR (#F2F2F2 + inline right sliders icon)
+                // 3. LIQUID GLASS 3D SEARCH BAR (Alphabet + Bilingual BM/EN + Ingredients)
                 FadeSlideIn(
                   index: 1,
-                  child: TextField(
-                    onChanged: (v) => setState(() => _quickSearch = v),
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: (_) => widget.onDiscoverTap(),
-                    decoration: InputDecoration(
-                      hintText: context.tr(
-                        'Search ${data?.totalProducts ?? 356} Watsons products...',
-                        'Cari ${data?.totalProducts ?? 356} produk Watsons...',
-                      ),
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        color: AppTheme.muted,
-                        size: 20,
-                      ),
-                      suffixIcon: IconButton(
-                        tooltip: context.tr('Filter Products', 'Tapis Produk'),
-                        onPressed: _openQuickFilterSheet,
-                        icon: Badge(
-                          isLabelVisible: _maxBudgetRm != null || _selectedCat != 'All',
-                          backgroundColor: AppTheme.plum,
-                          smallSize: 7,
-                          child: const Icon(
-                            Icons.tune_rounded,
-                            color: AppTheme.plum,
-                            size: 20,
-                          ),
+                  child: LiquidGlassBox(
+                    radius: 18,
+                    blurSigma: 14,
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: (v) => setState(() => _quickSearch = v),
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        hintText: context.tr(
+                          'Type a letter (N, T), brand, pencuci or INCI...',
+                          'Taip huruf (N, T), jenama, pencuci atau bahan...',
+                        ),
+                        prefixIcon: const Icon(
+                          Icons.search_rounded,
+                          color: AppTheme.plum,
+                          size: 20,
+                        ),
+                        suffixIcon: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (isSearching)
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() => _quickSearch = '');
+                                },
+                                icon: const Icon(
+                                  Icons.close_rounded,
+                                  color: AppTheme.muted,
+                                  size: 18,
+                                ),
+                              ),
+                            IconButton(
+                              tooltip: context.tr('Filter Products', 'Tapis Produk'),
+                              onPressed: _openQuickFilterSheet,
+                              icon: Badge(
+                                isLabelVisible:
+                                    _maxBudgetRm != null || _selectedCat != 'All',
+                                backgroundColor: AppTheme.plum,
+                                smallSize: 7,
+                                child: const Icon(
+                                  Icons.tune_rounded,
+                                  color: AppTheme.plum,
+                                  size: 20,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
                 ),
+
+                // LIVE GROUPED ALPHABET / BILINGUAL SEARCH RESULTS PANEL
+                if (isSearching && groupedSearch != null) ...[
+                  const SizedBox(height: 14),
+                  _buildGroupedSearchResults(
+                    context,
+                    groupedSearch,
+                    skinType: quizSkinType,
+                    sensitivity: sensitivity,
+                  ),
+                ],
 
                 const SizedBox(height: 14),
 
@@ -762,15 +842,24 @@ class HomeScreenState extends State<HomeScreen> {
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: active ? AppTheme.obsidian : AppTheme.sand,
-                              borderRadius: BorderRadius.circular(9),
+                              gradient: active
+                                  ? AppTheme.obsidianGradient
+                                  : AppTheme.glassSurfaceGradient,
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(
+                                color: active
+                                    ? Colors.white.withValues(alpha: 0.25)
+                                    : Colors.white.withValues(alpha: 0.92),
+                                width: 1.1,
+                              ),
+                              boxShadow: AppTheme.softShadow,
                             ),
                             alignment: Alignment.center,
                             child: Text(
                               _catLabel(context, cat),
                               style: TextStyle(
                                 fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                                 color: active ? Colors.white : AppTheme.ink,
                               ),
                             ),
@@ -989,13 +1078,21 @@ class HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                           GestureDetector(
-                            onTap: () => SkinAssistantSheet.show(context),
+                            onTap: () async {
+                              await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const RoutineCalendarScreen(),
+                                ),
+                              );
+                              if (mounted) await refresh();
+                            },
                             child: Text(
-                              context.tr('Ask AI →', 'Tanya AI →'),
+                              context.tr('Open Calendar →', 'Buka Kalendar →'),
                               style: const TextStyle(
                                 fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.muted,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.plum,
                               ),
                             ),
                           ),
@@ -1003,26 +1100,33 @@ class HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(height: 12),
                       ..._routineSteps(context, effectiveSkinType).map(
-                        (item) => Container(
+                        (item) => SoftCard(
                           margin: const EdgeInsets.only(bottom: 10),
                           padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppTheme.sand,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
+                          radius: 16,
+                          onTap: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const RoutineCalendarScreen(),
+                              ),
+                            );
+                            if (mounted) await refresh();
+                          },
                           child: Row(
                             children: [
                               Container(
-                                width: 54,
-                                height: 54,
+                                width: 50,
+                                height: 50,
                                 decoration: BoxDecoration(
                                   color: Colors.white,
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: AppTheme.softShadow,
                                 ),
                                 child: Icon(
                                   item.icon,
                                   color: AppTheme.obsidian,
-                                  size: 24,
+                                  size: 23,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -1052,7 +1156,7 @@ class HomeScreenState extends State<HomeScreen> {
                                       child: LinearProgressIndicator(
                                         value: item.progress,
                                         minHeight: 4,
-                                        backgroundColor: const Color(0xFFD8D8D8),
+                                        backgroundColor: const Color(0xFFD5E3D4),
                                         valueColor:
                                             const AlwaysStoppedAnimation(
                                           AppTheme.obsidian,
@@ -1061,6 +1165,12 @@ class HomeScreenState extends State<HomeScreen> {
                                     ),
                                   ],
                                 ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(
+                                Icons.chevron_right_rounded,
+                                color: AppTheme.muted,
+                                size: 20,
                               ),
                             ],
                           ),
@@ -1243,8 +1353,13 @@ class HomeScreenState extends State<HomeScreen> {
       child: Container(
         width: 214,
         decoration: BoxDecoration(
-          color: AppTheme.sand,
-          borderRadius: BorderRadius.circular(15),
+          gradient: AppTheme.glassSurfaceGradient,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.92),
+            width: 1.3,
+          ),
+          boxShadow: AppTheme.softShadow,
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -1401,8 +1516,13 @@ class HomeScreenState extends State<HomeScreen> {
       child: Container(
         width: 196,
         decoration: BoxDecoration(
-          color: AppTheme.sand,
-          borderRadius: BorderRadius.circular(15),
+          gradient: AppTheme.glassSurfaceGradient,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.92),
+            width: 1.3,
+          ),
+          boxShadow: AppTheme.softShadow,
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -1502,6 +1622,223 @@ class HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+  Widget _buildGroupedSearchResults(
+    BuildContext context,
+    GroupedSearchResult res, {
+    String? skinType,
+    String? sensitivity,
+  }) {
+    if (res.isEmpty) {
+      return SoftCard(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          children: [
+            const Icon(Icons.search_off_rounded, size: 34, color: AppTheme.plum),
+            const SizedBox(height: 8),
+            Text(
+              context.tr('No Matching Products Found', 'Produk Tidak Dijumpai'),
+              style: AppTheme.display(16),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              context.tr(
+                '"${res.query}" isn\'t in our 356-product Watsons Malaysia catalogue yet. Try another brand, ingredient, or ask SkinBot for safe alternatives matched to your skin!',
+                '"${res.query}" belum tersenarai dalam katalog 356 produk Watsons Malaysia kami. Cuba cari jenama atau ramuan lain, atau tanya SkinBot untuk alternatif yang sesuai dengan kulit anda!',
+              ),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12.2,
+                color: AppTheme.muted,
+                height: 1.42,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() => _quickSearch = '');
+                    },
+                    child: Text(context.tr('Clear', 'Kosongkan')),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: GradientButton(
+                    height: 44,
+                    label: context.tr('Ask SkinBot', 'Tanya SkinBot'),
+                    icon: Icons.auto_awesome_rounded,
+                    onPressed: () => SkinAssistantSheet.show(context),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget miniRow(Product p) => InkWell(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ProductDetailScreen(
+                  product: p,
+                  skinType: skinType,
+                  sensitivity: sensitivity,
+                ),
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                ProductThumb(
+                  category: p.category,
+                  imageUrl: p.imageUrl,
+                  size: 42,
+                  radius: 10,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        p.brand.toUpperCase(),
+                        style: const TextStyle(
+                          fontSize: 9.8,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.plum,
+                        ),
+                      ),
+                      Text(
+                        p.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.8,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (p.priceRM != null)
+                  Text(
+                    'RM ${p.priceRM!.toStringAsFixed(0)}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.plum,
+                    ),
+                  ),
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: AppTheme.muted,
+                ),
+              ],
+            ),
+          ),
+        );
+
+    return SoftCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (res.brandAndProductMatches.isNotEmpty) ...[
+            Text(
+              context.tr(
+                'BRANDS & PRODUCTS (${res.brandAndProductMatches.length})',
+                'JENAMA & PRODUK (${res.brandAndProductMatches.length})',
+              ),
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.plum,
+                letterSpacing: 0.6,
+              ),
+            ),
+            const SizedBox(height: 6),
+            ...res.brandAndProductMatches.take(5).map(miniRow),
+            if (res.brandAndProductMatches.length > 5)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: widget.onDiscoverTap,
+                  child: Text(
+                    context.tr(
+                      'See all ${res.brandAndProductMatches.length} →',
+                      'Lihat semua ${res.brandAndProductMatches.length} →',
+                    ),
+                  ),
+                ),
+              ),
+          ],
+          if (res.categoryMatches.isNotEmpty) ...[
+            if (res.brandAndProductMatches.isNotEmpty) const Divider(height: 18),
+            Text(
+              context.tr(
+                'CATEGORY · ${res.matchedCategoryEn?.toUpperCase()} (${res.categoryMatches.length})',
+                'KATEGORI · ${res.matchedCategoryMs?.toUpperCase()} (${res.categoryMatches.length})',
+              ),
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.plum,
+                letterSpacing: 0.6,
+              ),
+            ),
+            const SizedBox(height: 6),
+            ...res.categoryMatches.take(5).map(miniRow),
+          ],
+          if (res.matchedIngredients.isNotEmpty) ...[
+            if (res.brandAndProductMatches.isNotEmpty ||
+                res.categoryMatches.isNotEmpty)
+              const Divider(height: 18),
+            Text(
+              context.tr(
+                'INGREDIENTS · "${res.query.toUpperCase()}..." (${res.ingredientProductMatches.length})',
+                'RAMUAN (INCI) · "${res.query.toUpperCase()}..." (${res.ingredientProductMatches.length})',
+              ),
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.plum,
+                letterSpacing: 0.6,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: res.matchedIngredients
+                  .take(6)
+                  .map(
+                    (ing) => TagChip(
+                      label: ing,
+                      color: AppTheme.plum,
+                      icon: Icons.science_outlined,
+                    ),
+                  )
+                  .toList(),
+            ),
+            const SizedBox(height: 6),
+            ...res.ingredientProductMatches.take(4).map(miniRow),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 class _StudioCardData {
@@ -1530,7 +1867,9 @@ class _HomeSnapshot {
   final ScanRecord? latestOrSelectedScan;
   final int totalScans;
   final int totalProducts;
+  final List<Product> allProducts;
   final List<Product> featuredPool;
+  final int glowStreak;
 
   const _HomeSnapshot({
     required this.guest,
@@ -1538,6 +1877,8 @@ class _HomeSnapshot {
     required this.latestOrSelectedScan,
     required this.totalScans,
     required this.totalProducts,
+    required this.allProducts,
     required this.featuredPool,
+    required this.glowStreak,
   });
 }

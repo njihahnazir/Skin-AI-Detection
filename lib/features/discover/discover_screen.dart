@@ -8,9 +8,11 @@ import '../../core/widgets/app_widgets.dart';
 import '../../models/product.dart';
 import '../../services/ingredient_analyzer.dart';
 import '../../services/product_data_service.dart';
+import '../../services/product_search_helper.dart';
 import '../../services/questionnaire_storage.dart';
 import '../../services/recommendation_service.dart';
 import '../../services/scan_history_storage.dart';
+import '../assistant/skin_assistant_sheet.dart';
 import '../compare/compare_screen.dart';
 import '../ingredients/ingredient_analysis_screen.dart';
 import '../product/product_detail_screen.dart';
@@ -27,11 +29,18 @@ class DiscoverScreen extends StatefulWidget {
 class DiscoverScreenState extends State<DiscoverScreen> {
   Future<_DiscoverData>? _dataFuture;
 
+  final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   String _selectedCategory = 'All';
   String _selectedBrand = 'All';
   String _sortBy = 'match'; // match | price_asc | price_desc | suitability
   bool _browseAllCatalogue = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   final List<Product> _compareList = [];
 
@@ -158,7 +167,7 @@ class DiscoverScreenState extends State<DiscoverScreen> {
     });
   }
 
-  List<Product> _applyFilters(
+  List<Product> _applyCategoryAndBrandOnly(
     List<Product> source, {
     String? skinType,
     String? sensitivity,
@@ -168,14 +177,6 @@ class DiscoverScreenState extends State<DiscoverScreen> {
       if (_selectedBrand != 'All' &&
           p.brand.toUpperCase() != _selectedBrand.toUpperCase()) {
         return false;
-      }
-      if (_searchQuery.trim().isNotEmpty) {
-        final q = _searchQuery.toLowerCase().trim();
-        final ingText = p.ingredients.map((i) => i.name).join(' ');
-        final hay =
-            '${p.name} ${p.brand} ${p.category} ${p.listedConcerns} $ingText'
-                .toLowerCase();
-        if (!hay.contains(q)) return false;
       }
       return true;
     }).toList();
@@ -355,11 +356,16 @@ class DiscoverScreenState extends State<DiscoverScreen> {
           final useFull = !data.hasQuestionnaire || _browseAllCatalogue;
           final baseList =
               useFull ? data.allScoredProducts : data.recommendations;
-          final visibleProducts = _applyFilters(
+          final filteredBase = _applyCategoryAndBrandOnly(
             baseList,
             skinType: skinType,
             sensitivity: sensitivity,
           );
+          final isSearching = _searchQuery.trim().isNotEmpty;
+          final groupedSearch = isSearching
+              ? ProductSearchHelper.searchGrouped(filteredBase, _searchQuery)
+              : null;
+          final visibleProducts = filteredBase;
 
           final topPick = (!useFull &&
                   _searchQuery.isEmpty &&
@@ -441,13 +447,23 @@ class DiscoverScreenState extends State<DiscoverScreen> {
                       children: [
                         Expanded(
                           child: TextField(
+                            controller: _searchController,
                             onChanged: (v) => setState(() => _searchQuery = v),
                             decoration: InputDecoration(
                               hintText: context.tr(
-                                'Search brand, product or active...',
-                                'Cari jenama, produk atau bahan aktif...',
+                                'Type a letter (e.g. N), brand, pencuci or INCI...',
+                                'Taip huruf (cth: N), jenama, pencuci atau bahan...',
                               ),
                               prefixIcon: const Icon(Icons.search, size: 20),
+                              suffixIcon: _searchQuery.isNotEmpty
+                                  ? IconButton(
+                                      icon: const Icon(Icons.close_rounded, size: 18),
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        setState(() => _searchQuery = '');
+                                      },
+                                    )
+                                  : null,
                             ),
                           ),
                         ),
@@ -617,7 +633,140 @@ class DiscoverScreenState extends State<DiscoverScreen> {
 
                     const SizedBox(height: 14),
 
-                    if (visibleProducts.isEmpty)
+                    if (isSearching && groupedSearch != null) ...[
+                      if (groupedSearch.isEmpty)
+                        SoftCard(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            children: [
+                              const Icon(
+                                Icons.search_off_rounded,
+                                size: 36,
+                                color: AppTheme.plum,
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                context.tr(
+                                  'No Matching Products Found',
+                                  'Produk Tidak Dijumpai',
+                                ),
+                                style: AppTheme.display(17),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                context.tr(
+                                  '"${groupedSearch.query}" isn\'t in our 356-product Watsons Malaysia catalogue yet. Try another brand, ingredient, or ask SkinBot for safe alternatives matched to your skin!',
+                                  '"${groupedSearch.query}" belum tersenarai dalam katalog 356 produk Watsons Malaysia kami. Cuba cari jenama atau ramuan lain, atau tanya SkinBot untuk alternatif yang sesuai dengan kulit anda!',
+                                ),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 12.8,
+                                  color: AppTheme.muted,
+                                  height: 1.45,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton(
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        setState(() => _searchQuery = '');
+                                      },
+                                      child: Text(context.tr('Clear Search', 'Kosongkan')),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: GradientButton(
+                                      height: 46,
+                                      label: context.tr('Ask SkinBot', 'Tanya SkinBot'),
+                                      icon: Icons.auto_awesome_rounded,
+                                      onPressed: () => SkinAssistantSheet.show(context),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        )
+                      else ...[
+                        // SECTION 1: BRANDS & PRODUCTS STARTING WITH QUERY
+                        if (groupedSearch.brandAndProductMatches.isNotEmpty) ...[
+                          SectionHeader(
+                            title: context.tr(
+                              'Brands & Products (${groupedSearch.brandAndProductMatches.length})',
+                              'Jenama & Produk (${groupedSearch.brandAndProductMatches.length})',
+                            ),
+                          ),
+                          ...groupedSearch.brandAndProductMatches.map(
+                            (p) => _DiscoverProductCard(
+                              product: p,
+                              skinType: skinType,
+                              sensitivity: sensitivity,
+                              showMatchScore: data.hasQuestionnaire,
+                              isInCompare: _compareList.any((c) => c.id == p.id),
+                              onToggleCompare: () => _toggleCompare(p),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                        // SECTION 2: BILINGUAL CATEGORY MATCHES (e.g. "pencuci muka" -> Cleanser)
+                        if (groupedSearch.categoryMatches.isNotEmpty) ...[
+                          SectionHeader(
+                            title: context.tr(
+                              'Category · ${groupedSearch.matchedCategoryEn} (${groupedSearch.categoryMatches.length})',
+                              'Kategori · ${groupedSearch.matchedCategoryMs} (${groupedSearch.categoryMatches.length})',
+                            ),
+                          ),
+                          ...groupedSearch.categoryMatches.map(
+                            (p) => _DiscoverProductCard(
+                              product: p,
+                              skinType: skinType,
+                              sensitivity: sensitivity,
+                              showMatchScore: data.hasQuestionnaire,
+                              isInCompare: _compareList.any((c) => c.id == p.id),
+                              onToggleCompare: () => _toggleCompare(p),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                        // SECTION 3: INGREDIENTS (INCI) STARTING WITH QUERY
+                        if (groupedSearch.matchedIngredients.isNotEmpty) ...[
+                          SectionHeader(
+                            title: context.tr(
+                              'Ingredients · "${groupedSearch.query.toUpperCase()}..." (${groupedSearch.ingredientProductMatches.length})',
+                              'Ramuan (INCI) · "${groupedSearch.query.toUpperCase()}..." (${groupedSearch.ingredientProductMatches.length})',
+                            ),
+                          ),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: groupedSearch.matchedIngredients
+                                .map(
+                                  (ing) => TagChip(
+                                    label: ing,
+                                    color: AppTheme.plum,
+                                    icon: Icons.science_outlined,
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                          const SizedBox(height: 10),
+                          ...groupedSearch.ingredientProductMatches.take(25).map(
+                            (p) => _DiscoverProductCard(
+                              product: p,
+                              skinType: skinType,
+                              sensitivity: sensitivity,
+                              showMatchScore: data.hasQuestionnaire,
+                              isInCompare: _compareList.any((c) => c.id == p.id),
+                              onToggleCompare: () => _toggleCompare(p),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ] else if (visibleProducts.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 28),
                         child: EmptyState(
