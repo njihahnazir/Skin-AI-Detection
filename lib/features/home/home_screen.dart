@@ -1125,7 +1125,9 @@ class HomeScreenState extends State<HomeScreen> {
                     style: const TextStyle(color: Colors.white),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Colors.white54),
+                    backgroundColor: Colors.white.withValues(alpha: 0.18),
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: Colors.white60, width: 1.2),
                     minimumSize: const Size(0, 48),
                   ),
                 ),
