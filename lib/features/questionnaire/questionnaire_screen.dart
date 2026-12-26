@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../services/guest_profile_storage.dart';
 import '../../services/questionnaire_storage.dart';
+import '../../services/supabase_analytics_service.dart';
 import 'questionnaire_data.dart';
 import 'quiz_result_screen.dart';
 
@@ -169,6 +170,15 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
       await GuestProfileStorage.recordBoothSession(
         ageGroup: guest?.ageGroup,
         skinType: inferredSkinType,
+      );
+      // PDPA 2010 opt-in anonymous statistical log (zero name/photo uploaded)
+      await SupabaseAnalyticsService.recordAnonymousAnalysis(
+        source: 'quiz',
+        skinType: inferredSkinType,
+        ageGroup: guest?.ageGroup,
+        confidence: assessment.confidencePercent.toDouble(),
+        sensitivity: inferredSensitivity,
+        concerns: inferredConcerns,
       );
 
       if (!mounted) return;

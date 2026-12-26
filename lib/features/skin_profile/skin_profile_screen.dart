@@ -1,7 +1,10 @@
 import '../../core/widgets/platform_scan_image.dart';
 import '../../services/guest_profile_storage.dart';
+import '../../services/routine_storage.dart';
+import '../../services/supabase_analytics_service.dart';
 import '../guest/guest_setup_sheet.dart';
 import '../passport/skin_passport_screen.dart';
+import '../privacy/pdpa_privacy_sheet.dart';
 
 import 'package:flutter/material.dart';
 
@@ -58,12 +61,14 @@ class _SkinProfileScreenState extends State<SkinProfileScreen> {
     final answers = await QuestionnaireStorage.loadAnswers();
     final scans = await _scanStorage.getScans();
     final selectedKey = await _scanStorage.getSelectedScanKey();
+    final analyticsOptIn = await SupabaseAnalyticsService.loadConsent();
     return _ProfileBundle(
       guest: guest,
       boothStats: boothStats,
       answers: answers,
       scans: scans,
       selectedScanKey: selectedKey,
+      analyticsOptIn: analyticsOptIn,
     );
   }
 
@@ -100,6 +105,7 @@ class _SkinProfileScreenState extends State<SkinProfileScreen> {
 
     await QuestionnaireStorage.deleteAllAnswers();
     await _scanStorage.clearHistory();
+    await RoutineStorage.clearAll();
     if (!mounted) return;
     _refreshProfile();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -208,7 +214,7 @@ class _SkinProfileScreenState extends State<SkinProfileScreen> {
                   onAction: widget.onRetakeQuiz,
                 ),
                 const SizedBox(height: 16),
-                _buildSettingsCard(context),
+                _buildSettingsCard(context, bundle.analyticsOptIn),
               ],
             );
           }
@@ -628,7 +634,7 @@ class _SkinProfileScreenState extends State<SkinProfileScreen> {
 
           FadeSlideIn(
             index: 5,
-            child: _buildSettingsCard(context),
+            child: _buildSettingsCard(context, bundle.analyticsOptIn),
           ),
         ],
       ),
@@ -716,7 +722,7 @@ class _SkinProfileScreenState extends State<SkinProfileScreen> {
     );
   }
 
-  Widget _buildSettingsCard(BuildContext context) {
+  Widget _buildSettingsCard(BuildContext context, bool analyticsOptIn) {
     return SoftCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -742,6 +748,67 @@ class _SkinProfileScreenState extends State<SkinProfileScreen> {
               const LanguageToggle(),
             ],
           ),
+          const Divider(height: 22),
+          Row(
+            children: [
+              const Icon(
+                Icons.verified_user_outlined,
+                size: 20,
+                color: AppTheme.success,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr(
+                        'Anonymous Research Stats (PDPA)',
+                        'Statistik Kajian Tanpa Nama (PDPA)',
+                      ),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    Text(
+                      context.tr(
+                        'Opt-in only · Zero photo or name shared',
+                        'Opt-in sahaja · Tiada gambar atau nama dikongsi',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 11.2,
+                        color: AppTheme.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch.adaptive(
+                value: analyticsOptIn,
+                activeThumbColor: AppTheme.plum,
+                onChanged: (v) async {
+                  await SupabaseAnalyticsService.saveConsent(v);
+                  if (!mounted) return;
+                  _refreshProfile();
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => PdpaPrivacySheet.show(context),
+              icon: const Icon(Icons.policy_outlined, size: 18),
+              label: Text(
+                context.tr(
+                  'Privacy Policy & Legal Notice (PDPA 2010)',
+                  'Polisi Privasi & Notis Undang-Undang (PDPA 2010)',
+                ),
+              ),
+            ),
+          ),
           if (widget.onRetakeQuiz != null) ...[
             const Divider(height: 24),
             SizedBox(
@@ -751,7 +818,9 @@ class _SkinProfileScreenState extends State<SkinProfileScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => const SkinPassportScreen(),
+                      builder: (_) => SkinPassportScreen(
+                        onStartQuiz: widget.onRetakeQuiz,
+                      ),
                     ),
                   );
                 },
@@ -838,6 +907,7 @@ class _ProfileBundle {
   final Map<String, dynamic>? answers;
   final List<ScanRecord> scans;
   final String? selectedScanKey;
+  final bool analyticsOptIn;
 
   const _ProfileBundle({
     required this.guest,
@@ -845,5 +915,6 @@ class _ProfileBundle {
     required this.answers,
     required this.scans,
     required this.selectedScanKey,
+    this.analyticsOptIn = false,
   });
 }

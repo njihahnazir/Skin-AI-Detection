@@ -75,6 +75,7 @@ flutter:
   assets:
     - assets/models/skinai_skin_type_v2.onnx
     - assets/data/skinai_watsons_catalog_v1.json
+    - assets/data/skinai_knowledge_base_v1.json
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

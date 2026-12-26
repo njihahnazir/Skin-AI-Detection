@@ -14,20 +14,19 @@ class _ChatMsg {
   final bool isUser;
   final String text;
   final bool isGuardrail;
-  final bool poweredByGemini;
   final List<String> chips;
 
   const _ChatMsg({
     required this.isUser,
     required this.text,
     this.isGuardrail = false,
-    this.poweredByGemini = false,
     this.chips = const [],
   });
 }
 
-/// Interactive Guardrailed Bilingual AI Skincare Advisor Bottom Sheet.
-/// Supports instant Offline Smart NLU + optional Live Gemini 2.5 Flash LLM mode.
+/// Interactive Guardrailed Bilingual Multi-Turn AI Skincare Advisor Bottom Sheet.
+/// Powered by SkinAI's curated 36-topic Skincare Knowledge Base + 356 Watsons MY
+/// product catalogue & INCI safety engine (zero developer API setup needed).
 class SkinAssistantSheet extends StatefulWidget {
   const SkinAssistantSheet({super.key});
 
@@ -55,7 +54,6 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
   GuestProfile? _guest;
   bool _loaded = false;
   bool _isTyping = false;
-  bool _hasGeminiKey = false;
 
   @override
   void initState() {
@@ -64,10 +62,10 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
   }
 
   Future<void> _loadContext() async {
+    await SkinAssistantService.ensureKnowledgeBaseLoaded();
     final products = await ProductDataService().loadProducts();
     final answers = await QuestionnaireStorage.loadAnswers();
     final guest = await GuestProfileStorage.load();
-    final geminiKey = await SkinAssistantService.loadGeminiApiKey();
     final scanStorage = ScanHistoryStorage();
     final scans = await scanStorage.getScans();
     final selectedKey = await scanStorage.getSelectedScanKey();
@@ -94,24 +92,23 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
       _answers = answers;
       _activeScan = active;
       _guest = guest;
-      _hasGeminiKey = geminiKey != null && geminiKey.isNotEmpty;
       _loaded = true;
       _messages.add(
         _ChatMsg(
           isUser: false,
           text: isMalay
-              ? 'Hai$name! Saya Penasihat Skincare SkinAI. Anda boleh berbual santai tentang kulit anda (kering, berminyak, kemerahan, kusam), semak ramuan INCI, tanya turutan skincare, atau cari produk Watsons Malaysia mengikut bajet RM!'
-              : 'Hi$name! I\'m your SkinAI Skincare Advisor. Chat with me naturally about your skin (dry, oily, red, dull), INCI ingredients, skincare order, active layering, or Watsons Malaysia picks within your RM budget!',
+              ? 'Hai$name! Saya Penasihat Skincare SkinAI. Awak boleh berbual panjang dengan saya tentang cara jaga kulit (berminyak, kering, jerawat, kusam), semak ramuan INCI, tanya langkah seterusnya, atau cari produk Watsons Malaysia ikut bajet RM!'
+              : 'Hi$name! I\'m your SkinAI Skincare Advisor. Chat with me naturally about how to care for your skin (oily, dry, acne, redness, dullness), INCI ingredients, follow-up steps, or Watsons Malaysia picks within your RM budget!',
           chips: isMalay
               ? [
-                  'Cadangkan produk untuk saya',
+                  'Cara jaga kulit berminyak',
                   'Muka saya kemerahan',
                   'Boleh campur Retinol & AHA?',
                   'Bina rutin AM/PM saya',
                   'Turutan pakai skincare',
                 ]
               : [
-                  'Recommend for my skin',
+                  'How to care for oily skin',
                   'My face feels red',
                   'Can I mix Retinol & AHA?',
                   'Build my AM/PM routine',
@@ -120,91 +117,6 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
         ),
       );
     });
-  }
-
-  Future<void> _openAiEngineSettings() async {
-    final existing = await SkinAssistantService.loadGeminiApiKey() ?? '';
-    if (!mounted) return;
-    final controller = TextEditingController(text: existing);
-
-    final saved = await showDialog<String?>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Row(
-          children: [
-            const Icon(Icons.auto_awesome_rounded, color: AppTheme.plum, size: 22),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                context.tr('Live Gemini AI Mode', 'Mod AI Gemini Langsung'),
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.tr(
-                'Optional: Paste a free Google AI Studio Gemini API key to enable full generative LLM conversation (grounded in all 356 Watsons products). Leave empty to use SkinAI\'s 100% offline Conversational NLU engine.',
-                'Pilihan: Tampal kunci API Gemini (percuma dari Google AI Studio) untuk mod perbualan LLM penuh berasaskan 356 produk Watsons. Biarkan kosong untuk guna enjin NLU luar talian 100%.',
-              ),
-              style: const TextStyle(fontSize: 12.5, color: AppTheme.muted, height: 1.45),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              obscureText: true,
-              decoration: InputDecoration(
-                labelText: 'Gemini API Key (AIza...)',
-                hintText: context.tr('Stored only on this device', 'Disimpan pada peranti ini sahaja'),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          if (existing.isNotEmpty)
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, ''),
-              child: Text(
-                context.tr('Use Offline Mode', 'Guna Mod Luar Talian'),
-                style: const TextStyle(color: AppTheme.danger),
-              ),
-            ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, null),
-            child: Text(context.tr('Cancel', 'Batal')),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: Text(context.tr('Save', 'Simpan')),
-          ),
-        ],
-      ),
-    );
-
-    if (saved == null || !mounted) return;
-    await SkinAssistantService.saveGeminiApiKey(saved);
-    if (!mounted) return;
-    setState(() => _hasGeminiKey = saved.isNotEmpty);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          saved.isNotEmpty
-              ? context.tr(
-                  'Live Gemini 2.5 Flash AI enabled for this device!',
-                  'AI Gemini 2.5 Flash diaktifkan untuk peranti ini!',
-                )
-              : context.tr(
-                  'Switched to 100% Offline Smart NLU mode.',
-                  'Bertukar ke mod NLU Pintar Luar Talian 100%.',
-                ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -218,7 +130,7 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
         _scroll.animateTo(
-          _scroll.position.maxScrollExtent + 140,
+          _scroll.position.maxScrollExtent + 160,
           duration: const Duration(milliseconds: 280),
           curve: Curves.easeOut,
         );
@@ -260,7 +172,6 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
           isUser: false,
           text: reply.text,
           isGuardrail: reply.isGuardrailRefusal,
-          poweredByGemini: reply.poweredByGemini,
           chips: reply.followUpChips,
         ),
       );
@@ -282,7 +193,7 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
       ),
       child: Column(
         children: [
-          // HEADER
+          // CLEAN HEADER (No developer Gemini API key settings icon!)
           Container(
             padding: const EdgeInsets.fromLTRB(20, 14, 10, 14),
             decoration: const BoxDecoration(
@@ -310,7 +221,10 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        context.tr('SkinAI Skincare Advisor', 'Penasihat Skincare SkinAI'),
+                        context.tr(
+                          'SkinAI Skincare Advisor',
+                          'Penasihat Skincare SkinAI',
+                        ),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16,
@@ -318,32 +232,16 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
                         ),
                       ),
                       Text(
-                        _hasGeminiKey
-                            ? context.tr(
-                                'Live Gemini AI • Grounded in 356 Watsons MY',
-                                'AI Gemini Langsung • 356 Produk Watsons MY',
-                              )
-                            : context.tr(
-                                'Smart Skincare NLU • 356 Watsons MY & INCI',
-                                'NLU Skincare Pintar • 356 Produk Watsons MY',
-                              ),
+                        context.tr(
+                          'Smart Skincare Knowledge • 356 Watsons MY & INCI',
+                          'Pengetahuan Skincare AI • 356 Produk Watsons MY',
+                        ),
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 11.5,
                         ),
                       ),
                     ],
-                  ),
-                ),
-                Tooltip(
-                  message: context.tr('Configure Live Gemini AI Key', 'Tetapkan Kunci AI Gemini'),
-                  child: IconButton(
-                    onPressed: _openAiEngineSettings,
-                    icon: Icon(
-                      _hasGeminiKey ? Icons.bolt_rounded : Icons.tune_rounded,
-                      color: _hasGeminiKey ? const Color(0xFFFFE082) : Colors.white,
-                      size: 21,
-                    ),
                   ),
                 ),
                 IconButton(
@@ -383,11 +281,16 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
                                 const SizedBox(
                                   width: 14,
                                   height: 14,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  context.tr('Thinking...', 'Sedang berfikir...'),
+                                  context.tr(
+                                    'Thinking...',
+                                    'Sedang berfikir...',
+                                  ),
                                   style: const TextStyle(
                                     fontSize: 12.5,
                                     color: AppTheme.muted,
@@ -425,8 +328,8 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
                               borderRadius: BorderRadius.circular(18),
                               border: m.isGuardrail
                                   ? Border.all(
-                                      color:
-                                          AppTheme.warning.withValues(alpha: 0.6),
+                                      color: AppTheme.warning
+                                          .withValues(alpha: 0.6),
                                     )
                                   : null,
                               boxShadow: AppTheme.softShadow,
@@ -493,8 +396,8 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
                     onSubmitted: _send,
                     decoration: InputDecoration(
                       hintText: context.tr(
-                        'Chat naturally about your skin, routine or RM budget...',
-                        'Tanya apa saja tentang kulit, ramuan atau bajet RM...',
+                        'Chat naturally in EN or BM about your skin...',
+                        'Tanya apa saja tentang kulit, rutin atau bajet RM...',
                       ),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 14,

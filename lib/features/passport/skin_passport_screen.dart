@@ -17,10 +17,21 @@ import '../../services/scan_history_storage.dart';
 /// Displays a scannable Zero-Database Digital Skin Passport QR Code that any
 /// iPhone, Android, or laptop can open in its browser anytime — with zero
 /// cloud database storage (100% PDPA-safe).
+///
+/// For new users who have not done a Skin Quiz or AI Face Scan yet, shows ONLY
+/// their Name & Age Group plus a clear suggestion card inviting them to
+/// complete their skin analysis first!
 class SkinPassportScreen extends StatefulWidget {
   final VoidCallback? onNextVisitorReset;
+  final VoidCallback? onStartQuiz;
+  final VoidCallback? onStartScan;
 
-  const SkinPassportScreen({super.key, this.onNextVisitorReset});
+  const SkinPassportScreen({
+    super.key,
+    this.onNextVisitorReset,
+    this.onStartQuiz,
+    this.onStartScan,
+  });
 
   @override
   State<SkinPassportScreen> createState() => _SkinPassportScreenState();
@@ -57,7 +68,7 @@ class _SkinPassportScreenState extends State<SkinPassportScreen> {
       final all = await ProductDataService().loadProducts();
       final effective = answers ??
           <String, dynamic>{
-            'skinType': activeScan?.skinType ?? 'Combination',
+            'skinType': activeScan?.skinType ?? 'Normal',
           };
       topMatches = RecommendationService.recommendProducts(
         products: all,
@@ -111,10 +122,15 @@ class _SkinPassportScreenState extends State<SkinPassportScreen> {
             return const SizedBox.shrink();
           }
 
-          final skinType = data.payload['skin']?.toString() ?? 'Combination';
-          final style = SkinTypeStyle.of(skinType);
+          final hasAnalysis = data.payload['analyzed'] == true &&
+              data.payload['skin'] != null;
+          final skinType = data.payload['skin']?.toString();
+          final style =
+              skinType != null ? SkinTypeStyle.of(skinType) : null;
           final guestName = data.payload['name']?.toString() ?? 'Guest';
           final hasAi = data.activeScan != null;
+          final ageEn = data.guest?.ageShortLabel(false) ?? '18–25';
+          final ageMs = data.guest?.ageShortLabel(true) ?? '18–25';
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
@@ -147,7 +163,10 @@ class _SkinPassportScreenState extends State<SkinPassportScreen> {
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
-                            context.tr('Zero-DB Privacy', 'Privasi Tanpa Pelayan'),
+                            context.tr(
+                              'Zero-DB Privacy',
+                              'Privasi Tanpa Pelayan',
+                            ),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11,
@@ -164,10 +183,15 @@ class _SkinPassportScreenState extends State<SkinPassportScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      context.tr(
-                        '${style.en} Skin${data.guest != null ? ' • Age ${data.guest!.ageShortLabel(false)}' : ''}',
-                        'Kulit ${style.ms}${data.guest != null ? ' • Umur ${data.guest!.ageShortLabel(true)}' : ''}',
-                      ),
+                      hasAnalysis && style != null
+                          ? context.tr(
+                              '${style.en} Skin • Age $ageEn',
+                              'Kulit ${style.ms} • Umur $ageMs',
+                            )
+                          : context.tr(
+                              'Age $ageEn • Skin not analysed yet',
+                              'Umur $ageMs • Kulit belum dianalisis',
+                            ),
                       style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 13.5,
@@ -198,10 +222,15 @@ class _SkinPassportScreenState extends State<SkinPassportScreen> {
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      context.tr(
-                        'Scan with any iPhone or Android camera to keep your results & routine anytime!',
-                        'Imbas dengan kamera iPhone atau Android untuk simpan keputusan & rutin anda bila-bila masa!',
-                      ),
+                      hasAnalysis
+                          ? context.tr(
+                              'Scan with any iPhone or Android camera to keep your results & routine anytime!',
+                              'Imbas dengan kamera iPhone atau Android untuk simpan keputusan & rutin anda bila-bila masa!',
+                            )
+                          : context.tr(
+                              'Currently shows your Name & Age only — complete a Skin Analysis below to unlock your full report!',
+                              'Buat masa ini hanya memaparkan Nama & Umur — lengkapkan Analisis Kulit di bawah untuk laporan penuh!',
+                            ),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Colors.white,
@@ -212,6 +241,108 @@ class _SkinPassportScreenState extends State<SkinPassportScreen> {
                   ],
                 ),
               ),
+
+              // NEW-USER ANALYSIS SUGGESTION CARD
+              if (!hasAnalysis) ...[
+                const SizedBox(height: 16),
+                SoftCard(
+                  border: Border.all(
+                    color: AppTheme.plum.withValues(alpha: 0.45),
+                    width: 1.4,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              gradient: AppTheme.heroGradient,
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            child: const Icon(
+                              Icons.auto_awesome_rounded,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              context.tr(
+                                'Discover Your Skin Type First!',
+                                'Kenali Jenis Kulit Anda Dahulu!',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.ink,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        context.tr(
+                          'You haven\'t completed a skin analysis yet, so we won\'t guess your skin type! Take the quick 2-Minute Skin Quiz or AI Face Scan first so we can identify your real skin profile and match your Watsons products.',
+                          'Anda belum membuat analisis kulit lagi, jadi kami tidak meneka jenis kulit anda! Lengkapkan Kuiz Kulit 2 Minit atau Imbasan Muka AI dahulu supaya kami dapat mengenali kulit sebenar anda dan mengisi pasport ini.',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 12.6,
+                          color: AppTheme.muted,
+                          height: 1.45,
+                        ),
+                      ),
+                      if (widget.onStartQuiz != null ||
+                          widget.onStartScan != null) ...[
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            if (widget.onStartQuiz != null)
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  onPressed: () {
+                                    Navigator.of(context).pop();
+                                    widget.onStartQuiz!();
+                                  },
+                                  icon: const Icon(
+                                    Icons.quiz_outlined,
+                                    size: 17,
+                                  ),
+                                  label: Text(
+                                    context.tr('Skin Quiz', 'Kuiz Kulit'),
+                                  ),
+                                ),
+                              ),
+                            if (widget.onStartQuiz != null &&
+                                widget.onStartScan != null)
+                              const SizedBox(width: 10),
+                            if (widget.onStartScan != null)
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    Navigator.of(context).pop();
+                                    widget.onStartScan!();
+                                  },
+                                  icon: const Icon(
+                                    Icons.center_focus_strong_rounded,
+                                    size: 17,
+                                  ),
+                                  label: Text(
+                                    context.tr('AI Face Scan', 'Imbas Muka AI'),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
 
               const SizedBox(height: 16),
 
@@ -248,8 +379,8 @@ class _SkinPassportScreenState extends State<SkinPassportScreen> {
                           const SizedBox(height: 4),
                           Text(
                             context.tr(
-                              'Your results are encoded directly inside this QR link (client-side only). Zero selfies and zero personal records are stored in any external database — 100% PDPA compliant.',
-                              'Keputusan anda dikodkan terus dalam pautan QR ini sahaja. Tiada swafoto atau data peribadi disimpan dalam mana-mana pangkalan data pelayan — 100% patuh PDPA.',
+                              'Your results are encoded directly inside this QR link (client-side only). Zero selfies and zero personal records are stored in any external database — 100% PDPA 2010 compliant.',
+                              'Keputusan anda dikodkan terus dalam pautan QR ini sahaja. Tiada swafoto atau data peribadi disimpan dalam mana-mana pangkalan data pelayan — 100% patuh PDPA 2010.',
                             ),
                             style: const TextStyle(
                               fontSize: 12.2,
@@ -283,8 +414,18 @@ class _SkinPassportScreenState extends State<SkinPassportScreen> {
                     ),
                     const SizedBox(height: 10),
                     _summaryRow(
-                      context.tr('Quiz Skin Profile', 'Profil Kuiz Kulit'),
-                      context.tr(style.en, style.ms),
+                      context.tr('Visitor Name', 'Nama Pelawat'),
+                      guestName,
+                    ),
+                    _summaryRow(
+                      context.tr('Age Group', 'Kumpulan Umur'),
+                      context.tr(ageEn, ageMs),
+                    ),
+                    _summaryRow(
+                      context.tr('Skin Profile', 'Profil Kulit'),
+                      hasAnalysis && style != null
+                          ? context.tr(style.en, style.ms)
+                          : context.tr('Not analysed yet', 'Belum dianalisis'),
                     ),
                     if (hasAi)
                       _summaryRow(
@@ -293,7 +434,9 @@ class _SkinPassportScreenState extends State<SkinPassportScreen> {
                       ),
                     _summaryRow(
                       context.tr('Top Matched Products', 'Produk Terbaik Padan'),
-                      '${data.topMatches.length} Watsons MY picks',
+                      hasAnalysis
+                          ? '${data.topMatches.length} Watsons MY picks'
+                          : context.tr('0 (Analyse first)', '0 (Analisis dahulu)'),
                     ),
                   ],
                 ),

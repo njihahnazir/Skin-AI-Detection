@@ -12,6 +12,7 @@ import '../../services/questionnaire_storage.dart';
 import '../../services/recommendation_service.dart';
 import '../../services/routine_storage.dart';
 import '../../services/scan_history_storage.dart';
+import '../../services/supabase_analytics_service.dart';
 import '../assistant/skin_assistant_sheet.dart';
 import '../bottle_scanner/bottle_scanner_screen.dart';
 import '../future_forecast/skin_future_forecast_screen.dart';
@@ -187,6 +188,8 @@ class HomeScreenState extends State<HomeScreen> {
     await QuestionnaireStorage.deleteAllAnswers();
     await ScanHistoryStorage().clearHistory();
     await GuestProfileStorage.clearGuest();
+    await RoutineStorage.clearAll();
+    await SupabaseAnalyticsService.clearConsent();
     if (!mounted) return;
     await refresh();
     if (!mounted) return;
@@ -541,7 +544,7 @@ class HomeScreenState extends State<HomeScreen> {
           _StudioCardData(
             badge: context.tr('SKINBOT AI', 'SKINBOT AI'),
             title: context.tr('SkinAI Advisor', 'Penasihat SkinAI'),
-            subtitle: context.tr('Smart NLU + Gemini AI', 'Soal jawab skincare pintar'),
+            subtitle: context.tr('36-topic skincare AI', 'Soal jawab skincare pintar'),
             meta: context.tr('356 Watsons MY', '356 Produk Watsons'),
             icon: Icons.auto_awesome_rounded,
             coverColors: const [Color(0xFF476343), Color(0xFF79A372)],
@@ -574,6 +577,8 @@ class HomeScreenState extends State<HomeScreen> {
                 MaterialPageRoute(
                   builder: (_) => SkinPassportScreen(
                     onNextVisitorReset: _startNextVisitorKiosk,
+                    onStartQuiz: widget.onQuestionnaireTap,
+                    onStartScan: widget.onScanTap,
                   ),
                 ),
               );
@@ -819,60 +824,9 @@ class HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
 
-                const SizedBox(height: 14),
+                const SizedBox(height: 18),
 
-                // 4. COURSEFLOW HORIZONTAL CATEGORY PILL STRIP (Active = solid #111111)
-                FadeSlideIn(
-                  index: 1,
-                  child: SizedBox(
-                    height: 36,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _homeCategories.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
-                      itemBuilder: (context, idx) {
-                        final cat = _homeCategories[idx];
-                        final active = _selectedCat == cat;
-                        return GestureDetector(
-                          onTap: () => setState(() => _selectedCat = cat),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              gradient: active
-                                  ? AppTheme.obsidianGradient
-                                  : AppTheme.glassSurfaceGradient,
-                              borderRadius: BorderRadius.circular(11),
-                              border: Border.all(
-                                color: active
-                                    ? Colors.white.withValues(alpha: 0.25)
-                                    : Colors.white.withValues(alpha: 0.92),
-                                width: 1.1,
-                              ),
-                              boxShadow: AppTheme.softShadow,
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              _catLabel(context, cat),
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: active ? Colors.white : AppTheme.ink,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 20),
-
-                // 5. COURSEFLOW "👋 JUMP BACK IN" SOLID BLACK HERO NEXT-STEP CARD
+                // 4. COURSEFLOW "👋 JUMP BACK IN" SOLID HERO NEXT-STEP CARD
                 FadeSlideIn(
                   index: 2,
                   child: Column(
@@ -1012,6 +966,52 @@ class HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 10),
+                      // HORIZONTAL CATEGORY FILTER PILLS (Directly above Featured Watsons Picks!)
+                      SizedBox(
+                        height: 36,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _homeCategories.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 8),
+                          itemBuilder: (context, idx) {
+                            final cat = _homeCategories[idx];
+                            final active = _selectedCat == cat;
+                            return GestureDetector(
+                              onTap: () => setState(() => _selectedCat = cat),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient: active
+                                      ? AppTheme.obsidianGradient
+                                      : AppTheme.glassSurfaceGradient,
+                                  borderRadius: BorderRadius.circular(11),
+                                  border: Border.all(
+                                    color: active
+                                        ? Colors.white.withValues(alpha: 0.25)
+                                        : Colors.white.withValues(alpha: 0.92),
+                                    width: 1.1,
+                                  ),
+                                  boxShadow: AppTheme.softShadow,
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  _catLabel(context, cat),
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: active ? Colors.white : AppTheme.ink,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       ),
                       const SizedBox(height: 12),
                       if (featuredProducts.isEmpty)

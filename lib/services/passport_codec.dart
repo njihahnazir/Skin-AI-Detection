@@ -8,6 +8,10 @@ import 'scan_history_storage.dart';
 /// Encodes the visitor's non-biometric skin summary into a compact URL hash
 /// so any iPhone/Android browser can view it anytime without storing user data
 /// on any cloud server.
+///
+/// For brand-new visitors who have NOT completed a Skin Quiz or AI Face Scan,
+/// encodes ONLY their Name & Age Group (`analyzed: false`) without assuming
+/// any skin type or fake products.
 class PassportCodec {
   static const String basePassportUrl =
       'https://njihahnazir.github.io/Skin-AI-Detection/passport.html';
@@ -18,9 +22,28 @@ class PassportCodec {
     ScanRecord? activeScan,
     List<Product> topMatches = const [],
   }) {
-    final quizSkin = answers?['skinType']?.toString() ??
-        activeScan?.skinType ??
-        'Combination';
+    final now = DateTime.now();
+    final dateStr =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+
+    final name =
+        (guest?.nickname.isNotEmpty == true) ? guest!.nickname : 'Guest';
+    final age = guest?.ageGroup ?? '18_25';
+    final hasAnalysis = (answers != null || activeScan != null);
+
+    if (!hasAnalysis) {
+      return {
+        'v': 2,
+        'd': dateStr,
+        'name': name,
+        'age': age,
+        'analyzed': false,
+        'top': <Map<String, dynamic>>[],
+      };
+    }
+
+    final quizSkin =
+        answers?['skinType']?.toString() ?? activeScan?.skinType ?? 'Normal';
     final quizConf = (answers?['quizConfidence'] as num?)?.round();
     final sens = answers?['sensitivity']?.toString() ?? 'Moderate';
     final rawConcerns = answers?['skinConcerns'];
@@ -38,19 +61,17 @@ class PassportCodec {
       };
     }).toList();
 
-    final now = DateTime.now();
-    final dateStr =
-        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-
     return {
-      'v': 1,
+      'v': 2,
       'd': dateStr,
-      'name': (guest?.nickname.isNotEmpty == true) ? guest!.nickname : 'Guest',
-      'age': guest?.ageGroup ?? '18_25',
+      'name': name,
+      'age': age,
+      'analyzed': true,
       'skin': quizSkin,
       if (quizConf != null) 'qc': quizConf,
       if (activeScan != null) 'ai': activeScan.skinType,
-      if (activeScan != null) 'ac': double.parse(activeScan.confidence.toStringAsFixed(1)),
+      if (activeScan != null)
+        'ac': double.parse(activeScan.confidence.toStringAsFixed(1)),
       'sens': sens,
       'cn': concerns,
       'top': picks,

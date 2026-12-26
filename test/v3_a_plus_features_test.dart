@@ -12,6 +12,7 @@ import 'package:skinai_app/services/product_search_helper.dart';
 import 'package:skinai_app/services/routine_storage.dart';
 import 'package:skinai_app/services/skin_assistant_service.dart';
 import 'package:skinai_app/services/skin_future_simulator.dart';
+import 'package:skinai_app/services/supabase_analytics_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -380,6 +381,101 @@ void main() {
         now: now,
       );
       expect(streak, 3);
+    });
+
+    test('emptyBasicBlueprint starts cleanly empty & withCustomProduct stores own product', () {
+      final emptySteps = RoutineScheduler.emptyBasicBlueprint();
+      expect(emptySteps.length, 10);
+      expect(emptySteps.every((s) => !s.hasProduct), isTrue);
+
+      final custom = emptySteps.first.withCustomProduct(
+        brand: 'Aiken',
+        name: 'Prebiotic Hydra Cleanser',
+      );
+      expect(custom.hasProduct, isTrue);
+      expect(custom.isCustomProduct, isTrue);
+      expect(custom.productBrand, 'Aiken');
+      expect(custom.productName, 'Prebiotic Hydra Cleanser');
+
+      final cleared = custom.clearProduct();
+      expect(cleared.hasProduct, isFalse);
+      expect(cleared.isCustomProduct, isFalse);
+    });
+  });
+
+  group('SkinAI v3.8 — Multi-Turn BM/Manglish Chatbot, Honest QR & PDPA Supabase', () {
+    test('multi-turn BM/Manglish conversation explains oily care FIRST and remembers "pstu sya kna buat apa"', () async {
+      await SkinAssistantService.ensureKnowledgeBaseLoaded();
+      final products = await ProductDataService().loadProducts();
+
+      // Turn 1: Even with UI on English (isMalay: false), BM/Manglish query gets a BM care guide (NOT a raw product dump!)
+      const turn1Query =
+          'hi, boleh explain tk mcm mna nk jaga muka yg kulit berminyak';
+      final turn1Reply = SkinAssistantService.respond(
+        query: turn1Query,
+        isMalay: false,
+        products: products,
+      );
+      expect(turn1Reply.isGuardrailRefusal, isFalse);
+      expect(turn1Reply.text.toLowerCase(), contains('kulit berminyak'));
+      expect(turn1Reply.text, isNot(contains('GLAD2GLOW')));
+
+      // Turn 2: Follow-up "pstu sya kna buat apa" must remember Oily skin context and NOT refuse!
+      final turn2Reply = SkinAssistantService.respond(
+        query: 'pstu sya kna buat apa',
+        isMalay: false,
+        products: products,
+        history: [
+          const AssistantTurn(isUser: true, text: turn1Query),
+          AssistantTurn(isUser: false, text: turn1Reply.text),
+        ],
+      );
+      expect(turn2Reply.isGuardrailRefusal, isFalse);
+      expect(turn2Reply.text.toLowerCase(), contains('kulit berminyak'));
+      expect(turn2Reply.text.toLowerCase(), contains('pagi'));
+    });
+
+    test('new-user QR Passport encodes ONLY Name & Age (analyzed == false, zero fake skin/products)', () {
+      final guest = GuestProfile(
+        nickname: 'Aina',
+        ageGroup: '18_25',
+        updatedAt: DateTime(2026, 12, 26),
+      );
+      final payload = PassportCodec.buildPayload(guest: guest);
+      expect(payload['analyzed'], isFalse);
+      expect(payload['name'], 'Aina');
+      expect(payload['age'], '18_25');
+      expect(payload.containsKey('skin'), isFalse);
+      expect(payload['top'], isEmpty);
+    });
+
+    test('PDPA 2010 Supabase payload contains ONLY anonymous statistical keys (zero PII)', () {
+      final payload = SupabaseAnalyticsService.buildAnonymousPayload(
+        source: 'ai_scan',
+        skinType: 'Oily',
+        ageGroup: '18_25',
+        confidence: 92.4,
+        sensitivity: 'Sometimes',
+        concerns: const ['Visible pores', 'Blackheads'],
+        platformOverride: 'web_pwa',
+      );
+      expect(payload['analysis_source'], 'ai_scan');
+      expect(payload['skin_type'], 'Oily');
+      expect(payload['age_group'], '18_25');
+      expect(payload['confidence_pct'], 92.4);
+      // Strictly NO PII or biometrics keys ever present!
+      for (final forbidden in [
+        'name',
+        'nickname',
+        'email',
+        'phone',
+        'photo',
+        'image',
+        'imagePath',
+        'device_id',
+      ]) {
+        expect(payload.containsKey(forbidden), isFalse);
+      }
     });
   });
 }

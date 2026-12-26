@@ -20,6 +20,7 @@ class RoutineStepItem {
   final String? productName;
   final String? productImageUrl;
   final String? productCategory;
+  final bool isCustomProduct;
 
   const RoutineStepItem({
     required this.id,
@@ -35,13 +36,12 @@ class RoutineStepItem {
     this.productName,
     this.productImageUrl,
     this.productCategory,
+    this.isCustomProduct = false,
   });
 
   bool get hasProduct => productName != null && productName!.trim().isNotEmpty;
 
-  RoutineStepItem withProduct(Product? product) {
-    if (product == null) {
-      return RoutineStepItem(
+  RoutineStepItem clearProduct() => RoutineStepItem(
         id: id,
         period: period,
         slotType: slotType,
@@ -51,7 +51,36 @@ class RoutineStepItem {
         tipEn: tipEn,
         tipMs: tipMs,
       );
-    }
+
+  RoutineStepItem withCustomProduct({
+    required String name,
+    String? brand,
+  }) {
+    final cleanName = name.trim();
+    if (cleanName.isEmpty) return clearProduct();
+    final cleanBrand = brand?.trim();
+    return RoutineStepItem(
+      id: id,
+      period: period,
+      slotType: slotType,
+      orderIndex: orderIndex,
+      titleEn: titleEn,
+      titleMs: titleMs,
+      tipEn: tipEn,
+      tipMs: tipMs,
+      productId: 'custom_${id}_${cleanName.hashCode}',
+      productBrand: (cleanBrand != null && cleanBrand.isNotEmpty)
+          ? cleanBrand
+          : 'My Product',
+      productName: cleanName,
+      productImageUrl: null,
+      productCategory: slotType,
+      isCustomProduct: true,
+    );
+  }
+
+  RoutineStepItem withProduct(Product? product) {
+    if (product == null) return clearProduct();
     return RoutineStepItem(
       id: id,
       period: period,
@@ -66,6 +95,7 @@ class RoutineStepItem {
       productName: product.name,
       productImageUrl: product.imageUrl,
       productCategory: product.category,
+      isCustomProduct: false,
     );
   }
 
@@ -83,6 +113,7 @@ class RoutineStepItem {
         'productName': productName,
         'productImageUrl': productImageUrl,
         'productCategory': productCategory,
+        'isCustomProduct': isCustomProduct,
       };
 
   factory RoutineStepItem.fromJson(Map<String, dynamic> m) => RoutineStepItem(
@@ -99,12 +130,19 @@ class RoutineStepItem {
         productName: m['productName']?.toString(),
         productImageUrl: m['productImageUrl']?.toString(),
         productCategory: m['productCategory']?.toString(),
+        isCustomProduct: m['isCustomProduct'] == true,
       );
 }
 
 /// Pure dermatological AM/PM sequencing engine (no extra dataset needed —
 /// uses our 356-product Watsons MY categories + INCI active intelligence).
 class RoutineScheduler {
+  /// Returns clean, empty basic AM & PM columns (Cleanser, Toner, Serum,
+  /// Moisturiser, Sunscreen / Makeup Remover) with zero assumed skin type or
+  /// pre-filled products — ideal for brand-new users who haven't taken a quiz
+  /// or scan yet, or users tracking their own products!
+  static List<RoutineStepItem> emptyBasicBlueprint() => defaultBlueprint();
+
   static List<RoutineStepItem> defaultBlueprint() => const [
         // ☀️ MORNING ROUTINE (AM) — Thinnest to Thickest + Mandatory UV Shield
         RoutineStepItem(
@@ -417,13 +455,16 @@ class RoutineStorage {
     String? ageGroup,
   }) async {
     var steps = await loadSteps();
-    steps ??= RoutineScheduler.buildAutoRoutine(
-      products: allProducts,
-      answers: answers,
-      aiSkinType: aiSkinType,
-      aiConfidence: aiConfidence,
-      ageGroup: ageGroup,
-    );
+    final hasAnalysis = answers != null || aiSkinType != null;
+    steps ??= hasAnalysis
+        ? RoutineScheduler.buildAutoRoutine(
+            products: allProducts,
+            answers: answers,
+            aiSkinType: aiSkinType,
+            aiConfidence: aiConfidence,
+            ageGroup: ageGroup,
+          )
+        : RoutineScheduler.emptyBasicBlueprint();
 
     final slot = RoutineScheduler.inferSlotType(product);
     final period = RoutineScheduler.inferPeriodForProduct(product);

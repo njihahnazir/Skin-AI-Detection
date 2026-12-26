@@ -5,6 +5,8 @@ import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../services/guest_profile_storage.dart';
+import '../../services/supabase_analytics_service.dart';
+import '../privacy/pdpa_privacy_sheet.dart';
 
 /// 5-second zero-login Guest Profile setup (Nickname + Age Group) for
 /// age-safe ingredient filtering and exhibition kiosk personalization.
@@ -43,6 +45,7 @@ class GuestSetupSheet extends StatefulWidget {
 class _GuestSetupSheetState extends State<GuestSetupSheet> {
   late final TextEditingController _nameController;
   late String _selectedAgeGroup;
+  bool _analyticsOptIn = false;
   bool _saving = false;
 
   @override
@@ -54,6 +57,12 @@ class _GuestSetupSheetState extends State<GuestSetupSheet> {
           : (widget.initialProfile?.nickname ?? ''),
     );
     _selectedAgeGroup = widget.initialProfile?.ageGroup ?? '18_25';
+    _loadConsent();
+  }
+
+  Future<void> _loadConsent() async {
+    final consent = await SupabaseAnalyticsService.loadConsent();
+    if (mounted) setState(() => _analyticsOptIn = consent);
   }
 
   @override
@@ -70,6 +79,7 @@ class _GuestSetupSheetState extends State<GuestSetupSheet> {
       nickname: _nameController.text,
       ageGroup: _selectedAgeGroup,
     );
+    await SupabaseAnalyticsService.saveConsent(_analyticsOptIn);
     if (!mounted) return;
     Navigator.of(context).pop(profile);
   }
@@ -256,7 +266,87 @@ class _GuestSetupSheetState extends State<GuestSetupSheet> {
                 ),
               );
             }),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppTheme.divider),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  InkWell(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _analyticsOptIn = !_analyticsOptIn);
+                    },
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: Checkbox(
+                            value: _analyticsOptIn,
+                            activeColor: AppTheme.plum,
+                            onChanged: (v) =>
+                                setState(() => _analyticsOptIn = v ?? false),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            context.tr(
+                              'Optional (PDPA 2010): Help improve SkinAI by sharing anonymous skin-type & age-range stats (zero name, zero face photo uploaded).',
+                              'Pilihan (PDPA 2010): Bantu tambah baik SkinAI dengan kongsi statistik jenis kulit & umur tanpa nama (tiada nama atau gambar muka dihantar).',
+                            ),
+                            style: const TextStyle(
+                              fontSize: 11.8,
+                              color: AppTheme.ink,
+                              height: 1.38,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: () => PdpaPrivacySheet.show(context),
+                      icon: const Icon(
+                        Icons.verified_user_outlined,
+                        size: 15,
+                        color: AppTheme.plum,
+                      ),
+                      label: Text(
+                        context.tr(
+                          'Read Privacy Policy (PDPA 2010)',
+                          'Baca Polisi Privasi (PDPA 2010)',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.plum,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
             GradientButton(
               label: context.tr(
                 'Continue to SkinAI →',

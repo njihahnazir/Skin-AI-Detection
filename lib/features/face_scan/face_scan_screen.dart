@@ -12,6 +12,7 @@ import '../../core/widgets/platform_scan_image.dart';
 import '../../services/face_scan_service.dart';
 import '../../services/guest_profile_storage.dart';
 import '../../services/scan_history_storage.dart';
+import '../../services/supabase_analytics_service.dart';
 import '../future_forecast/skin_future_forecast_screen.dart';
 import '../passport/skin_passport_screen.dart';
 
@@ -174,6 +175,15 @@ class _FaceScanScreenState extends State<FaceScanScreen>
       await GuestProfileStorage.recordBoothSession(
         ageGroup: guest?.ageGroup,
         skinType: prediction.skinType,
+      );
+      // PDPA 2010 opt-in anonymous statistical log (zero face photo uploaded!)
+      unawaited(
+        SupabaseAnalyticsService.recordAnonymousAnalysis(
+          source: 'ai_scan',
+          skinType: prediction.skinType,
+          ageGroup: guest?.ageGroup,
+          confidence: prediction.confidence,
+        ),
       );
 
       if (!mounted) return;

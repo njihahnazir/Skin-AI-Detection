@@ -8,8 +8,8 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: #FBF7F4;
-    color: #261420;
+    background: #EEF5EC;
+    color: #1A2B1C;
     min-height: 100vh;
     padding: 18px 14px 40px;
   }
@@ -18,47 +18,54 @@
     display: flex; align-items: center; justify-content: space-between;
     margin-bottom: 14px;
   }
-  .brand { font-family: Georgia, serif; font-size: 24px; font-weight: 900; color: #4A1C3A; }
+  .brand { font-family: Georgia, serif; font-size: 24px; font-weight: 900; color: #3D593A; }
   .lang-btn {
-    border: 1.5px solid #4A1C3A; background: #FFF; color: #4A1C3A;
+    border: 1.5px solid #3D593A; background: #FFF; color: #3D593A;
     border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 12px; cursor: pointer;
   }
   .hero {
-    background: linear-gradient(135deg, #3D1430 0%, #7C2F57 60%, #C66D84 100%);
+    background: linear-gradient(135deg, #2D452B 0%, #476343 58%, #6D9566 100%);
     color: #FFF; border-radius: 26px; padding: 24px 20px;
-    box-shadow: 0 16px 36px rgba(74,28,58,0.22); margin-bottom: 16px;
+    box-shadow: 0 16px 36px rgba(45,69,43,0.22); margin-bottom: 16px;
   }
   .eyebrow {
-    font-size: 11px; font-weight: 800; letter-spacing: 1.6px; color: #FFDCC4;
+    font-size: 11px; font-weight: 800; letter-spacing: 1.6px; color: #D8F3D0;
     text-transform: uppercase;
   }
   .hero h1 { font-family: Georgia, serif; font-size: 30px; margin: 6px 0 4px; }
-  .hero-sub { font-size: 14px; opacity: 0.88; }
+  .hero-sub { font-size: 14px; opacity: 0.90; }
   .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
   .badge {
     background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3);
     border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700;
   }
   .card {
-    background: #FFF; border-radius: 20px; padding: 18px;
-    box-shadow: 0 8px 24px rgba(55,20,45,0.06); margin-bottom: 14px;
-    border: 1px solid #EFE4EA;
+    background: rgba(255,255,255,0.92); border-radius: 20px; padding: 18px;
+    box-shadow: 0 8px 24px rgba(40,65,40,0.07); margin-bottom: 14px;
+    border: 1px solid #D8E6D6;
   }
-  .card h2 { font-size: 15px; font-weight: 800; color: #4A1C3A; margin-bottom: 10px; }
+  .card h2 { font-size: 15px; font-weight: 800; color: #3D593A; margin-bottom: 10px; }
+  .prompt-card {
+    background: #FFF; border: 1.5px solid #96BA8E; border-radius: 20px;
+    padding: 20px; margin-bottom: 14px;
+    box-shadow: 0 10px 26px rgba(45,69,43,0.09);
+  }
+  .prompt-card h2 { font-size: 16px; font-weight: 800; color: #2D452B; margin-bottom: 8px; }
+  .prompt-card p { font-size: 13.5px; color: #4A5E4B; line-height: 1.5; }
   .chips { display: flex; flex-wrap: wrap; gap: 7px; }
   .chip {
-    background: #F6EAF0; color: #5C1F46; border-radius: 999px;
+    background: #E4F0E2; color: #2D452B; border-radius: 999px;
     padding: 5px 12px; font-size: 12.5px; font-weight: 700;
   }
   .pick {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 10px 0; border-bottom: 1px solid #F3EAEF; gap: 10px;
+    padding: 10px 0; border-bottom: 1px solid #E8F1E7; gap: 10px;
   }
   .pick:last-child { border-bottom: none; padding-bottom: 0; }
-  .pick-brand { font-size: 11px; font-weight: 800; color: #A63B66; text-transform: uppercase; }
-  .pick-name { font-size: 14px; font-weight: 700; color: #261420; margin-top: 2px; }
+  .pick-brand { font-size: 11px; font-weight: 800; color: #4F784A; text-transform: uppercase; }
+  .pick-name { font-size: 14px; font-weight: 700; color: #1A2B1C; margin-top: 2px; }
   .pick-right { text-align: right; flex-shrink: 0; }
-  .pick-rm { font-size: 14px; font-weight: 900; color: #4A1C3A; }
+  .pick-rm { font-size: 14px; font-weight: 900; color: #2D452B; }
   .pick-m {
     display: inline-block; background: #E3F7EF; color: #0B6E52;
     font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-top: 3px;
@@ -67,7 +74,7 @@
     display: flex; gap: 10px; align-items: flex-start; margin-bottom: 9px; font-size: 13.5px;
   }
   .step-tag {
-    background: #4A1C3A; color: #FFF; font-size: 10.5px; font-weight: 800;
+    background: #3D593A; color: #FFF; font-size: 10.5px; font-weight: 800;
     padding: 3px 8px; border-radius: 8px; flex-shrink: 0; margin-top: 1px;
   }
   .privacy {
@@ -76,7 +83,7 @@
   }
   .cta {
     display: block; width: 100%; text-align: center; text-decoration: none;
-    background: linear-gradient(135deg, #4A1C3A, #993D6B); color: #FFF;
+    background: linear-gradient(135deg, #2D452B, #4F784A); color: #FFF;
     padding: 14px; border-radius: 16px; font-weight: 800; font-size: 14px;
     margin-top: 14px; border: none; cursor: pointer;
   }
@@ -97,14 +104,12 @@ function decodePayload() {
   const m = hash.match(/p=([A-Za-z0-9\-_]+)/);
   if (!m) {
     return {
-      name: 'Guest Visitor', age: '18_25', skin: 'Combination', qc: 82,
-      ai: 'Combination', ac: 91.4, sens: 'Sometimes',
-      cn: ['Visible pores', 'Oiliness / shine'],
+      v: 2,
+      name: 'Guest Visitor',
+      age: '18_25',
+      analyzed: false,
       d: new Date().toISOString().slice(0,10),
-      top: [
-        { b: 'CETAPHIL', n: 'Gentle Skin Cleanser 236ml', c: 'Cleanser', rm: '32.34', m: 94 },
-        { b: 'HADA LABO', n: 'Hydrating Water Gel 50g', c: 'Moisturiser', rm: '54.90', m: 89 }
-      ]
+      top: []
     };
   }
   try {
@@ -132,7 +137,39 @@ function render() {
     '18_25': '18 – 25', '26_35': '26 – 35', '36_plus': '36+'
   };
   const ageTxt = ageMap[payload.age] || payload.age || '';
-  const skin = payload.skin || 'Combination';
+  const isAnalyzed = payload.analyzed !== false && !!payload.skin;
+
+  if (!isAnalyzed) {
+    el.innerHTML = `
+      <div class="hero">
+        <div class="eyebrow">${isMs ? 'PASPORT KULIT DIGITAL • SKINAI UTeM' : 'DIGITAL SKIN PASSPORT • SKINAI UTeM'}</div>
+        <h1>${payload.name || 'Guest'}</h1>
+        <div class="hero-sub">${isMs ? 'Kumpulan Umur' : 'Age Group'}: <b>${ageTxt}</b></div>
+        <div class="badges">
+          <span class="badge">${isMs ? 'Belum Dianalisis' : 'Not Analysed Yet'}</span>
+          ${payload.d ? `<span class="badge">${payload.d}</span>` : ''}
+        </div>
+      </div>
+
+      <div class="prompt-card">
+        <h2>✨ ${isMs ? 'Analisis Kulit Anda Dahulu!' : 'Complete Your Skin Analysis First!'}</h2>
+        <p>${isMs
+          ? 'Pasport ini buat masa ini hanya mengandungi Nama dan Kumpulan Umur anda. Buka aplikasi SkinAI dan buat <b>Kuiz Kulit 2 Minit</b> atau <b>Imbasan Muka AI</b> dahulu supaya kami dapat mengenali jenis kulit sebenar anda dan mengisi cadangan rutin serta produk Watsons Malaysia anda!'
+          : 'This passport currently holds only your Name and Age Group. Open SkinAI and complete the <b>2-Min Skin Quiz</b> or <b>AI Face Scan</b> first so we can identify your real skin type and populate your personalised routine and Watsons Malaysia matches!'}</p>
+        <a class="cta" href="./">${isMs ? '✨ Mula Analisis Kulit di SkinAI' : '✨ Start Skin Analysis in SkinAI'}</a>
+      </div>
+
+      <div class="privacy">
+        <b>🔒 ${isMs ? '100% Privasi Tanpa Pangkalan Data (PDPA 2010)' : '100% Zero-Database Privacy (PDPA 2010)'}:</b>
+        ${isMs
+          ? 'Tiada swafoto atau profil peribadi disimpan pada pelayan awan. Semua maklumat pasport dikodkan terus di dalam pautan QR ini sahaja.'
+          : 'Zero selfies and zero personal profiles are stored on any cloud server. Passport details are encoded directly inside this QR link.'}
+      </div>
+    `;
+    return;
+  }
+
+  const skin = payload.skin;
   const isTeen = payload.age === 'under_18';
 
   const steps = [
@@ -150,7 +187,7 @@ function render() {
       <div class="badges">
         ${payload.ai ? `<span class="badge">AI Scan: ${payload.ai} (${payload.ac}%)</span>` : ''}
         ${payload.qc ? `<span class="badge">${isMs ? 'Keyakinan Kuiz' : 'Quiz Match'}: ${payload.qc}%</span>` : ''}
-        <span class="badge">${isMs ? 'Sensitiviti' : 'Sensitivity'}: ${payload.sens || 'Normal'}</span>
+        ${payload.sens ? `<span class="badge">${isMs ? 'Sensitiviti' : 'Sensitivity'}: ${payload.sens}</span>` : ''}
         ${payload.d ? `<span class="badge">${payload.d}</span>` : ''}
       </div>
     </div>
@@ -183,7 +220,7 @@ function render() {
       </div>` : ''}
 
     <div class="privacy">
-      <b>🔒 ${isMs ? '100% Privasi Tanpa Pangkalan Data (PDPA)' : '100% Zero-Database Privacy (PDPA)'}:</b>
+      <b>🔒 ${isMs ? '100% Privasi Tanpa Pangkalan Data (PDPA 2010)' : '100% Zero-Database Privacy (PDPA 2010)'}:</b>
       ${isMs
         ? 'Laporan ini dikodkan terus dalam pautan QR anda. Tiada swafoto atau data peribadi disimpan di mana-mana pelayan awan. Anda boleh simpan (bookmark) halaman ini untuk rujukan bila-bila masa!'
         : 'This report is decoded directly from your QR link inside your browser. Zero selfies and zero personal data are stored on any server. Bookmark this page to review your skincare plan anytime!'}
