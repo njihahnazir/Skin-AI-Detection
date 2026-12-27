@@ -236,6 +236,7 @@ class LiquidGlassBox extends StatelessWidget {
   final Gradient? gradient;
   final BoxBorder? border;
   final List<BoxShadow>? shadows;
+  final bool darkSurface;
 
   const LiquidGlassBox({
     super.key,
@@ -247,6 +248,7 @@ class LiquidGlassBox extends StatelessWidget {
     this.gradient,
     this.border,
     this.shadows,
+    this.darkSurface = false,
   });
 
   @override
@@ -272,7 +274,11 @@ class LiquidGlassBox extends StatelessWidget {
               ),
               child: CustomPaint(
                 foregroundPainter: border == null
-                    ? _GlassRimPainter(radius: radius, strokeWidth: 1.45)
+                    ? _GlassRimPainter(
+                        radius: radius,
+                        strokeWidth: 1.45,
+                        darkSurface: darkSurface,
+                      )
                     : null,
                 child: Container(
                   padding: padding,

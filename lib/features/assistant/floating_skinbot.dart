@@ -111,7 +111,7 @@ class _FloatingSkinBotState extends State<FloatingSkinBot>
       });
     });
 
-    _hintTimer = Timer(const Duration(seconds: 6), () {
+    _hintTimer = Timer(const Duration(seconds: 3), () {
       if (mounted && _showHintBubble) {
         setState(() => _showHintBubble = false);
       }
@@ -179,20 +179,20 @@ class _FloatingSkinBotState extends State<FloatingSkinBot>
           children: [
             if (bubbleText != null)
               Positioned(
-                left: isOnRightHalf ? null : clampedX + _botSize + 4,
-                right: isOnRightHalf ? (maxW - clampedX) + 4 : null,
-                top: clampedY + 14,
+                left: isOnRightHalf ? null : clampedX,
+                right: isOnRightHalf ? (maxW - clampedX - _botSize) : null,
+                top: math.max(12.0, clampedY - 32),
                 child: IgnorePointer(
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 11,
-                      vertical: 6,
+                      vertical: 5,
                     ),
                     decoration: BoxDecoration(
                       color: AppTheme.deepForest.withValues(alpha: 0.90),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.32),
+                        color: Colors.white.withValues(alpha: 0.34),
                       ),
                       boxShadow: AppTheme.softShadow,
                     ),
@@ -200,7 +200,7 @@ class _FloatingSkinBotState extends State<FloatingSkinBot>
                       bubbleText,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 11.2,
+                        fontSize: 11.0,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

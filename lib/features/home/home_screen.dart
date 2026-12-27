@@ -13,6 +13,7 @@ import '../../services/recommendation_service.dart';
 import '../../services/routine_storage.dart';
 import '../../services/scan_history_storage.dart';
 import '../../services/supabase_analytics_service.dart';
+import '../assistant/floating_skinbot.dart';
 import '../assistant/skin_assistant_sheet.dart';
 import '../bottle_scanner/bottle_scanner_screen.dart';
 import '../future_forecast/skin_future_forecast_screen.dart';
@@ -50,12 +51,6 @@ class HomeScreenState extends State<HomeScreen> {
   String _quickSearch = '';
   final Set<String> _savedIds = {};
 
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
   static const List<String> _homeCategories = [
     'All',
     'Cleanser',
@@ -70,6 +65,12 @@ class HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _load() {
@@ -107,13 +108,30 @@ class HomeScreenState extends State<HomeScreen> {
       aiConfidence: activeScan?.confidence,
     );
 
-    // Prioritize items with real Watsons product photos for the Home carousel
-    final withPhotos = ranked.where((p) => p.imageUrl.startsWith('http')).toList();
-    final withoutPhotos = ranked.where((p) => !p.imageUrl.startsWith('http')).toList();
+    final withPhotos =
+        ranked.where((p) => p.imageUrl.startsWith('http')).toList();
+    final withoutPhotos =
+        ranked.where((p) => !p.imageUrl.startsWith('http')).toList();
     final featuredPool = [...withPhotos.take(40), ...withoutPhotos.take(20)];
 
     final routineLogs = await RoutineStorage.loadLogs();
     final glowStreak = RoutineScheduler.calculateGlowStreak(routineLogs);
+    final savedSteps = await RoutineStorage.loadSteps();
+    final activeSteps =
+        (savedSteps ?? const <RoutineStepItem>[]).where((s) => s.isActive).toList();
+    final uniqueActiveSlots = <String>[];
+    for (final step in activeSteps) {
+      final label = _slotShortName(step.slotType);
+      if (!uniqueActiveSlots.contains(label)) {
+        uniqueActiveSlots.add(label);
+      }
+    }
+
+    final todayKey = RoutineScheduler.dateKey(DateTime.now());
+    final todayDoneIds = routineLogs[todayKey] ?? const <String>[];
+    final activeIds = activeSteps.map((s) => s.id).toSet();
+    final doneTodayCount =
+        todayDoneIds.where((id) => activeIds.contains(id)).length;
 
     return _HomeSnapshot(
       guest: guest,
@@ -124,7 +142,29 @@ class HomeScreenState extends State<HomeScreen> {
       allProducts: allProducts,
       featuredPool: featuredPool,
       glowStreak: glowStreak,
+      activeRoutineCount: activeSteps.length,
+      doneTodayCount: doneTodayCount,
+      activeSlotNames: uniqueActiveSlots,
     );
+  }
+
+  String _slotShortName(String slotType) {
+    switch (slotType.toLowerCase()) {
+      case 'cleanser':
+        return 'Cleanser';
+      case 'toner':
+        return 'Toner';
+      case 'serum':
+        return 'Serum';
+      case 'moisturiser':
+        return 'Moisturiser';
+      case 'sunscreen':
+        return 'Sunscreen';
+      case 'remover':
+        return 'Remover';
+      default:
+        return slotType;
+    }
   }
 
   Future<void> _openGuestSetup(GuestProfile? current) async {
@@ -196,6 +236,17 @@ class HomeScreenState extends State<HomeScreen> {
     await _openGuestSetup(null);
   }
 
+  String _timeGreeting(BuildContext context, String name) {
+    final hour = DateTime.now().hour;
+    if (hour < 12) {
+      return context.tr('Good morning, $name', 'Selamat pagi, $name');
+    } else if (hour < 18) {
+      return context.tr('Good afternoon, $name', 'Selamat petang, $name');
+    } else {
+      return context.tr('Good evening, $name', 'Selamat malam, $name');
+    }
+  }
+
   String _catLabel(BuildContext context, String cat) {
     switch (cat) {
       case 'All':
@@ -221,11 +272,11 @@ class HomeScreenState extends State<HomeScreen> {
     return pool.where((p) {
       if (_selectedCat != 'All') {
         final norm = _selectedCat.toLowerCase();
-        final allCats = [p.category, ...p.categories].map((e) => e.toLowerCase());
-        final hit = allCats.any((c) =>
-            norm == 'moisturiser'
-                ? (c.contains('moisturiser') || c.contains('moisturizer'))
-                : c.contains(norm));
+        final allCats =
+            [p.category, ...p.categories].map((e) => e.toLowerCase());
+        final hit = allCats.any((c) => norm == 'moisturiser'
+            ? (c.contains('moisturiser') || c.contains('moisturizer'))
+            : c.contains(norm));
         if (!hit) return false;
       }
       if (_maxBudgetRm != null) {
@@ -233,11 +284,12 @@ class HomeScreenState extends State<HomeScreen> {
       }
       if (_quickSearch.trim().isNotEmpty) {
         final q = _quickSearch.toLowerCase().trim();
-        final hay = '${p.name} ${p.brand} ${p.category} ${p.listedConcerns}'.toLowerCase();
+        final hay =
+            '${p.name} ${p.brand} ${p.category} ${p.listedConcerns}'.toLowerCase();
         if (!hay.contains(q)) return false;
       }
       return true;
-    }).take(12).toList();
+    }).take(8).toList();
   }
 
   Future<void> _openQuickFilterSheet() async {
@@ -252,7 +304,7 @@ class HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
           decoration: const BoxDecoration(
             color: AppTheme.cream,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -271,7 +323,8 @@ class HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  const Icon(Icons.tune_rounded, color: AppTheme.plum, size: 20),
+                  const Icon(Icons.tune_rounded,
+                      color: AppTheme.plum, size: 20),
                   const SizedBox(width: 8),
                   Text(
                     context.tr('Filter Products', 'Tapis Produk'),
@@ -388,93 +441,6 @@ class HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  List<({String step, String detail, double progress, IconData icon})>
-      _routineSteps(BuildContext context, String? skinType) {
-    final st = (skinType ?? '').toLowerCase();
-    if (st == 'oily') {
-      return [
-        (
-          step: context.tr('Low-pH Gel Cleanser', 'Pencuci Gel pH Rendah'),
-          detail: context.tr('AM & PM · Oil control', 'Pagi & Malam · Kawal minyak'),
-          progress: 1.0,
-          icon: Icons.bubble_chart_outlined,
-        ),
-        (
-          step: context.tr('Niacinamide / BHA Serum', 'Serum Niacinamide / BHA'),
-          detail: context.tr('Refine pores & T-zone', 'Kecilkan pori & zon-T'),
-          progress: 0.75,
-          icon: Icons.science_outlined,
-        ),
-        (
-          step: context.tr('Oil-Free Gel Moisturiser', 'Pelembap Gel Ringan'),
-          detail: context.tr('Weightless hydration', 'Hidrasi tanpa melekit'),
-          progress: 0.55,
-          icon: Icons.water_drop_outlined,
-        ),
-        (
-          step: context.tr('Matte SPF 50+ PA++++', 'Pelindung UV Matte SPF 50+'),
-          detail: context.tr('AM only · Daily UV shield', 'Pagi sahaja · Perisai UV'),
-          progress: 0.90,
-          icon: Icons.wb_sunny_outlined,
-        ),
-      ];
-    }
-    if (st == 'dry') {
-      return [
-        (
-          step: context.tr('Creamy Gentle Cleanser', 'Pencuci Krim Lembut'),
-          detail: context.tr('AM & PM · Zero tightness', 'Pagi & Malam · Tidak tegang'),
-          progress: 1.0,
-          icon: Icons.bubble_chart_outlined,
-        ),
-        (
-          step: context.tr('Hyaluronic Acid Serum', 'Serum Asid Hialuronik'),
-          detail: context.tr('Deep plump hydration', 'Hidrasi mendalam'),
-          progress: 0.80,
-          icon: Icons.water_drop_outlined,
-        ),
-        (
-          step: context.tr('Ceramide Barrier Cream', 'Krim Penghadang Ceramide'),
-          detail: context.tr('Seals flaky patches', 'Kunci lembapan kulit'),
-          progress: 0.95,
-          icon: Icons.spa_outlined,
-        ),
-        (
-          step: context.tr('Hydrating SPF 50+', 'Pelindung UV Melembap'),
-          detail: context.tr('AM only · UV barrier', 'Pagi sahaja · Lindung UV'),
-          progress: 0.85,
-          icon: Icons.wb_sunny_outlined,
-        ),
-      ];
-    }
-    return [
-      (
-        step: context.tr('Gentle Low-pH Cleanser', 'Pencuci Lembut pH Rendah'),
-        detail: context.tr('AM & PM · Fresh reset', 'Pagi & Malam · Bersih lembut'),
-        progress: 1.0,
-        icon: Icons.bubble_chart_outlined,
-      ),
-      (
-        step: context.tr('Balancing Active Serum', 'Serum Aktif Seimbang'),
-        detail: context.tr('Hydrate cheeks, calm T-zone', 'Seimbangkan zon wajah'),
-        progress: 0.72,
-        icon: Icons.science_outlined,
-      ),
-      (
-        step: context.tr('Barrier Repair Moisturiser', 'Pelembap Pemulih Barrier'),
-        detail: context.tr('Aircond & outdoor comfort', 'Selesa dalam aircond'),
-        progress: 0.84,
-        icon: Icons.spa_outlined,
-      ),
-      (
-        step: context.tr('Broad-Spectrum SPF 50+', 'Pelindung UV SPF 50+'),
-        detail: context.tr('AM only · Anti-aging shield', 'Pagi sahaja · Anti-penuaan'),
-        progress: 0.92,
-        icon: Icons.wb_sunny_outlined,
-      ),
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<_HomeSnapshot>(
@@ -486,117 +452,14 @@ class HomeScreenState extends State<HomeScreen> {
         final sensitivity = data?.answers?['sensitivity']?.toString();
         final scan = data?.latestOrSelectedScan;
         final effectiveSkinType = quizSkinType ?? scan?.skinType;
-        final displayName =
-            (guest != null && guest.nickname.isNotEmpty && guest.nickname != 'Guest')
-                ? guest.nickname
-                : context.tr('Guest', 'Tetamu');
 
-        final step1Done = guest != null;
-        final step2Done = quizSkinType != null;
-        final step3Done = (data?.totalScans ?? 0) > 0;
-        final completedSteps =
-            (step1Done ? 1 : 0) + (step2Done ? 1 : 0) + (step3Done ? 1 : 0);
+        final displayName = (guest != null &&
+                guest.nickname.isNotEmpty &&
+                guest.nickname != 'Guest')
+            ? guest.nickname
+            : context.tr('Guest', 'Tetamu');
 
         final featuredProducts = _filteredFeatured(data?.featuredPool ?? const []);
-
-        // CourseFlow "AI Studio" peeking carousel cards (botanical emerald-sage covers)
-        final studioTools = <_StudioCardData>[
-          _StudioCardData(
-            badge: '87% CNN',
-            title: context.tr('AI Face Scan', 'Imbasan Muka AI'),
-            subtitle: scan != null
-                ? '${SkinTypeStyle.of(scan.skinType).en} · ${scan.confidence.toStringAsFixed(0)}%'
-                : context.tr('On-device skin classifier', 'Klasifikasi kulit AI'),
-            meta: context.tr('10 sec · Offline', '10 saat · Luar talian'),
-            icon: Icons.center_focus_strong_rounded,
-            coverColors: const [Color(0xFF355234), Color(0xFF5D8458)],
-            onTap: widget.onScanTap,
-          ),
-          _StudioCardData(
-            badge: context.tr('−5 YRS GLOW', 'MUDA 5 THN'),
-            title: context.tr('5-Year Skin Forecast', 'Ramalan Kulit 5 Thn'),
-            subtitle: context.tr('Before vs After slider', 'Simulasi Sebelum & Selepas'),
-            meta: context.tr('AI Time-Machine', 'Unjuran Visual AI'),
-            icon: Icons.auto_fix_high_rounded,
-            coverColors: const [Color(0xFF2D5A47), Color(0xFF59947A)],
-            onTap: () => _openFutureForecast(data),
-          ),
-          _StudioCardData(
-            badge: context.tr(
-              '🔥 ${data?.glowStreak ?? 0}D STREAK',
-              '🔥 ${data?.glowStreak ?? 0} HARI',
-            ),
-            title: context.tr('AM/PM Routine Log', 'Kalendar Rutin AM/PM'),
-            subtitle: context.tr('Daily checklist & order', 'Jadual & turutan harian'),
-            meta: context.tr('Calendar Tracker', 'Kalendar Interaktif'),
-            icon: Icons.calendar_month_rounded,
-            coverColors: const [Color(0xFF3E6139), Color(0xFF6B9964)],
-            onTap: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const RoutineCalendarScreen(),
-                ),
-              );
-              if (mounted) await refresh();
-            },
-          ),
-          _StudioCardData(
-            badge: context.tr('SKINBOT AI', 'SKINBOT AI'),
-            title: context.tr('SkinAI Advisor', 'Penasihat SkinAI'),
-            subtitle: context.tr('36-topic skincare AI', 'Soal jawab skincare pintar'),
-            meta: context.tr('356 Watsons MY', '356 Produk Watsons'),
-            icon: Icons.auto_awesome_rounded,
-            coverColors: const [Color(0xFF476343), Color(0xFF79A372)],
-            onTap: () => SkinAssistantSheet.show(context),
-          ),
-          _StudioCardData(
-            badge: 'LIVE OCR',
-            title: context.tr('Bottle Label Scan', 'Imbas Botol INCI'),
-            subtitle: context.tr('Decode any real bottle', 'Semak ramuan botol sebenar'),
-            meta: context.tr('Age-safe check', 'Semakan selamat umur'),
-            icon: Icons.document_scanner_rounded,
-            coverColors: const [Color(0xFF3F614A), Color(0xFF6B9879)],
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const BottleScannerScreen()),
-              );
-            },
-          ),
-          _StudioCardData(
-            badge: 'ZERO-DB QR',
-            title: context.tr('QR Skin Passport', 'Pasport Kulit QR'),
-            subtitle: context.tr('Scan & keep your report', 'Laporan QR tanpa server'),
-            meta: context.tr('100% PDPA-safe', '100% Selamat PDPA'),
-            icon: Icons.qr_code_2_rounded,
-            coverColors: const [Color(0xFF4F6644), Color(0xFF88A478)],
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => SkinPassportScreen(
-                    onNextVisitorReset: _startNextVisitorKiosk,
-                    onStartQuiz: widget.onQuestionnaireTap,
-                    onStartScan: widget.onScanTap,
-                  ),
-                ),
-              );
-            },
-          ),
-          _StudioCardData(
-            badge: context.tr('2 MINS', '2 MINIT'),
-            title: context.tr('2-Min Skin Quiz', 'Kuiz Kulit 2 Minit'),
-            subtitle: quizSkinType != null
-                ? '${context.tr('Result', 'Keputusan')}: $quizSkinType'
-                : context.tr('8 real-life scenarios', '8 senario kulit harian'),
-            meta: context.tr('Weighted v2', 'Skor Berwajaran v2'),
-            icon: Icons.quiz_rounded,
-            coverColors: const [Color(0xFF3A573B), Color(0xFF6D936E)],
-            onTap: widget.onQuestionnaireTap,
-          ),
-        ];
-
         final isSearching = _quickSearch.trim().isNotEmpty;
         final groupedSearch = isSearching
             ? ProductSearchHelper.searchGrouped(
@@ -605,573 +468,724 @@ class HomeScreenState extends State<HomeScreen> {
               )
             : null;
 
+        final activeCount = data?.activeRoutineCount ?? 0;
+        final doneToday = data?.doneTodayCount ?? 0;
+        final slotNames = data?.activeSlotNames ?? const <String>[];
+        final routineBadge = activeCount > 0
+            ? '$doneToday / $activeCount'
+            : context.tr('Empty', 'Kosong');
+        final routineSub = slotNames.isNotEmpty
+            ? slotNames.take(2).join(' · ')
+            : context.tr('Tap to add products', 'Tekan untuk tambah');
+
         return VerdiktAuraBackdrop(
           child: RefreshIndicator(
             onRefresh: refresh,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 118),
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 122),
               children: [
-                // 1. COURSEFLOW TOP HEADER: Avatar + Name/Subtitle + Minimal Icons
+                // 1. QUIET-LUXURY EDITORIAL HEADER (Skin Atelier + Circular Glass Controls)
                 FadeSlideIn(
                   index: 0,
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      GestureDetector(
-                        onTap: () => _openGuestSetup(guest),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              decoration: const BoxDecoration(
-                                color: AppTheme.obsidian,
-                                shape: BoxShape.circle,
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                displayName.substring(0, 1).toUpperCase(),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 16,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      displayName,
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => _openGuestSetup(guest),
+                          behavior: HitTestBehavior.opaque,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      _timeGreeting(context, displayName),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppTheme.ink,
+                                        fontSize: 12.2,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF465E49),
+                                        letterSpacing: 0.1,
                                       ),
                                     ),
-                                    if (guest != null) ...[
-                                      const SizedBox(width: 6),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppTheme.sand,
-                                          borderRadius: BorderRadius.circular(6),
-                                        ),
-                                        child: Text(
-                                          guest.ageShortLabel(context.isMalay),
-                                          style: const TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppTheme.ink,
-                                          ),
+                                  ),
+                                  if (guest != null) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.56),
+                                        borderRadius: BorderRadius.circular(99),
+                                        border: Border.all(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.78),
                                         ),
                                       ),
-                                    ],
+                                      child: Text(
+                                        guest.ageShortLabel(context.isMalay),
+                                        style: const TextStyle(
+                                          fontSize: 10.2,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppTheme.deepForest,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              RichText(
+                                text: TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: 'Skin ',
+                                      style: AppTheme.editorial(
+                                        29,
+                                        color: const Color(0xFF132216),
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text: 'Atelier',
+                                      style: AppTheme.editorial(
+                                        29,
+                                        color: const Color(0xFF2B5332),
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                    ),
                                   ],
                                 ),
-                                const SizedBox(height: 1),
-                                Text(
-                                  effectiveSkinType != null
-                                      ? context.tr(
-                                          '${SkinTypeStyle.of(effectiveSkinType).en} Skin · SkinAI Studio',
-                                          'Kulit ${SkinTypeStyle.of(effectiveSkinType).ms} · SkinAI',
-                                        )
-                                      : context.tr(
-                                          'Let\'s Start Your Skin Journey',
-                                          'Mari Mula Analisis Kulit Anda',
-                                        ),
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppTheme.muted,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const LanguageToggle(),
+                            const SizedBox(width: 6),
+                            GlassCircleButton(
+                              icon: Icons.help_outline_rounded,
+                              size: 36,
+                              tooltip: context.tr('Guide', 'Panduan'),
+                              onTap: () => UserGuideSheet.show(
+                                context,
+                                step1Done: guest != null,
+                                step2Done: quizSkinType != null,
+                                step3Done: (data?.totalScans ?? 0) > 0,
+                                onStep1: () => _openGuestSetup(guest),
+                                onStep2: widget.onQuestionnaireTap,
+                                onStep3: widget.onScanTap,
+                                onStep4: widget.onDiscoverTap,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            GlassCircleButton(
+                              icon: Icons.refresh_rounded,
+                              size: 36,
+                              tooltip: context.tr(
+                                'Next Booth Visitor',
+                                'Pelawat Seterusnya',
+                              ),
+                              onTap: _startNextVisitorKiosk,
                             ),
                           ],
                         ),
                       ),
-                      const Spacer(),
-                      const LanguageToggle(),
-                      const SizedBox(width: 8),
-                      GlassCircleButton(
-                        tooltip: context.tr('User Guide', 'Panduan'),
-                        size: 36,
-                        icon: Icons.help_outline_rounded,
-                        onTap: () => UserGuideSheet.show(
-                          context,
-                          step1Done: step1Done,
-                          step2Done: step2Done,
-                          step3Done: step3Done,
-                          onStep1: () => _openGuestSetup(guest),
-                          onStep2: widget.onQuestionnaireTap,
-                          onStep3: widget.onScanTap,
-                          onStep4: widget.onDiscoverTap,
-                        ),
-                      ),
-                      const SizedBox(width: 7),
-                      GlassCircleButton(
-                        tooltip: context.tr(
-                          'Kiosk Mode: Next Visitor',
-                          'Mod Kiosk: Pelawat Seterusnya',
-                        ),
-                        size: 36,
-                        icon: Icons.restart_alt_rounded,
-                        onTap: _startNextVisitorKiosk,
-                      ),
                     ],
                   ),
                 ),
+                const SizedBox(height: 16),
 
-                const SizedBox(height: 18),
-
-                // 2. CHOSEN EDITORIAL HEADLINE #8 (Luxury Serif)
-                FadeSlideIn(
-                  index: 1,
-                  child: Text(
-                    context.tr(
-                      'Know Your Skin. Choose Smarter.',
-                      'Kenali Kulit Anda. Pilih Lebih Bijak.',
-                    ),
-                    style: AppTheme.editorial(23.5, color: AppTheme.ink),
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                // 3. iOS 26 LIQUID GLASS CAPSULE SEARCH BAR (Alphabet + Bilingual BM/EN + Ingredients)
+                // 2. FULL-PILL FROSTED CAPSULE SEARCH BAR
                 FadeSlideIn(
                   index: 1,
                   child: LiquidGlassBox(
                     radius: 999,
-                    blurSigma: 24,
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (v) => setState(() => _quickSearch = v),
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        hintText: context.tr(
-                          'Type a letter (N, T), brand, pencuci or INCI...',
-                          'Taip huruf (N, T), jenama, pencuci atau bahan...',
-                        ),
-                        prefixIcon: const Icon(
+                    blurSigma: 26,
+                    padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
+                    child: Row(
+                      children: [
+                        const Icon(
                           Icons.search_rounded,
-                          color: AppTheme.plum,
-                          size: 20,
+                          size: 19,
+                          color: Color(0xFF315336),
                         ),
-                        suffixIcon: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (isSearching)
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _quickSearch = '');
-                                },
-                                icon: const Icon(
-                                  Icons.close_rounded,
-                                  color: AppTheme.muted,
-                                  size: 18,
-                                ),
-                              ),
-                            IconButton(
-                              tooltip: context.tr('Filter Products', 'Tapis Produk'),
-                              onPressed: _openQuickFilterSheet,
-                              icon: Badge(
-                                isLabelVisible:
-                                    _maxBudgetRm != null || _selectedCat != 'All',
-                                backgroundColor: AppTheme.plum,
-                                smallSize: 7,
-                                child: const Icon(
-                                  Icons.tune_rounded,
-                                  color: AppTheme.plum,
-                                  size: 20,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                // LIVE GROUPED ALPHABET / BILINGUAL SEARCH RESULTS PANEL
-                if (isSearching && groupedSearch != null) ...[
-                  const SizedBox(height: 14),
-                  _buildGroupedSearchResults(
-                    context,
-                    groupedSearch,
-                    skinType: quizSkinType,
-                    sensitivity: sensitivity,
-                  ),
-                ],
-
-                const SizedBox(height: 18),
-
-                // 4. COURSEFLOW "👋 JUMP BACK IN" SOLID HERO NEXT-STEP CARD
-                FadeSlideIn(
-                  index: 2,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            context.tr('Jump Back In', 'Langkah Seterusnya'),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: _searchController,
+                            onChanged: (v) => setState(() => _quickSearch = v),
                             style: const TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 13.4,
+                              fontWeight: FontWeight.w600,
                               color: AppTheme.ink,
                             ),
-                          ),
-                          const Spacer(),
-                          GestureDetector(
-                            onTap: () => UserGuideSheet.show(
-                              context,
-                              step1Done: step1Done,
-                              step2Done: step2Done,
-                              step3Done: step3Done,
-                              onStep1: () => _openGuestSetup(guest),
-                              onStep2: widget.onQuestionnaireTap,
-                              onStep3: widget.onScanTap,
-                              onStep4: widget.onDiscoverTap,
-                            ),
-                            child: Text(
-                              context.tr(
-                                'Step ${(completedSteps + 1).clamp(1, 4)}/4  →',
-                                'Langkah ${(completedSteps + 1).clamp(1, 4)}/4  →',
+                            decoration: InputDecoration(
+                              hintText: context.tr(
+                                'Search brand, pencuci, or INCI',
+                                'Cari jenama, pencuci, atau INCI',
                               ),
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
+                              hintStyle: const TextStyle(
+                                fontSize: 13.0,
+                                color: Color(0xFF4E6451),
+                                fontWeight: FontWeight.w500,
+                              ),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 10,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (_quickSearch.isNotEmpty)
+                          GestureDetector(
+                            onTap: () {
+                              _searchController.clear();
+                              setState(() => _quickSearch = '');
+                            },
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 6),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 17,
                                 color: AppTheme.muted,
                               ),
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      _buildJumpBackInCard(
-                        context,
-                        data: data,
-                        guest: guest,
-                        step1Done: step1Done,
-                        step2Done: step2Done,
-                        step3Done: step3Done,
-                        completedSteps: completedSteps,
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 22),
-
-                // 6. COURSEFLOW "AI STUDIO" 2-UP PEEKING HORIZONTAL CAROUSEL (Ongoing style)
-                FadeSlideIn(
-                  index: 3,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            context.tr('AI Studio', 'Studio AI SkinAI'),
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.ink,
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            context.tr('Swipe →', 'Leret →'),
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 212,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: studioTools.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 12),
-                          itemBuilder: (context, idx) =>
-                              _buildStudioCarouselCard(studioTools[idx]),
+                        GlassCircleButton(
+                          icon: Icons.tune_rounded,
+                          size: 32,
+                          iconColor: _maxBudgetRm != null
+                              ? AppTheme.plum
+                              : const Color(0xFF234328),
+                          tooltip: context.tr('Filter', 'Tapis'),
+                          onTap: _openQuickFilterSheet,
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
 
-                const SizedBox(height: 22),
+                if (isSearching && groupedSearch != null) ...[
+                  const SizedBox(height: 14),
+                  FadeSlideIn(
+                    index: 2,
+                    child: _buildGroupedSearchResults(
+                      context,
+                      groupedSearch,
+                      skinType: effectiveSkinType,
+                      sensitivity: sensitivity,
+                    ),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 18),
 
-                // 7. COURSEFLOW "FEATURED PICKS" 2-UP PEEKING HORIZONTAL PRODUCT CAROUSEL
-                FadeSlideIn(
-                  index: 4,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              _selectedCat == 'All'
-                                  ? context.tr(
-                                      'Featured Watsons Picks',
-                                      'Pilihan Watsons Terbaik',
-                                    )
-                                  : context.tr(
-                                      'Top ${_catLabel(context, _selectedCat)} Picks',
-                                      'Pilihan ${_catLabel(context, _selectedCat)}',
+                  // 3. DEEP TRANSLUCENT EMERALD LIQUID GLASS HERO CARD
+                  FadeSlideIn(
+                    index: 2,
+                    child: _buildEmeraldGlassHero(
+                      context,
+                      quizSkinType: quizSkinType,
+                      scan: scan,
+                      totalProducts: data?.totalProducts ?? 356,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+
+                  // 4. iOS 26 CONTROL CENTER FROSTED BENTO GRID ("Studio")
+                  FadeSlideIn(
+                    index: 3,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: Row(
+                            children: [
+                              Text(
+                                context.tr('Studio', 'Studio AI'),
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF18291B),
+                                ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                context.tr(
+                                  '100% on-device',
+                                  '100% dalam peranti',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 11.8,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF4E6451),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+
+                        // Row 1: Asymmetric Bento (Tall Left AM/PM Log + 2 Stacked Right Tiles)
+                        SizedBox(
+                          height: 162,
+                          child: Row(
+                            children: [
+                              // Tall Left Bento Tile: AM / PM Log
+                              Expanded(
+                                child: Pressable(
+                                  onTap: () async {
+                                    await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const RoutineCalendarScreen(),
+                                      ),
+                                    );
+                                    if (mounted) await refresh();
+                                  },
+                                  child: LiquidGlassBox(
+                                    radius: 28,
+                                    blurSigma: 26,
+                                    padding: const EdgeInsets.all(15),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Container(
+                                              width: 40,
+                                              height: 40,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.65),
+                                                border: Border.all(
+                                                  color: Colors.white
+                                                      .withValues(alpha: 0.90),
+                                                ),
+                                              ),
+                                              child: const Icon(
+                                                Icons.calendar_month_rounded,
+                                                size: 19,
+                                                color: Color(0xFF1F4226),
+                                              ),
+                                            ),
+                                            const Spacer(),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 9,
+                                                vertical: 4,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFF1F4226)
+                                                    .withValues(alpha: 0.11),
+                                                borderRadius:
+                                                    BorderRadius.circular(99),
+                                              ),
+                                              child: Text(
+                                                routineBadge,
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: Color(0xFF1F4226),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              context.tr(
+                                                'AM / PM Log',
+                                                'Rutin AM / PM',
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 14.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: Color(0xFF132216),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              routineSub,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: Color(0xFF4D6450),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
                                     ),
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.ink,
-                              ),
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: widget.onDiscoverTap,
-                            child: Text(
-                              context.tr('See All →', 'Lihat Semua →'),
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.ink,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      // HORIZONTAL CATEGORY FILTER PILLS (Directly above Featured Watsons Picks!)
-                      SizedBox(
-                        height: 36,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: _homeCategories.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 8),
-                          itemBuilder: (context, idx) {
-                            final cat = _homeCategories[idx];
-                            final active = _selectedCat == cat;
-                            return GestureDetector(
-                              onTap: () => setState(() => _selectedCat = cat),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 180),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  gradient: active
-                                      ? AppTheme.obsidianGradient
-                                      : AppTheme.glassSurfaceGradient,
-                                  borderRadius: BorderRadius.circular(11),
-                                  border: Border.all(
-                                    color: active
-                                        ? Colors.white.withValues(alpha: 0.25)
-                                        : Colors.white.withValues(alpha: 0.92),
-                                    width: 1.1,
                                   ),
-                                  boxShadow: AppTheme.softShadow,
                                 ),
-                                alignment: Alignment.center,
+                              ),
+                              const SizedBox(width: 12),
+
+                              // Right 2 Stacked Frosted Glass Tiles
+                              Expanded(
+                                child: Column(
+                                  children: [
+                                    Expanded(
+                                      child: _buildCompactBentoTile(
+                                        icon: Icons.auto_fix_high_rounded,
+                                        title: context.tr(
+                                          '5-Yr Forecast',
+                                          'Ramalan 5 Thn',
+                                        ),
+                                        subtitle: context.tr(
+                                          'Before / after',
+                                          'Sebelum / selepas',
+                                        ),
+                                        onTap: () => _openFutureForecast(data),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Expanded(
+                                      child: _buildCompactBentoTile(
+                                        icon: Icons.qr_code_2_rounded,
+                                        title: context.tr(
+                                          'QR Passport',
+                                          'Pasport QR',
+                                        ),
+                                        subtitle: context.tr(
+                                          'PDPA-safe',
+                                          'Selamat PDPA',
+                                        ),
+                                        onTap: () {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) => SkinPassportScreen(
+                                                onNextVisitorReset:
+                                                    _startNextVisitorKiosk,
+                                                onStartQuiz:
+                                                    widget.onQuestionnaireTap,
+                                                onStartScan: widget.onScanTap,
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Row 2: Bottle OCR + SkinBot AI (with mini 3D mascot!)
+                        SizedBox(
+                          height: 74,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: _buildCompactBentoTile(
+                                  icon: Icons.document_scanner_rounded,
+                                  title: context.tr('Bottle OCR', 'Imbas Botol'),
+                                  subtitle: context.tr(
+                                    'Decode INCI',
+                                    'Semak bahan',
+                                  ),
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const BottleScannerScreen(),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Pressable(
+                                  onTap: () => SkinAssistantSheet.show(context),
+                                  child: LiquidGlassBox(
+                                    radius: 24,
+                                    blurSigma: 24,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 10,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 38,
+                                          height: 38,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: Colors.white
+                                                .withValues(alpha: 0.68),
+                                            border: Border.all(
+                                              color: Colors.white
+                                                  .withValues(alpha: 0.90),
+                                            ),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: const SkinBotAvatar(size: 30),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                context.tr(
+                                                  'SkinBot AI',
+                                                  'SkinBot AI',
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 12.8,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: Color(0xFF132216),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 1),
+                                              Text(
+                                                context.tr(
+                                                  'Ask skincare',
+                                                  'Tanya kulit',
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: Color(0xFF4D6450),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // 5. WATSONS PICKS + TRANSLUCENT CATEGORY PILLS + 2-COLUMN LIQUID GLASS GRID
+                  FadeSlideIn(
+                    index: 4,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: Row(
+                            children: [
+                              Text(
+                                context.tr('Watsons Picks', 'Pilihan Watsons'),
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF18291B),
+                                ),
+                              ),
+                              const Spacer(),
+                              GestureDetector(
+                                onTap: widget.onDiscoverTap,
                                 child: Text(
-                                  _catLabel(context, cat),
-                                  style: TextStyle(
+                                  context.tr('See all', 'Lihat semua'),
+                                  style: const TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
-                                    color: active ? Colors.white : AppTheme.ink,
+                                    color: Color(0xFF23482B),
                                   ),
                                 ),
                               ),
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      if (featuredProducts.isEmpty)
-                        SoftCard(
-                          padding: const EdgeInsets.all(16),
-                          child: Text(
-                            context.tr(
-                              'No products matched that quick filter. Tap "See All" to explore all 356 products.',
-                              'Tiada produk sepadan tapisan itu. Tekan "Lihat Semua" untuk teroka 356 produk.',
-                            ),
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppTheme.muted,
-                            ),
+                            ],
                           ),
-                        )
-                      else
+                        ),
+                        const SizedBox(height: 10),
+
+                        // Full-pill translucent frosted category strip directly above picks
                         SizedBox(
-                          height: 222,
+                          height: 36,
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
-                            itemCount: featuredProducts.length,
+                            itemCount: _homeCategories.length,
                             separatorBuilder: (_, __) =>
-                                const SizedBox(width: 12),
-                            itemBuilder: (context, idx) =>
-                                _buildProductCarouselCard(
+                                const SizedBox(width: 8),
+                            itemBuilder: (_, idx) {
+                              final cat = _homeCategories[idx];
+                              final active = _selectedCat == cat;
+                              return Pressable(
+                                onTap: () =>
+                                    setState(() => _selectedCat = cat),
+                                child: active
+                                    ? Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 15,
+                                          vertical: 7,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF1E3E25),
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: const Color(0xFF1E3E25)
+                                                  .withValues(alpha: 0.22),
+                                              blurRadius: 10,
+                                              offset: const Offset(0, 4),
+                                            ),
+                                          ],
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          _catLabel(context, cat),
+                                          style: const TextStyle(
+                                            fontSize: 12.2,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      )
+                                    : LiquidGlassBox(
+                                        radius: 999,
+                                        blurSigma: 20,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 15,
+                                          vertical: 7,
+                                        ),
+                                        child: Center(
+                                          child: Text(
+                                            _catLabel(context, cat),
+                                            style: const TextStyle(
+                                              fontSize: 12.2,
+                                              fontWeight: FontWeight.w600,
+                                              color: Color(0xFF1B351F),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // 2-Column Frosted Liquid Glass Product Grid
+                        if (featuredProducts.isEmpty)
+                          SoftCard(
+                            padding: const EdgeInsets.all(18),
+                            child: Center(
+                              child: Text(
+                                context.tr(
+                                  'No products match this filter yet.',
+                                  'Tiada produk sepadan buat masa ini.',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppTheme.muted,
+                                ),
+                              ),
+                            ),
+                          )
+                        else
+                          GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: featuredProducts.length,
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              mainAxisSpacing: 12,
+                              crossAxisSpacing: 12,
+                              childAspectRatio: 0.69,
+                            ),
+                            itemBuilder: (_, idx) => _buildGlassProductCard(
                               context,
                               featuredProducts[idx],
                               skinType: quizSkinType,
                               sensitivity: sensitivity,
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                ),
+                        const SizedBox(height: 14),
 
-                const SizedBox(height: 22),
-
-                // 8. COURSEFLOW "DAILY ROUTINE" HORIZONTAL PROGRESS CARDS (My Courses style)
-                FadeSlideIn(
-                  index: 5,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              effectiveSkinType != null
-                                  ? context.tr(
-                                      'Routine · ${SkinTypeStyle.of(effectiveSkinType).en} Skin',
-                                      'Rutin · Kulit ${SkinTypeStyle.of(effectiveSkinType).ms}',
-                                    )
-                                  : context.tr(
-                                      'Daily Routine Blueprint',
-                                      'Pelan Rutin Harian',
-                                    ),
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.ink,
-                              ),
+                        // Clean full-pill frosted CTA to browse all 356 Watsons items
+                        Pressable(
+                          onTap: widget.onDiscoverTap,
+                          child: LiquidGlassBox(
+                            radius: 999,
+                            blurSigma: 24,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 13,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  context.tr(
+                                    'Browse all ${data?.totalProducts ?? 356} Watsons formulas',
+                                    'Lihat semua ${data?.totalProducts ?? 356} produk Watsons',
+                                  ),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF1B351F),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 16,
+                                  color: Color(0xFF1B351F),
+                                ),
+                              ],
                             ),
                           ),
-                          GestureDetector(
-                            onTap: () async {
-                              await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const RoutineCalendarScreen(),
-                                ),
-                              );
-                              if (mounted) await refresh();
-                            },
-                            child: Text(
-                              context.tr('Open Calendar →', 'Buka Kalendar →'),
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.plum,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      ..._routineSteps(context, effectiveSkinType).map(
-                        (item) => SoftCard(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(12),
-                          radius: 16,
-                          onTap: () async {
-                            await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const RoutineCalendarScreen(),
-                              ),
-                            );
-                            if (mounted) await refresh();
-                          },
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 50,
-                                height: 50,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: AppTheme.softShadow,
-                                ),
-                                child: Icon(
-                                  item.icon,
-                                  color: AppTheme.obsidian,
-                                  size: 23,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.step,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 13.8,
-                                        color: AppTheme.ink,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      item.detail,
-                                      style: const TextStyle(
-                                        fontSize: 11.8,
-                                        color: AppTheme.muted,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(99),
-                                      child: LinearProgressIndicator(
-                                        value: item.progress,
-                                        minHeight: 4,
-                                        backgroundColor: const Color(0xFFD5E3D4),
-                                        valueColor:
-                                            const AlwaysStoppedAnimation(
-                                          AppTheme.obsidian,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              const Icon(
-                                Icons.chevron_right_rounded,
-                                color: AppTheme.muted,
-                                size: 20,
-                              ),
-                            ],
-                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -1180,302 +1194,268 @@ class HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// CourseFlow iconic solid-black (`#141414`) "Jump Back In" resume/next-step hero card.
-  Widget _buildJumpBackInCard(
+  Widget _buildEmeraldGlassHero(
     BuildContext context, {
-    required _HomeSnapshot? data,
-    required GuestProfile? guest,
-    required bool step1Done,
-    required bool step2Done,
-    required bool step3Done,
-    required int completedSteps,
+    required String? quizSkinType,
+    required ScanRecord? scan,
+    required int totalProducts,
   }) {
-    final String title;
-    final String subtitle;
-    final String meta;
-    final IconData icon;
-    final VoidCallback onPlay;
+    final effectiveType = quizSkinType ?? scan?.skinType;
+    final statusLabel = effectiveType != null
+        ? context.tr(
+            'Skin Profile · ${SkinTypeStyle.of(effectiveType).en}',
+            'Profil Kulit · ${SkinTypeStyle.of(effectiveType).ms}',
+          )
+        : context.tr('Skin Profile · Ready', 'Profil Kulit · Sedia');
 
-    if (!step1Done) {
-      title = context.tr('Set Guest Profile', 'Isi Profil Tetamu');
-      subtitle = context.tr(
-        'Nickname & age-safe protection',
-        'Nama & pelindung selamat umur',
-      );
-      meta = context.tr('Step 1 of 4 · 10 sec', 'Langkah 1/4 · 10 saat');
-      icon = Icons.badge_outlined;
-      onPlay = () => _openGuestSetup(guest);
-    } else if (!step2Done) {
-      title = context.tr('2-Min Skin Quiz', 'Kuiz Kulit 2 Minit');
-      subtitle = context.tr(
-        '8 scenarios to find your skin type',
-        '8 senario kenal pasti jenis kulit',
-      );
-      meta = context.tr('Step 2 of 4 · 2 mins left', 'Langkah 2/4 · 2 minit');
-      icon = Icons.quiz_rounded;
-      onPlay = widget.onQuestionnaireTap;
-    } else if (!step3Done) {
-      title = context.tr('AI Face Scan', 'Imbasan Muka AI');
-      subtitle = context.tr(
-        'On-device CNN hybrid boost (≥80%)',
-        'Pengesahan CNN pada peranti (≥80%)',
-      );
-      meta = context.tr('Step 3 of 4 · 10 sec', 'Langkah 3/4 · 10 saat');
-      icon = Icons.center_focus_strong_rounded;
-      onPlay = widget.onScanTap;
-    } else {
-      title = context.tr('5-Year Skin Forecast', 'Ramalan Kulit 5 Tahun');
-      subtitle = context.tr(
-        'Preview your smoother, brighter glow',
-        'Lihat simulasi kulit licin & cerah',
-      );
-      meta = context.tr('Step 4 of 4 · Ready!', 'Langkah 4/4 · Sedia!');
-      icon = Icons.auto_fix_high_rounded;
-      onPlay = () => _openFutureForecast(data);
-    }
+    final badgeValue =
+        scan != null ? '${scan.confidence.toStringAsFixed(0)}%' : '87%';
+    final badgeSub = scan != null ? 'SCAN' : 'CNN';
 
-    return Pressable(
-      onTap: onPlay,
-      child: Container(
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          gradient: AppTheme.heroGradient,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: AppTheme.glowShadow,
-        ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                // Left rounded thumbnail tile
-                Container(
-                  width: 62,
-                  height: 62,
+    final primaryLabel = quizSkinType != null
+        ? context.tr('Explore Matches', 'Lihat Padanan')
+        : context.tr('Start Skin Quiz', 'Mula Kuiz Kulit');
+    final primaryAction =
+        quizSkinType != null ? widget.onDiscoverTap : widget.onQuestionnaireTap;
+
+    return LiquidGlassBox(
+      radius: 30,
+      blurSigma: 30,
+      gradient: AppTheme.emeraldGlassGradient,
+      darkSurface: true,
+      shadows: AppTheme.glowShadow,
+      padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6.5,
+                          height: 6.5,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFE6C983),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            statusLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11.2,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFE9DFC4),
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      context.tr(
+                        'Know Your Skin.\nChoose Smarter.',
+                        'Kenali Kulit Anda.\nPilih Lebih Bijak.',
+                      ),
+                      style: AppTheme.editorial(
+                        23,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      context.tr(
+                        'Eight quick checks matched against $totalProducts Watsons Malaysia formulas.',
+                        'Lapan semakan pantas dipadankan dengan $totalProducts produk Watsons Malaysia.',
+                      ),
+                      style: TextStyle(
+                        fontSize: 12.2,
+                        height: 1.4,
+                        color: Colors.white.withValues(alpha: 0.78),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              // Translucent Circular Glass CNN Metric Ring
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.13),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.34),
+                    width: 1.1,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      badgeValue,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        height: 1.0,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      badgeSub,
+                      style: TextStyle(
+                        fontSize: 9.2,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white.withValues(alpha: 0.76),
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Pressable(
+                  onTap: primaryAction,
+                  child: Container(
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.96),
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.14),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      primaryLabel,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF17351D),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Pressable(
+                onTap: widget.onScanTap,
+                child: Container(
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(13),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.34),
+                    ),
                   ),
-                  child: Icon(icon, color: Colors.white, size: 29),
-                ),
-                const SizedBox(width: 12),
-                // Middle stacked text
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      const Icon(
+                        Icons.center_focus_strong_rounded,
+                        size: 16,
+                        color: Colors.white,
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(width: 6),
                       Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        context.tr('Face Scan', 'Imbas Muka'),
                         style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        meta,
-                        style: const TextStyle(
-                          color: Color(0xFFD8F3D0),
-                          fontSize: 11.2,
+                          fontSize: 12.6,
                           fontWeight: FontWeight.w700,
+                          color: Colors.white,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
-                // Signature solid white circular Play button
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.play_arrow_rounded,
-                    color: AppTheme.deepForest,
-                    size: 24,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            // Slim 4-step segmented progress bar inside the hero card
-            Row(
-              children: List.generate(4, (i) {
-                final filled = i < completedSteps;
-                final current = i == completedSteps;
-                return Expanded(
-                  child: Container(
-                    height: 3.5,
-                    margin: EdgeInsets.only(right: i < 3 ? 6 : 0),
-                    decoration: BoxDecoration(
-                      color: filled
-                          ? Colors.white
-                          : (current
-                              ? AppTheme.peach
-                              : Colors.white.withValues(alpha: 0.2)),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                );
-              }),
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildStudioCarouselCard(_StudioCardData card) {
+  Widget _buildCompactBentoTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
     return Pressable(
-      onTap: card.onTap,
-      child: Container(
-        width: 214,
-        decoration: BoxDecoration(
-          gradient: AppTheme.glassSurfaceGradient,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.92),
-            width: 1.3,
-          ),
-          boxShadow: AppTheme.softShadow,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      onTap: onTap,
+      child: LiquidGlassBox(
+        radius: 24,
+        blurSigma: 24,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
           children: [
-            // Top dark editorial visual cover (echoes CourseFlow photo cover)
             Container(
-              height: 106,
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: card.coverColors,
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.65),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.90),
                 ),
               ),
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: -6,
-                    bottom: -8,
-                    child: Icon(
-                      card.icon,
-                      size: 74,
-                      color: Colors.white.withValues(alpha: 0.14),
-                    ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(7),
-                        ),
-                        child: Text(
-                          card.badge,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          card.icon,
-                          color: AppTheme.obsidian,
-                          size: 20,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+              child: Icon(
+                icon,
+                size: 18,
+                color: const Color(0xFF1F4226),
               ),
             ),
-            // Card body
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            const SizedBox(width: 10),
+            Expanded(
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    card.title,
+                    title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 14.5,
+                      fontSize: 12.8,
                       fontWeight: FontWeight.w800,
-                      color: AppTheme.ink,
+                      color: Color(0xFF132216),
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 1),
                   Text(
-                    card.subtitle,
+                    subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.muted,
-                      fontWeight: FontWeight.w500,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF4D6450),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.schedule_rounded,
-                        size: 14,
-                        color: AppTheme.muted,
-                      ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          card.meta,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11.2,
-                            color: AppTheme.muted,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 17,
-                        color: AppTheme.obsidian,
-                      ),
-                    ],
                   ),
                 ],
               ),
@@ -1486,7 +1466,7 @@ class HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildProductCarouselCard(
+  Widget _buildGlassProductCard(
     BuildContext context,
     Product p, {
     String? skinType,
@@ -1506,94 +1486,48 @@ class HomeScreenState extends State<HomeScreen> {
           ),
         );
       },
-      child: Container(
-        width: 196,
-        decoration: BoxDecoration(
-          gradient: AppTheme.glassSurfaceGradient,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.92),
-            width: 1.3,
-          ),
-          boxShadow: AppTheme.softShadow,
-        ),
-        clipBehavior: Clip.antiAlias,
+      child: LiquidGlassBox(
+        radius: 26,
+        blurSigma: 24,
+        padding: const EdgeInsets.all(11),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Product photo top frame
-            Container(
-              height: 108,
-              width: double.infinity,
-              color: Colors.white,
-              padding: const EdgeInsets.all(10),
-              child: Center(
-                child: ProductThumb(
-                  category: p.category,
-                  imageUrl: p.imageUrl,
-                  size: 86,
-                  radius: 12,
+            // Luminous Translucent Inner Showcase Frame
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.white.withValues(alpha: 0.72),
+                      const Color(0xFFDCECD9).withValues(alpha: 0.36),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.80),
+                  ),
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    p.brand.toUpperCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.muted,
-                      letterSpacing: 0.4,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    p.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      height: 1.25,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      if (skinType != null) ...[
-                        const Icon(
-                          Icons.star_rounded,
-                          size: 15,
-                          color: AppTheme.peach,
-                        ),
-                        const SizedBox(width: 3),
-                      ],
-                      Expanded(
-                        child: Text(
-                          skinType != null
-                              ? (p.priceRM != null
-                                  ? '${p.matchPercent}% · RM ${p.priceRM!.toStringAsFixed(0)}'
-                                  : '${p.matchPercent}% match')
-                              : (p.priceRM != null
-                                  ? 'RM ${p.priceRM!.toStringAsFixed(2)}'
-                                  : p.category),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11.8,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.plum,
-                          ),
+                child: Stack(
+                  children: [
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: ProductThumb(
+                          category: p.category,
+                          imageUrl: p.imageUrl,
+                          size: 86,
+                          radius: 14,
                         ),
                       ),
-                      GestureDetector(
+                    ),
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: GestureDetector(
                         onTap: () {
                           setState(() {
                             if (isSaved) {
@@ -1603,24 +1537,97 @@ class HomeScreenState extends State<HomeScreen> {
                             }
                           });
                         },
-                        child: Icon(
-                          isSaved
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          size: 18,
-                          color: AppTheme.obsidian,
+                        child: Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: 0.78),
+                          ),
+                          child: Icon(
+                            isSaved
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            size: 15,
+                            color: isSaved
+                                ? const Color(0xFFCF4B4B)
+                                : const Color(0xFF1F4226),
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              p.brand.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 9.8,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF4D6650),
+                letterSpacing: 0.7,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              p.name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12.4,
+                height: 1.25,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF132216),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    p.priceRM != null
+                        ? 'RM ${p.priceRM!.toStringAsFixed(2)}'
+                        : p.category,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF1E3E25),
+                    ),
+                  ),
+                ),
+                if (skinType != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E3E25).withValues(alpha: 0.11),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      '${p.matchPercent}%',
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1E3E25),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ],
         ),
       ),
     );
   }
+
   Widget _buildGroupedSearchResults(
     BuildContext context,
     GroupedSearchResult res, {
@@ -1632,7 +1639,8 @@ class HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.all(18),
         child: Column(
           children: [
-            const Icon(Icons.search_off_rounded, size: 34, color: AppTheme.plum),
+            const Icon(Icons.search_off_rounded,
+                size: 34, color: AppTheme.plum),
             const SizedBox(height: 8),
             Text(
               context.tr('No Matching Products Found', 'Produk Tidak Dijumpai'),
@@ -1840,26 +1848,6 @@ class HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _StudioCardData {
-  final String badge;
-  final String title;
-  final String subtitle;
-  final String meta;
-  final IconData icon;
-  final List<Color> coverColors;
-  final VoidCallback onTap;
-
-  const _StudioCardData({
-    required this.badge,
-    required this.title,
-    required this.subtitle,
-    required this.meta,
-    required this.icon,
-    required this.coverColors,
-    required this.onTap,
-  });
-}
-
 class _HomeSnapshot {
   final GuestProfile? guest;
   final Map<String, dynamic>? answers;
@@ -1869,6 +1857,9 @@ class _HomeSnapshot {
   final List<Product> allProducts;
   final List<Product> featuredPool;
   final int glowStreak;
+  final int activeRoutineCount;
+  final int doneTodayCount;
+  final List<String> activeSlotNames;
 
   const _HomeSnapshot({
     required this.guest,
@@ -1879,5 +1870,8 @@ class _HomeSnapshot {
     required this.allProducts,
     required this.featuredPool,
     required this.glowStreak,
+    required this.activeRoutineCount,
+    required this.doneTodayCount,
+    required this.activeSlotNames,
   });
 }
