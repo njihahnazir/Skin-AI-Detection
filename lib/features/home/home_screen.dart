@@ -13,7 +13,6 @@ import '../../services/recommendation_service.dart';
 import '../../services/routine_storage.dart';
 import '../../services/scan_history_storage.dart';
 import '../../services/supabase_analytics_service.dart';
-import '../assistant/floating_skinbot.dart';
 import '../assistant/skin_assistant_sheet.dart';
 import '../bottle_scanner/bottle_scanner_screen.dart';
 import '../future_forecast/skin_future_forecast_screen.dart';
@@ -115,10 +114,10 @@ class HomeScreenState extends State<HomeScreen> {
     final featuredPool = [...withPhotos.take(40), ...withoutPhotos.take(20)];
 
     final routineLogs = await RoutineStorage.loadLogs();
-    final glowStreak = RoutineScheduler.calculateGlowStreak(routineLogs);
     final savedSteps = await RoutineStorage.loadSteps();
-    final activeSteps =
-        (savedSteps ?? const <RoutineStepItem>[]).where((s) => s.isActive).toList();
+    final activeSteps = (savedSteps ?? const <RoutineStepItem>[])
+        .where((s) => s.isActive)
+        .toList();
     final uniqueActiveSlots = <String>[];
     for (final step in activeSteps) {
       final label = _slotShortName(step.slotType);
@@ -141,7 +140,6 @@ class HomeScreenState extends State<HomeScreen> {
       totalProducts: allProducts.length,
       allProducts: allProducts,
       featuredPool: featuredPool,
-      glowStreak: glowStreak,
       activeRoutineCount: activeSteps.length,
       doneTodayCount: doneTodayCount,
       activeSlotNames: uniqueActiveSlots,
@@ -208,8 +206,8 @@ class HomeScreenState extends State<HomeScreen> {
         ),
         content: Text(
           context.tr(
-            'Clears the current visitor\'s quiz, face scan and nickname for a fresh kiosk demo (anonymous booth counts are kept).',
-            'Memadam sesi pelawat semasa untuk demo baharu (statistik pameran tanpa nama dikekalkan).',
+            'Clears the current visitor\'s quiz, face scan and nickname for a fresh session (anonymous counts are kept).',
+            'Memadam sesi pelawat semasa untuk demo baharu (statistik tanpa nama dikekalkan).',
           ),
         ),
         actions: [
@@ -234,17 +232,6 @@ class HomeScreenState extends State<HomeScreen> {
     await refresh();
     if (!mounted) return;
     await _openGuestSetup(null);
-  }
-
-  String _timeGreeting(BuildContext context, String name) {
-    final hour = DateTime.now().hour;
-    if (hour < 12) {
-      return context.tr('Good morning, $name', 'Selamat pagi, $name');
-    } else if (hour < 18) {
-      return context.tr('Good afternoon, $name', 'Selamat petang, $name');
-    } else {
-      return context.tr('Good evening, $name', 'Selamat malam, $name');
-    }
   }
 
   String _catLabel(BuildContext context, String cat) {
@@ -459,6 +446,10 @@ class HomeScreenState extends State<HomeScreen> {
             ? guest.nickname
             : context.tr('Guest', 'Tetamu');
 
+        final guestLine = guest != null
+            ? '$displayName · ${guest.ageShortLabel(context.isMalay)}'
+            : displayName;
+
         final featuredProducts = _filteredFeatured(data?.featuredPool ?? const []);
         final isSearching = _quickSearch.trim().isNotEmpty;
         final groupedSearch = isSearching
@@ -471,12 +462,12 @@ class HomeScreenState extends State<HomeScreen> {
         final activeCount = data?.activeRoutineCount ?? 0;
         final doneToday = data?.doneTodayCount ?? 0;
         final slotNames = data?.activeSlotNames ?? const <String>[];
-        final routineBadge = activeCount > 0
+        final routinePill = activeCount > 0
             ? '$doneToday / $activeCount'
-            : context.tr('Empty', 'Kosong');
+            : context.tr('Add', 'Tambah');
         final routineSub = slotNames.isNotEmpty
-            ? slotNames.take(2).join(' · ')
-            : context.tr('Tap to add products', 'Tekan untuk tambah');
+            ? slotNames.take(3).join(' · ')
+            : context.tr('Tap to add what you use', 'Tekan untuk tambah produk');
 
         return VerdiktAuraBackdrop(
           child: RefreshIndicator(
@@ -484,7 +475,7 @@ class HomeScreenState extends State<HomeScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(18, 12, 18, 122),
               children: [
-                // 1. QUIET-LUXURY EDITORIAL HEADER (Skin Atelier + Circular Glass Controls)
+                // 1. CALM HUMAN HEADER (Anti-Slop Editorial Serif)
                 FadeSlideIn(
                   index: 0,
                   child: Row(
@@ -497,48 +488,15 @@ class HomeScreenState extends State<HomeScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      _timeGreeting(context, displayName),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 12.2,
-                                        fontWeight: FontWeight.w600,
-                                        color: Color(0xFF465E49),
-                                        letterSpacing: 0.1,
-                                      ),
-                                    ),
-                                  ),
-                                  if (guest != null) ...[
-                                    const SizedBox(width: 6),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white
-                                            .withValues(alpha: 0.56),
-                                        borderRadius: BorderRadius.circular(99),
-                                        border: Border.all(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.78),
-                                        ),
-                                      ),
-                                      child: Text(
-                                        guest.ageShortLabel(context.isMalay),
-                                        style: const TextStyle(
-                                          fontSize: 10.2,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppTheme.deepForest,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ],
+                              Text(
+                                guestLine,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12.2,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF4E6251),
+                                ),
                               ),
                               const SizedBox(height: 2),
                               RichText(
@@ -547,15 +505,15 @@ class HomeScreenState extends State<HomeScreen> {
                                     TextSpan(
                                       text: 'Skin ',
                                       style: AppTheme.editorial(
-                                        29,
-                                        color: const Color(0xFF132216),
+                                        30,
+                                        color: const Color(0xFF142117),
                                       ),
                                     ),
                                     TextSpan(
                                       text: 'Atelier',
                                       style: AppTheme.editorial(
-                                        29,
-                                        color: const Color(0xFF2B5332),
+                                        30,
+                                        color: const Color(0xFF254D2E),
                                         fontStyle: FontStyle.italic,
                                       ),
                                     ),
@@ -594,8 +552,8 @@ class HomeScreenState extends State<HomeScreen> {
                               icon: Icons.refresh_rounded,
                               size: 36,
                               tooltip: context.tr(
-                                'Next Booth Visitor',
-                                'Pelawat Seterusnya',
+                                'Next guest',
+                                'Pelawat seterusnya',
                               ),
                               onTap: _startNextVisitorKiosk,
                             ),
@@ -607,19 +565,19 @@ class HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // 2. FULL-PILL FROSTED CAPSULE SEARCH BAR
+                // 2. SINGLE-LINE FROSTED SEARCH CAPSULE
                 FadeSlideIn(
                   index: 1,
                   child: LiquidGlassBox(
                     radius: 999,
-                    blurSigma: 26,
+                    blurSigma: 28,
                     padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.search_rounded,
                           size: 19,
-                          color: Color(0xFF315336),
+                          color: Color(0xFF4E6251),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -629,16 +587,16 @@ class HomeScreenState extends State<HomeScreen> {
                             style: const TextStyle(
                               fontSize: 13.4,
                               fontWeight: FontWeight.w600,
-                              color: AppTheme.ink,
+                              color: Color(0xFF142117),
                             ),
                             decoration: InputDecoration(
                               hintText: context.tr(
-                                'Search brand, pencuci, or INCI',
-                                'Cari jenama, pencuci, atau INCI',
+                                'Search brand, pencuci, or ingredient',
+                                'Cari jenama, pencuci, atau ramuan',
                               ),
                               hintStyle: const TextStyle(
                                 fontSize: 13.0,
-                                color: Color(0xFF4E6451),
+                                color: Color(0xFF4E6251),
                                 fontWeight: FontWeight.w500,
                               ),
                               border: InputBorder.none,
@@ -672,7 +630,7 @@ class HomeScreenState extends State<HomeScreen> {
                           size: 32,
                           iconColor: _maxBudgetRm != null
                               ? AppTheme.plum
-                              : const Color(0xFF234328),
+                              : const Color(0xFF1F3E26),
                           tooltip: context.tr('Filter', 'Tapis'),
                           onTap: _openQuickFilterSheet,
                         ),
@@ -695,320 +653,171 @@ class HomeScreenState extends State<HomeScreen> {
                 ] else ...[
                   const SizedBox(height: 18),
 
-                  // 3. DEEP TRANSLUCENT EMERALD LIQUID GLASS HERO CARD
+                  // 3. FOCAL SMOKED-EMERALD CRYSTAL HERO (Zero Badge Spam, Direct Copy)
                   FadeSlideIn(
                     index: 2,
-                    child: _buildEmeraldGlassHero(
+                    child: _buildCrystalEmeraldHero(
                       context,
                       quizSkinType: quizSkinType,
                       scan: scan,
                       totalProducts: data?.totalProducts ?? 356,
                     ),
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 18),
 
-                  // 4. iOS 26 CONTROL CENTER FROSTED BENTO GRID ("Studio")
+                  // 4. ANTI-SLOP UTILITY ROW: 1 Sleek Routine Bar + 3 Quiet iOS 26 Control Tiles
                   FadeSlideIn(
                     index: 3,
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          child: Row(
-                            children: [
-                              Text(
-                                context.tr('Studio', 'Studio AI'),
-                                style: const TextStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF18291B),
-                                ),
+                        // Today's AM / PM Routine Horizontal Glass Bar
+                        Pressable(
+                          onTap: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const RoutineCalendarScreen(),
                               ),
-                              const Spacer(),
-                              Text(
-                                context.tr(
-                                  '100% on-device',
-                                  '100% dalam peranti',
+                            );
+                            if (mounted) await refresh();
+                          },
+                          child: LiquidGlassBox(
+                            radius: 24,
+                            blurSigma: 28,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 15,
+                              vertical: 13,
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.white.withValues(alpha: 0.62),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(alpha: 0.88),
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Icons.calendar_month_rounded,
+                                    size: 19,
+                                    color: Color(0xFF1F3E26),
+                                  ),
                                 ),
-                                style: const TextStyle(
-                                  fontSize: 11.8,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF4E6451),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-
-                        // Row 1: Asymmetric Bento (Tall Left AM/PM Log + 2 Stacked Right Tiles)
-                        SizedBox(
-                          height: 162,
-                          child: Row(
-                            children: [
-                              // Tall Left Bento Tile: AM / PM Log
-                              Expanded(
-                                child: Pressable(
-                                  onTap: () async {
-                                    await Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            const RoutineCalendarScreen(),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        context.tr(
+                                          'Today\'s AM / PM Routine',
+                                          'Rutin AM / PM Hari Ini',
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 13.8,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF142117),
+                                        ),
                                       ),
-                                    );
-                                    if (mounted) await refresh();
-                                  },
-                                  child: LiquidGlassBox(
-                                    radius: 28,
-                                    blurSigma: 26,
-                                    padding: const EdgeInsets.all(15),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Container(
-                                              width: 40,
-                                              height: 40,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: Colors.white
-                                                    .withValues(alpha: 0.65),
-                                                border: Border.all(
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.90),
-                                                ),
-                                              ),
-                                              child: const Icon(
-                                                Icons.calendar_month_rounded,
-                                                size: 19,
-                                                color: Color(0xFF1F4226),
-                                              ),
-                                            ),
-                                            const Spacer(),
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 9,
-                                                vertical: 4,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFF1F4226)
-                                                    .withValues(alpha: 0.11),
-                                                borderRadius:
-                                                    BorderRadius.circular(99),
-                                              ),
-                                              child: Text(
-                                                routineBadge,
-                                                style: const TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: Color(0xFF1F4226),
-                                                ),
-                                              ),
-                                            ),
-                                          ],
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        routineSub,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                          color: Color(0xFF4E6251),
                                         ),
-                                        Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              context.tr(
-                                                'AM / PM Log',
-                                                'Rutin AM / PM',
-                                              ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: 14.5,
-                                                fontWeight: FontWeight.w800,
-                                                color: Color(0xFF132216),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 3),
-                                            Text(
-                                              routineSub,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w600,
-                                                color: Color(0xFF4D6450),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 11,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF1E4025)
+                                        .withValues(alpha: 0.11),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    routinePill,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF254D2E),
                                     ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-
-                              // Right 2 Stacked Frosted Glass Tiles
-                              Expanded(
-                                child: Column(
-                                  children: [
-                                    Expanded(
-                                      child: _buildCompactBentoTile(
-                                        icon: Icons.auto_fix_high_rounded,
-                                        title: context.tr(
-                                          '5-Yr Forecast',
-                                          'Ramalan 5 Thn',
-                                        ),
-                                        subtitle: context.tr(
-                                          'Before / after',
-                                          'Sebelum / selepas',
-                                        ),
-                                        onTap: () => _openFutureForecast(data),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Expanded(
-                                      child: _buildCompactBentoTile(
-                                        icon: Icons.qr_code_2_rounded,
-                                        title: context.tr(
-                                          'QR Passport',
-                                          'Pasport QR',
-                                        ),
-                                        subtitle: context.tr(
-                                          'PDPA-safe',
-                                          'Selamat PDPA',
-                                        ),
-                                        onTap: () {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (_) => SkinPassportScreen(
-                                                onNextVisitorReset:
-                                                    _startNextVisitorKiosk,
-                                                onStartQuiz:
-                                                    widget.onQuestionnaireTap,
-                                                onStartScan: widget.onScanTap,
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),
 
-                        // Row 2: Bottle OCR + SkinBot AI (with mini 3D mascot!)
-                        SizedBox(
-                          height: 74,
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: _buildCompactBentoTile(
-                                  icon: Icons.document_scanner_rounded,
-                                  title: context.tr('Bottle OCR', 'Imbas Botol'),
-                                  subtitle: context.tr(
-                                    'Decode INCI',
-                                    'Semak bahan',
-                                  ),
-                                  onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            const BottleScannerScreen(),
+                        // 3 Whisper-Quiet iOS 26 Control Center Squircle Icons
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildQuietControlTile(
+                                icon: Icons.auto_fix_high_rounded,
+                                label: context.tr('5-Yr View', 'Ramalan 5 Thn'),
+                                onTap: () => _openFutureForecast(data),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _buildQuietControlTile(
+                                icon: Icons.qr_code_2_rounded,
+                                label: context.tr('QR Pass', 'Pasport QR'),
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => SkinPassportScreen(
+                                        onNextVisitorReset:
+                                            _startNextVisitorKiosk,
+                                        onStartQuiz: widget.onQuestionnaireTap,
+                                        onStartScan: widget.onScanTap,
                                       ),
-                                    );
-                                  },
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Pressable(
-                                  onTap: () => SkinAssistantSheet.show(context),
-                                  child: LiquidGlassBox(
-                                    radius: 24,
-                                    blurSigma: 24,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 10,
                                     ),
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 38,
-                                          height: 38,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: Colors.white
-                                                .withValues(alpha: 0.68),
-                                            border: Border.all(
-                                              color: Colors.white
-                                                  .withValues(alpha: 0.90),
-                                            ),
-                                          ),
-                                          alignment: Alignment.center,
-                                          child: const SkinBotAvatar(size: 30),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                context.tr(
-                                                  'SkinBot AI',
-                                                  'SkinBot AI',
-                                                ),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  fontSize: 12.8,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: Color(0xFF132216),
-                                                ),
-                                              ),
-                                              const SizedBox(height: 1),
-                                              Text(
-                                                context.tr(
-                                                  'Ask skincare',
-                                                  'Tanya kulit',
-                                                ),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: Color(0xFF4D6450),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
+                                  );
+                                },
                               ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _buildQuietControlTile(
+                                icon: Icons.document_scanner_rounded,
+                                label: context.tr('Label OCR', 'Imbas Botol'),
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const BottleScannerScreen(),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 22),
 
-                  // 5. WATSONS PICKS + TRANSLUCENT CATEGORY PILLS + 2-COLUMN LIQUID GLASS GRID
+                  // 5. GALLERY-CLEAN WATSONS SHELF
                   FadeSlideIn(
                     index: 4,
                     child: Column(
@@ -1019,22 +828,25 @@ class HomeScreenState extends State<HomeScreen> {
                           child: Row(
                             children: [
                               Text(
-                                context.tr('Watsons Picks', 'Pilihan Watsons'),
+                                context.tr('Watsons shelf', 'Rak Watsons'),
                                 style: const TextStyle(
                                   fontSize: 14.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF18291B),
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF142117),
                                 ),
                               ),
                               const Spacer(),
                               GestureDetector(
                                 onTap: widget.onDiscoverTap,
                                 child: Text(
-                                  context.tr('See all', 'Lihat semua'),
+                                  context.tr(
+                                    'All ${data?.totalProducts ?? 356}',
+                                    'Semua ${data?.totalProducts ?? 356}',
+                                  ),
                                   style: const TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF23482B),
+                                    color: Color(0xFF254D2E),
                                   ),
                                 ),
                               ),
@@ -1043,7 +855,7 @@ class HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(height: 10),
 
-                        // Full-pill translucent frosted category strip directly above picks
+                        // Category Pill Strip Directly Above Product Grid
                         SizedBox(
                           height: 36,
                           child: ListView.separated(
@@ -1064,17 +876,9 @@ class HomeScreenState extends State<HomeScreen> {
                                           vertical: 7,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF1E3E25),
+                                          color: const Color(0xFF1C3A23),
                                           borderRadius:
                                               BorderRadius.circular(999),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: const Color(0xFF1E3E25)
-                                                  .withValues(alpha: 0.22),
-                                              blurRadius: 10,
-                                              offset: const Offset(0, 4),
-                                            ),
-                                          ],
                                         ),
                                         alignment: Alignment.center,
                                         child: Text(
@@ -1088,7 +892,7 @@ class HomeScreenState extends State<HomeScreen> {
                                       )
                                     : LiquidGlassBox(
                                         radius: 999,
-                                        blurSigma: 20,
+                                        blurSigma: 22,
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 15,
                                           vertical: 7,
@@ -1099,7 +903,7 @@ class HomeScreenState extends State<HomeScreen> {
                                             style: const TextStyle(
                                               fontSize: 12.2,
                                               fontWeight: FontWeight.w600,
-                                              color: Color(0xFF1B351F),
+                                              color: Color(0xFF142117),
                                             ),
                                           ),
                                         ),
@@ -1110,14 +914,14 @@ class HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(height: 14),
 
-                        // 2-Column Frosted Liquid Glass Product Grid
+                        // 2-Column Gallery Crystal Product Grid
                         if (featuredProducts.isEmpty)
                           SoftCard(
                             padding: const EdgeInsets.all(18),
                             child: Center(
                               child: Text(
                                 context.tr(
-                                  'No products match this filter yet.',
+                                  'No products match this filter.',
                                   'Tiada produk sepadan buat masa ini.',
                                 ),
                                 style: const TextStyle(
@@ -1137,7 +941,7 @@ class HomeScreenState extends State<HomeScreen> {
                               crossAxisCount: 2,
                               mainAxisSpacing: 12,
                               crossAxisSpacing: 12,
-                              childAspectRatio: 0.69,
+                              childAspectRatio: 0.70,
                             ),
                             itemBuilder: (_, idx) => _buildGlassProductCard(
                               context,
@@ -1148,12 +952,11 @@ class HomeScreenState extends State<HomeScreen> {
                           ),
                         const SizedBox(height: 14),
 
-                        // Clean full-pill frosted CTA to browse all 356 Watsons items
                         Pressable(
                           onTap: widget.onDiscoverTap,
                           child: LiquidGlassBox(
                             radius: 999,
-                            blurSigma: 24,
+                            blurSigma: 26,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 18,
                               vertical: 13,
@@ -1163,20 +966,20 @@ class HomeScreenState extends State<HomeScreen> {
                               children: [
                                 Text(
                                   context.tr(
-                                    'Browse all ${data?.totalProducts ?? 356} Watsons formulas',
-                                    'Lihat semua ${data?.totalProducts ?? 356} produk Watsons',
+                                    'Browse all ${data?.totalProducts ?? 356} products',
+                                    'Lihat semua ${data?.totalProducts ?? 356} produk',
                                   ),
                                   style: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF1B351F),
+                                    color: Color(0xFF1C3A23),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
                                 const Icon(
                                   Icons.arrow_forward_rounded,
                                   size: 16,
-                                  color: Color(0xFF1B351F),
+                                  color: Color(0xFF1C3A23),
                                 ),
                               ],
                             ),
@@ -1194,139 +997,87 @@ class HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildEmeraldGlassHero(
+  Widget _buildCrystalEmeraldHero(
     BuildContext context, {
     required String? quizSkinType,
     required ScanRecord? scan,
     required int totalProducts,
   }) {
     final effectiveType = quizSkinType ?? scan?.skinType;
-    final statusLabel = effectiveType != null
-        ? context.tr(
-            'Skin Profile · ${SkinTypeStyle.of(effectiveType).en}',
-            'Profil Kulit · ${SkinTypeStyle.of(effectiveType).ms}',
-          )
-        : context.tr('Skin Profile · Ready', 'Profil Kulit · Sedia');
+    final statusLine = effectiveType != null
+        ? (scan != null
+            ? context.tr(
+                '${SkinTypeStyle.of(effectiveType).en} skin · ${scan.confidence.toStringAsFixed(0)}% scan',
+                'Kulit ${SkinTypeStyle.of(effectiveType).ms} · imbasan ${scan.confidence.toStringAsFixed(0)}%',
+              )
+            : context.tr(
+                '${SkinTypeStyle.of(effectiveType).en} skin saved',
+                'Profil kulit ${SkinTypeStyle.of(effectiveType).ms}',
+              ))
+        : context.tr('No skin test saved yet', 'Belum ada semakan kulit');
 
-    final badgeValue =
-        scan != null ? '${scan.confidence.toStringAsFixed(0)}%' : '87%';
-    final badgeSub = scan != null ? 'SCAN' : 'CNN';
+    final headline = effectiveType != null
+        ? context.tr(
+            'Your skin profile is ready.',
+            'Profil kulit anda sudah sedia.',
+          )
+        : context.tr(
+            'Check your skin before you spend.',
+            'Semak kulit anda sebelum membeli.',
+          );
+
+    final bodyCopy = effectiveType != null
+        ? context.tr(
+            'Products below are ranked for your skin across $totalProducts Watsons Malaysia shelves.',
+            'Produk di bawah disusun mengikut kulit anda daripada $totalProducts produk Watsons Malaysia.',
+          )
+        : context.tr(
+            'Answer 8 quick questions or scan your face; we match against $totalProducts Watsons Malaysia shelves.',
+            'Jawab 8 soalan ringkas atau imbas muka; kami padankan dengan $totalProducts produk Watsons Malaysia.',
+          );
 
     final primaryLabel = quizSkinType != null
-        ? context.tr('Explore Matches', 'Lihat Padanan')
-        : context.tr('Start Skin Quiz', 'Mula Kuiz Kulit');
+        ? context.tr('See your matches', 'Lihat padanan')
+        : context.tr('Start 2-min quiz', 'Mula kuiz 2 minit');
     final primaryAction =
         quizSkinType != null ? widget.onDiscoverTap : widget.onQuestionnaireTap;
 
     return LiquidGlassBox(
-      radius: 30,
-      blurSigma: 30,
+      radius: 32,
+      blurSigma: 32,
       gradient: AppTheme.emeraldGlassGradient,
       darkSurface: true,
       shadows: AppTheme.glowShadow,
-      padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6.5,
-                          height: 6.5,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFE6C983),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            statusLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11.2,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFFE9DFC4),
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      context.tr(
-                        'Know Your Skin.\nChoose Smarter.',
-                        'Kenali Kulit Anda.\nPilih Lebih Bijak.',
-                      ),
-                      style: AppTheme.editorial(
-                        23,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      context.tr(
-                        'Eight quick checks matched against $totalProducts Watsons Malaysia formulas.',
-                        'Lapan semakan pantas dipadankan dengan $totalProducts produk Watsons Malaysia.',
-                      ),
-                      style: TextStyle(
-                        fontSize: 12.2,
-                        height: 1.4,
-                        color: Colors.white.withValues(alpha: 0.78),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              // Translucent Circular Glass CNN Metric Ring
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.13),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.34),
-                    width: 1.1,
-                  ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      badgeValue,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        height: 1.0,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      badgeSub,
-                      style: TextStyle(
-                        fontSize: 9.2,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white.withValues(alpha: 0.76),
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Text(
+            statusLine,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11.8,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFFE5DAC0),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            headline,
+            style: AppTheme.editorial(
+              25,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            bodyCopy,
+            style: TextStyle(
+              fontSize: 12.6,
+              height: 1.45,
+              color: Colors.white.withValues(alpha: 0.78),
+            ),
           ),
           const SizedBox(height: 16),
           Row(
@@ -1341,9 +1092,9 @@ class HomeScreenState extends State<HomeScreen> {
                       borderRadius: BorderRadius.circular(999),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.14),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
+                          color: Colors.black.withValues(alpha: 0.12),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
                         ),
                       ],
                     ),
@@ -1351,9 +1102,9 @@ class HomeScreenState extends State<HomeScreen> {
                     child: Text(
                       primaryLabel,
                       style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF17351D),
+                        fontSize: 13.2,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF17331D),
                       ),
                     ),
                   ),
@@ -1366,10 +1117,10 @@ class HomeScreenState extends State<HomeScreen> {
                   height: 44,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
+                    color: Colors.white.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.34),
+                      color: Colors.white.withValues(alpha: 0.30),
                     ),
                   ),
                   child: Row(
@@ -1382,10 +1133,10 @@ class HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        context.tr('Face Scan', 'Imbas Muka'),
+                        context.tr('Face scan', 'Imbas muka'),
                         style: const TextStyle(
                           fontSize: 12.6,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),
                       ),
@@ -1400,64 +1151,45 @@ class HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildCompactBentoTile({
+  Widget _buildQuietControlTile({
     required IconData icon,
-    required String title,
-    required String subtitle,
+    required String label,
     required VoidCallback onTap,
   }) {
     return Pressable(
       onTap: onTap,
       child: LiquidGlassBox(
-        radius: 24,
-        blurSigma: 24,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
+        radius: 22,
+        blurSigma: 26,
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 38,
-              height: 38,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.65),
+                color: Colors.white.withValues(alpha: 0.62),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.90),
+                  color: Colors.white.withValues(alpha: 0.88),
                 ),
               ),
               child: Icon(
                 icon,
-                size: 18,
-                color: const Color(0xFF1F4226),
+                size: 17,
+                color: const Color(0xFF1F3E26),
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12.8,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF132216),
-                    ),
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF4D6450),
-                    ),
-                  ),
-                ],
+            const SizedBox(height: 6),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF142117),
               ),
             ),
           ],
@@ -1488,27 +1220,26 @@ class HomeScreenState extends State<HomeScreen> {
       },
       child: LiquidGlassBox(
         radius: 26,
-        blurSigma: 24,
+        blurSigma: 26,
         padding: const EdgeInsets.all(11),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Luminous Translucent Inner Showcase Frame
             Expanded(
               child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      Colors.white.withValues(alpha: 0.72),
-                      const Color(0xFFDCECD9).withValues(alpha: 0.36),
+                      Colors.white.withValues(alpha: 0.68),
+                      const Color(0xFFDCECD9).withValues(alpha: 0.30),
                     ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.80),
+                    color: Colors.white.withValues(alpha: 0.76),
                   ),
                 ),
                 child: Stack(
@@ -1542,7 +1273,7 @@ class HomeScreenState extends State<HomeScreen> {
                           height: 28,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.78),
+                            color: Colors.white.withValues(alpha: 0.76),
                           ),
                           child: Icon(
                             isSaved
@@ -1551,7 +1282,7 @@ class HomeScreenState extends State<HomeScreen> {
                             size: 15,
                             color: isSaved
                                 ? const Color(0xFFCF4B4B)
-                                : const Color(0xFF1F4226),
+                                : const Color(0xFF1F3E26),
                           ),
                         ),
                       ),
@@ -1567,8 +1298,8 @@ class HomeScreenState extends State<HomeScreen> {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 9.8,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF4D6650),
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF4E6251),
                 letterSpacing: 0.7,
               ),
             ),
@@ -1580,8 +1311,8 @@ class HomeScreenState extends State<HomeScreen> {
               style: const TextStyle(
                 fontSize: 12.4,
                 height: 1.25,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF132216),
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF142117),
               ),
             ),
             const SizedBox(height: 6),
@@ -1596,8 +1327,8 @@ class HomeScreenState extends State<HomeScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF1E3E25),
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF254D2E),
                     ),
                   ),
                 ),
@@ -1608,15 +1339,15 @@ class HomeScreenState extends State<HomeScreen> {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1E3E25).withValues(alpha: 0.11),
+                      color: const Color(0xFF1E4025).withValues(alpha: 0.11),
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(
                       '${p.matchPercent}%',
                       style: const TextStyle(
                         fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF1E3E25),
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF254D2E),
                       ),
                     ),
                   ),
@@ -1643,14 +1374,14 @@ class HomeScreenState extends State<HomeScreen> {
                 size: 34, color: AppTheme.plum),
             const SizedBox(height: 8),
             Text(
-              context.tr('No Matching Products Found', 'Produk Tidak Dijumpai'),
+              context.tr('Nothing matched that search', 'Tiada produk sepadan'),
               style: AppTheme.display(16),
             ),
             const SizedBox(height: 5),
             Text(
               context.tr(
-                '"${res.query}" isn\'t in our 356-product Watsons Malaysia catalogue yet. Try another brand, ingredient, or ask SkinBot for safe alternatives matched to your skin!',
-                '"${res.query}" belum tersenarai dalam katalog 356 produk Watsons Malaysia kami. Cuba cari jenama atau ramuan lain, atau tanya SkinBot untuk alternatif yang sesuai dengan kulit anda!',
+                '"${res.query}" isn\'t in our 356-product Watsons Malaysia list yet. Try another brand or ingredient, or ask SkinBot for an alternative.',
+                '"${res.query}" tiada dalam senarai 356 produk Watsons Malaysia kami buat masa ini. Cuba jenama atau ramuan lain, atau tanya SkinBot untuk alternatif.',
               ),
               textAlign: TextAlign.center,
               style: const TextStyle(
@@ -1720,7 +1451,7 @@ class HomeScreenState extends State<HomeScreen> {
                         p.brand.toUpperCase(),
                         style: const TextStyle(
                           fontSize: 9.8,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: AppTheme.plum,
                         ),
                       ),
@@ -1742,7 +1473,7 @@ class HomeScreenState extends State<HomeScreen> {
                     'RM ${p.priceRM!.toStringAsFixed(0)}',
                     style: const TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: AppTheme.plum,
                     ),
                   ),
@@ -1770,7 +1501,7 @@ class HomeScreenState extends State<HomeScreen> {
               ),
               style: const TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: AppTheme.plum,
                 letterSpacing: 0.6,
               ),
@@ -1800,7 +1531,7 @@ class HomeScreenState extends State<HomeScreen> {
               ),
               style: const TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: AppTheme.plum,
                 letterSpacing: 0.6,
               ),
@@ -1819,7 +1550,7 @@ class HomeScreenState extends State<HomeScreen> {
               ),
               style: const TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: AppTheme.plum,
                 letterSpacing: 0.6,
               ),
@@ -1856,7 +1587,6 @@ class _HomeSnapshot {
   final int totalProducts;
   final List<Product> allProducts;
   final List<Product> featuredPool;
-  final int glowStreak;
   final int activeRoutineCount;
   final int doneTodayCount;
   final List<String> activeSlotNames;
@@ -1869,7 +1599,6 @@ class _HomeSnapshot {
     required this.totalProducts,
     required this.allProducts,
     required this.featuredPool,
-    required this.glowStreak,
     required this.activeRoutineCount,
     required this.doneTodayCount,
     required this.activeSlotNames,

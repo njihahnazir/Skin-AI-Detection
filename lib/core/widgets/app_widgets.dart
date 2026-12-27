@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
@@ -88,7 +87,7 @@ class _GlassRimPainter extends CustomPainter {
 
   const _GlassRimPainter({
     required this.radius,
-    this.strokeWidth = 1.4,
+    this.strokeWidth = 1.25,
     this.darkSurface = false,
   });
 
@@ -106,37 +105,37 @@ class _GlassRimPainter extends CustomPainter {
       ..shader = LinearGradient(
         colors: darkSurface
             ? [
-                Colors.white.withValues(alpha: 0.56),
-                const Color(0xFFD6F4D8).withValues(alpha: 0.16),
-                const Color(0xFFF6E6C2).withValues(alpha: 0.18),
+                Colors.white.withValues(alpha: 0.48),
+                const Color(0xFFECDEBA).withValues(alpha: 0.16),
+                const Color(0xFFBAE0BE).withValues(alpha: 0.22),
                 Colors.white.withValues(alpha: 0.34),
               ]
             : [
-                Colors.white.withValues(alpha: 0.98),
-                const Color(0xFFD7F2D9).withValues(alpha: 0.34),
-                const Color(0xFFF7EAD0).withValues(alpha: 0.42),
-                Colors.white.withValues(alpha: 0.90),
+                Colors.white.withValues(alpha: 0.94),
+                const Color(0xFFF6E8C6).withValues(alpha: 0.42),
+                const Color(0xFFC6E8CC).withValues(alpha: 0.30),
+                Colors.white.withValues(alpha: 0.74),
               ],
-        stops: const [0.0, 0.34, 0.68, 1.0],
+        stops: const [0.0, 0.32, 0.68, 1.0],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ).createShader(rect);
     canvas.drawRRect(rrect, paint);
 
-    // Inner curved top-left meniscus reflection sheen
+    // Subtle upper optical meniscus reflection
     final sheenRect = RRect.fromRectAndRadius(
       Rect.fromLTWH(
         strokeWidth,
         strokeWidth,
         math.max(0, size.width - strokeWidth * 2),
-        math.max(0, size.height * 0.42),
+        math.max(0, size.height * 0.38),
       ),
       Radius.circular(math.max(0, clampedR - strokeWidth)),
     );
     final sheenPaint = Paint()
       ..shader = LinearGradient(
         colors: [
-          Colors.white.withValues(alpha: darkSurface ? 0.18 : 0.42),
+          Colors.white.withValues(alpha: darkSurface ? 0.14 : 0.34),
           Colors.white.withValues(alpha: 0.0),
         ],
         begin: Alignment.topCenter,
@@ -360,12 +359,12 @@ class VerdiktAuraBackdrop extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  Color(0xFFFBFBF7), // porcelain white
-                  Color(0xFFF4EFE4), // warm silk cream
-                  Color(0xFFDCEAD9), // soft botanical sage
-                  Color(0xFFBCD5BB), // luxury celadon eucalyptus
+                  Color(0xFFFAF9F4), // morning porcelain linen
+                  Color(0xFFF2EFE6), // warm oat cream
+                  Color(0xFFDFE9DC), // quiet botanical sage
+                  Color(0xFFC7D9C5), // celadon mist
                 ],
-                stops: [0.0, 0.34, 0.68, 1.0],
+                stops: [0.0, 0.36, 0.72, 1.0],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -440,34 +439,37 @@ class _BotanicalBokehPainter extends CustomPainter {
     }
 
     drawBokehLeaf(
-      center: Offset(w * 0.84, h * 0.11),
-      rx: 82,
-      ry: 38,
-      angleRad: -0.48,
-      startColor: const Color(0xFF285535).withValues(alpha: 0.54),
-      endColor: const Color(0xFF5D9264).withValues(alpha: 0.24),
+      center: Offset(w * 0.86, h * 0.11),
+      rx: 84,
+      ry: 34,
+      angleRad: -0.54,
+      startColor: const Color(0xFF2D5A38).withValues(alpha: 0.36),
+      endColor: const Color(0xFF5D9264).withValues(alpha: 0.14),
+      blur: 28,
     );
     drawBokehLeaf(
-      center: Offset(w * 0.94, h * 0.21),
+      center: Offset(w * 0.94, h * 0.22),
       rx: 64,
-      ry: 30,
-      angleRad: 0.24,
-      startColor: const Color(0xFF3E7549).withValues(alpha: 0.42),
-      endColor: const Color(0xFF8BB78B).withValues(alpha: 0.18),
+      ry: 26,
+      angleRad: 0.26,
+      startColor: const Color(0xFF4D8057).withValues(alpha: 0.28),
+      endColor: const Color(0xFF8BB78B).withValues(alpha: 0.10),
+      blur: 26,
     );
     drawBokehLeaf(
-      center: Offset(w * 0.10, h * 0.56),
-      rx: 92,
-      ry: 42,
-      angleRad: 0.44,
-      startColor: const Color(0xFF42794D).withValues(alpha: 0.40),
-      endColor: const Color(0xFF94BE92).withValues(alpha: 0.16),
+      center: Offset(w * 0.09, h * 0.60),
+      rx: 88,
+      ry: 38,
+      angleRad: 0.42,
+      startColor: const Color(0xFF467A51).withValues(alpha: 0.28),
+      endColor: const Color(0xFF94BE92).withValues(alpha: 0.10),
+      blur: 28,
     );
     drawBokehLeaf(
-      center: Offset(w * 0.88, h * 0.66),
-      rx: 96,
-      ry: 40,
-      angleRad: -0.42,
+      center: Offset(w * 0.88, h * 0.72),
+      rx: 88,
+      ry: 36,
+      angleRad: -0.38,
       startColor: const Color(0xFF2B5938).withValues(alpha: 0.48),
       endColor: const Color(0xFF6B9C70).withValues(alpha: 0.20),
     );

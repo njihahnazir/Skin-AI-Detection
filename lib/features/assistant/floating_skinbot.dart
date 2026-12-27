@@ -59,12 +59,12 @@ class FloatingSkinBot extends StatefulWidget {
 
 class _FloatingSkinBotState extends State<FloatingSkinBot>
     with TickerProviderStateMixin {
-  static const double _botSize = 74.0;
+  static const double _botSize = 64.0;
 
   Offset? _pos;
   bool _isDragging = false;
   double _dragTilt = 0.0;
-  bool _showHintBubble = true;
+  bool _showHintBubble = false;
   String? _reactionText;
 
   _BotMood _mood = _BotMood.happy;
