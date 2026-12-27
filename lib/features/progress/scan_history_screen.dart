@@ -1,11 +1,10 @@
-import '../../core/widgets/platform_scan_image.dart';
-
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/platform_scan_image.dart';
 import '../../services/scan_history_storage.dart';
 
 class ScanHistoryScreen extends StatefulWidget {
@@ -14,10 +13,15 @@ class ScanHistoryScreen extends StatefulWidget {
   const ScanHistoryScreen({super.key, required this.isActive});
 
   @override
-  State<ScanHistoryScreen> createState() => _ScanHistoryScreenState();
+  State<ScanHistoryScreen> createState() => ScanHistoryScreenState();
 }
 
-class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
+class ScanHistoryScreenState extends State<ScanHistoryScreen> {
+  static const Color _ink = Color(0xFF142117);
+  static const Color _muted = Color(0xFF4E6251);
+  static const Color _pine = Color(0xFF1C3A23);
+  static const Color _forest = Color(0xFF254D2E);
+
   final ScanHistoryStorage _storage = ScanHistoryStorage();
 
   List<ScanRecord> _scans = [];
@@ -38,6 +42,8 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
       _loadScans();
     }
   }
+
+  Future<void> refresh() => _loadScans();
 
   Future<void> _loadScans() async {
     setState(() {
@@ -164,24 +170,44 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.cream,
-      appBar: AppBar(
-        title: Text(
-          context.tr('Scan Progress', 'Kemajuan Imbasan'),
-          style: AppTheme.editorial(23),
-        ),
-        actions: [
-          const LanguageToggle(),
-          const SizedBox(width: 6),
-          GlassCircleButton(
-            tooltip: context.tr('Refresh', 'Segar semula'),
-            size: 36,
-            icon: Icons.refresh_rounded,
-            onTap: _loadScans,
+      body: VerdiktAuraBackdrop(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              // TRANSPARENT EDITORIAL HEADER
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          context.tr('Scan Progress', 'Kemajuan Imbasan'),
+                          maxLines: 1,
+                          style: AppTheme.editorial(26, color: _ink),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const LanguageToggle(),
+                    const SizedBox(width: 6),
+                    GlassCircleButton(
+                      tooltip: context.tr('Refresh', 'Segar semula'),
+                      size: 36,
+                      icon: Icons.refresh_rounded,
+                      onTap: _loadScans,
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(child: _buildBody(context)),
+            ],
           ),
-          const SizedBox(width: 12),
-        ],
+        ),
       ),
-      body: VerdiktAuraBackdrop(child: _buildBody(context)),
     );
   }
 
@@ -205,8 +231,8 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
         icon: Icons.insights_rounded,
         title: context.tr('No Scan History Yet', 'Tiada Rekod Imbasan Lagi'),
         message: context.tr(
-          'Take your first AI facial scan in the Scan tab to track confidence trends and skin-type consistency over time.',
-          'Ambil imbasan muka AI pertama anda di tab Imbas untuk melihat graf trend keyakinan dan sejarah kulit.',
+          'Take your first facial scan in the Scan tab to track confidence trends and skin-type consistency over time.',
+          'Ambil imbasan muka pertama anda di tab Imbas untuk melihat graf trend keyakinan dan sejarah kulit.',
         ),
       );
     }
@@ -214,7 +240,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     final dominant = SkinTypeStyle.of(_mostFrequentSkinType());
     final avgConf = _averageConfidence();
 
-    // Distribution counts
     final dist = <String, int>{};
     for (final s in _scans) {
       dist[s.skinType] = (dist[s.skinType] ?? 0) + 1;
@@ -223,46 +248,86 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     return RefreshIndicator(
       onRefresh: _loadScans,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
+        padding: const EdgeInsets.fromLTRB(18, 6, 18, 124),
         children: [
-          // SUMMARY METRICS
+          // 1. SMOKED-EMERALD PROGRESS SUMMARY HERO
           FadeSlideIn(
             index: 0,
-            child: Row(
-              children: [
-                Expanded(
-                  child: _statCard(
-                    label: context.tr('TOTAL SCANS', 'JUMLAH'),
-                    value: '${_scans.length}',
-                    icon: Icons.camera_alt_outlined,
-                    color: AppTheme.plum,
+            child: LiquidGlassBox(
+              radius: 28,
+              blurSigma: 30,
+              gradient: AppTheme.emeraldGlassGradient,
+              darkSurface: true,
+              shadows: AppTheme.glowShadow,
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr(
+                      'SKIN SCAN OVERVIEW',
+                      'RINGKASAN IMBASAN KULIT',
+                    ),
+                    style: const TextStyle(
+                      fontSize: 10.8,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.0,
+                      color: Color(0xFFE5DAC0),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _statCard(
-                    label: context.tr('MOST COMMON', 'PALING KERAP'),
-                    value: context.tr(dominant.en, dominant.ms),
-                    icon: dominant.icon,
-                    color: dominant.color,
+                  const SizedBox(height: 6),
+                  Text(
+                    context.tr(
+                      'Mostly ${dominant.en} skin',
+                      'Dominan kulit ${dominant.ms}',
+                    ),
+                    style: AppTheme.editorial(24, color: Colors.white),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _statCard(
-                    label: context.tr('AVG CONF.', 'PURATA AI'),
-                    value: '${avgConf.toStringAsFixed(0)}%',
-                    icon: Icons.auto_graph_rounded,
-                    color: AppTheme.success,
+                  const SizedBox(height: 4),
+                  Text(
+                    context.tr(
+                      'Based on ${_scans.length} saved scan${_scans.length == 1 ? '' : 's'} with ${avgConf.toStringAsFixed(0)}% average confidence.',
+                      'Berdasarkan ${_scans.length} imbasan disimpan dengan purata keyakinan ${avgConf.toStringAsFixed(0)}%.',
+                    ),
+                    style: TextStyle(
+                      fontSize: 12.4,
+                      color: Colors.white.withValues(alpha: 0.78),
+                      height: 1.4,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _heroMetricTile(
+                          label: context.tr('Scans', 'Imbasan'),
+                          value: '${_scans.length}',
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _heroMetricTile(
+                          label: context.tr('Common', 'Kerap'),
+                          value: context.tr(dominant.en, dominant.ms),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _heroMetricTile(
+                          label: context.tr('Avg Conf.', 'Purata'),
+                          value: '${avgConf.toStringAsFixed(0)}%',
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
 
           const SizedBox(height: 16),
 
-          // CONFIDENCE TREND CHART
+          // 2. CONFIDENCE TREND CHART
           if (_scans.length >= 2) ...[
             FadeSlideIn(
               index: 1,
@@ -271,11 +336,13 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
             const SizedBox(height: 16),
           ],
 
-          // DISTRIBUTION CHIPS
+          // 3. DISTRIBUTION CHIPS
           FadeSlideIn(
             index: 2,
-            child: SoftCard(
-              padding: const EdgeInsets.all(15),
+            child: LiquidGlassBox(
+              radius: 24,
+              blurSigma: 26,
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -285,8 +352,9 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                       'Taburan Jenis Kulit',
                     ),
                     style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14.8,
+                      color: _ink,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -295,10 +363,30 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                     runSpacing: 8,
                     children: dist.entries.map((e) {
                       final st = SkinTypeStyle.of(e.key);
-                      return TagChip(
-                        label: '${context.tr(st.en, st.ms)}: ${e.value}',
-                        color: st.color,
-                        icon: st.icon,
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: st.color.withValues(alpha: 0.11),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(st.icon, size: 14, color: st.color),
+                            const SizedBox(width: 5),
+                            Text(
+                              '${context.tr(st.en, st.ms)}: ${e.value}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: st.color,
+                              ),
+                            ),
+                          ],
+                        ),
                       );
                     }).toList(),
                   ),
@@ -309,15 +397,31 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
 
           const SizedBox(height: 16),
 
-          // ACTIVE SCAN SELECTION BANNER
+          // 4. ACTIVE SCAN SELECTION BANNER
           FadeSlideIn(
             index: 3,
-            child: SoftCard(
-              padding: const EdgeInsets.all(14),
-              gradient: AppTheme.softGradient,
+            child: LiquidGlassBox(
+              radius: 24,
+              blurSigma: 26,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
                 children: [
-                  const Icon(Icons.auto_awesome, color: AppTheme.plum),
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.72),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.90),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.center_focus_strong_rounded,
+                      size: 19,
+                      color: _pine,
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -329,16 +433,17 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                             'Imbasan Aktif untuk Cadangan',
                           ),
                           style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.6,
+                            color: _ink,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           _selectedScanKey == null
                               ? context.tr(
-                                  'None selected — Discover uses your Skin Quiz only.',
-                                  'Tiada dipilih — tab Produk hanya guna Kuiz Kulit.',
+                                  'None selected. Discover ranks using your Skin Quiz.',
+                                  'Tiada dipilih. Tab Produk menyusun mengikut Kuiz Kulit.',
                                 )
                               : context.tr(
                                   'Selected scan is linked to Discover ranking.',
@@ -346,16 +451,18 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                                 ),
                           style: const TextStyle(
                             fontSize: 12,
-                            color: AppTheme.muted,
+                            color: _muted,
                           ),
                         ),
                       ],
                     ),
                   ),
                   if (_selectedScanKey != null)
-                    IconButton(
+                    GlassCircleButton(
+                      size: 32,
                       tooltip: context.tr('Clear selection', 'Batal pilihan'),
-                      onPressed: () async {
+                      icon: Icons.close_rounded,
+                      onTap: () async {
                         final msg = context.tr(
                           'Cleared selected AI scan.',
                           'Pilihan imbasan AI dibatalkan.',
@@ -368,14 +475,13 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                           SnackBar(content: Text(msg)),
                         );
                       },
-                      icon: const Icon(Icons.close_rounded, size: 20),
                     ),
                 ],
               ),
             ),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
           SectionHeader(
             title: context.tr(
               'Timeline (${_scans.length})',
@@ -394,28 +500,30 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     );
   }
 
-  Widget _statCard({
+  Widget _heroMetricTile({
     required String label,
     required String value,
-    required IconData icon,
-    required Color color,
   }) {
-    return SoftCard(
-      padding: const EdgeInsets.all(13),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.13),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.20),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 19, color: color),
-          const SizedBox(height: 8),
           Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.7,
-              color: AppTheme.muted,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFFE5DAC0),
             ),
           ),
           const SizedBox(height: 3),
@@ -425,8 +533,8 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.ink,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
             ),
           ),
         ],
@@ -435,7 +543,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
   }
 
   Widget _buildTrendChart(BuildContext context) {
-    // Oldest -> Newest (up to last 10 scans)
     final chronological = _scans.reversed.toList();
     final recent = chronological.length > 10
         ? chronological.sublist(chronological.length - 10)
@@ -446,7 +553,10 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
       (i) => FlSpot(i.toDouble(), recent[i].confidence.clamp(0, 100)),
     );
 
-    return SoftCard(
+    return LiquidGlassBox(
+      radius: 26,
+      blurSigma: 26,
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -455,18 +565,33 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
               Expanded(
                 child: Text(
                   context.tr(
-                    'AI Confidence Trend',
-                    'Graf Trend Keyakinan AI',
+                    'Confidence Trend',
+                    'Trend Keyakinan AI',
                   ),
                   style: const TextStyle(
                     fontSize: 15.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
+                    color: _ink,
                   ),
                 ),
               ),
-              TagChip(
-                label: context.tr('80% AI Threshold', 'Ambang 80% AI'),
-                color: AppTheme.success,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4.5,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.success.withValues(alpha: 0.11),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  context.tr('80% threshold', 'Ambang 80%'),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.success,
+                  ),
+                ),
               ),
             ],
           ),
@@ -477,10 +602,14 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
               LineChartData(
                 minY: 0,
                 maxY: 100,
-                gridData: const FlGridData(
+                gridData: FlGridData(
                   show: true,
                   drawVerticalLine: false,
                   horizontalInterval: 25,
+                  getDrawingHorizontalLine: (_) => FlLine(
+                    color: _pine.withValues(alpha: 0.10),
+                    strokeWidth: 1,
+                  ),
                 ),
                 borderData: FlBorderData(show: false),
                 extraLinesData: ExtraLinesData(
@@ -509,7 +638,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                         '${value.toInt()}%',
                         style: const TextStyle(
                           fontSize: 10,
-                          color: AppTheme.muted,
+                          color: _muted,
                         ),
                       ),
                     ),
@@ -530,7 +659,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                             '${d.day}/${d.month}',
                             style: const TextStyle(
                               fontSize: 10,
-                              color: AppTheme.muted,
+                              color: _muted,
                             ),
                           ),
                         );
@@ -543,12 +672,12 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                     spots: spots,
                     isCurved: true,
                     preventCurveOverShooting: true,
-                    color: AppTheme.plum,
-                    barWidth: 3,
+                    color: _pine,
+                    barWidth: 2.8,
                     dotData: const FlDotData(show: true),
                     belowBarData: BarAreaData(
                       show: true,
-                      color: AppTheme.plum.withValues(alpha: 0.10),
+                      color: _pine.withValues(alpha: 0.10),
                     ),
                   ),
                 ],
@@ -565,11 +694,13 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     final isEligible = record.confidence >= 80;
     final style = SkinTypeStyle.of(record.skinType);
 
-    return SoftCard(
-      margin: const EdgeInsets.only(bottom: 14),
+    return LiquidGlassBox(
+      radius: 24,
+      blurSigma: 26,
+      margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(15),
       border: isSelected
-          ? Border.all(color: AppTheme.plum, width: 1.6)
+          ? Border.all(color: _pine, width: 1.5)
           : null,
       child: Column(
         children: [
@@ -577,10 +708,10 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
                 child: SizedBox(
-                  width: 78,
-                  height: 94,
+                  width: 76,
+                  height: 92,
                   child: PlatformScanImage(
                     imagePath: record.imagePath,
                     fit: BoxFit.cover,
@@ -589,7 +720,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                       child: Icon(
                         style.icon,
                         color: style.color,
-                        size: 30,
+                        size: 28,
                       ),
                     ),
                   ),
@@ -603,17 +734,18 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                     Text(
                       context.tr('${style.en} Skin', 'Kulit ${style.ms}'),
                       style: TextStyle(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
                         color: style.color,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 3),
                     Text(
-                      '${context.tr('Confidence', 'Keyakinan')}: ${record.confidence.toStringAsFixed(2)}%',
+                      '${context.tr('Confidence', 'Keyakinan')}: ${record.confidence.toStringAsFixed(1)}%',
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
+                        color: _ink,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -621,7 +753,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                       _formatDate(record.scannedAt),
                       style: const TextStyle(
                         fontSize: 11.5,
-                        color: AppTheme.muted,
+                        color: _muted,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -630,17 +762,51 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                       runSpacing: 6,
                       children: [
                         if (isSelected)
-                          TagChip(
-                            label: context.tr('Active', 'Aktif'),
-                            color: AppTheme.plum,
-                            filled: true,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _pine,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              context.tr('Active', 'Aktif'),
+                              style: const TextStyle(
+                                fontSize: 10.8,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
                           ),
-                        TagChip(
-                          label: isEligible
-                              ? context.tr('AI Eligible ≥80%', 'Layak AI ≥80%')
-                              : context.tr('Quiz Only (<80%)', 'Kuiz Sahaja (<80%)'),
-                          color:
-                              isEligible ? AppTheme.success : AppTheme.warning,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: (isEligible
+                                    ? AppTheme.success
+                                    : AppTheme.warning)
+                                .withValues(alpha: 0.11),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            isEligible
+                                ? context.tr('AI Eligible ≥80%', 'Layak AI ≥80%')
+                                : context.tr(
+                                    'Quiz Only (<80%)',
+                                    'Kuiz Sahaja (<80%)',
+                                  ),
+                            style: TextStyle(
+                              fontSize: 10.8,
+                              fontWeight: FontWeight.w700,
+                              color: isEligible
+                                  ? AppTheme.success
+                                  : AppTheme.warning,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -653,34 +819,56 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                 icon: const Icon(
                   Icons.delete_outline_rounded,
                   color: AppTheme.danger,
+                  size: 20,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: isSelected
-                ? OutlinedButton.icon(
-                    onPressed: null,
-                    icon: const Icon(Icons.check_circle_outline, size: 17),
-                    label: Text(
-                      context.tr(
-                        'Selected for Recommendations',
-                        'Dipilih untuk Cadangan Produk',
-                      ),
-                    ),
-                  )
-                : OutlinedButton.icon(
-                    onPressed: () => _selectScan(record),
-                    icon: const Icon(Icons.auto_awesome, size: 17),
-                    label: Text(
-                      context.tr(
-                        'Use for Recommendations',
-                        'Guna untuk Cadangan Produk',
-                      ),
+          Pressable(
+            onTap: isSelected ? null : () => _selectScan(record),
+            child: Container(
+              height: 42,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? _pine.withValues(alpha: 0.08)
+                    : _pine,
+                borderRadius: BorderRadius.circular(999),
+                border: isSelected
+                    ? Border.all(color: _pine.withValues(alpha: 0.25))
+                    : null,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    isSelected
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.check_rounded,
+                    size: 16,
+                    color: isSelected ? _forest : Colors.white,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    isSelected
+                        ? context.tr(
+                            'Selected for Recommendations',
+                            'Dipilih untuk Cadangan Produk',
+                          )
+                        : context.tr(
+                            'Use for Recommendations',
+                            'Guna untuk Cadangan Produk',
+                          ),
+                    style: TextStyle(
+                      fontSize: 12.6,
+                      fontWeight: FontWeight.w700,
+                      color: isSelected ? _forest : Colors.white,
                     ),
                   ),
+                ],
+              ),
+            ),
           ),
         ],
       ),

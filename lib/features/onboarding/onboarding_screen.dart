@@ -38,29 +38,26 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   List<_Slide> _slides(BuildContext context) => [
         _Slide(
           icon: Icons.center_focus_strong_rounded,
-          accent: const Color(0xFF476343),
           title: context.tr('Meet your skin', 'Kenali kulit anda'),
           body: context.tr(
-            'Our AI analyses a selfie to estimate your skin type — Dry, Oily, Normal or Combination.',
-            'AI kami menganalisis swafoto untuk menganggar jenis kulit anda — Kering, Berminyak, Normal atau Kombinasi.',
+            'Take one selfie and our on-device model estimates whether your skin leans Dry, Oily, Normal, or Combination.',
+            'Ambil satu swafoto dan model dalam peranti kami menganggar sama ada kulit anda Kering, Berminyak, Normal, atau Kombinasi.',
           ),
         ),
         _Slide(
           icon: Icons.quiz_rounded,
-          accent: const Color(0xFF5D8458),
-          title: context.tr('Tell us your story', 'Ceritakan kulit anda'),
+          title: context.tr('Eight quick questions', 'Lapan soalan ringkas'),
           body: context.tr(
-            'A 2-minute quiz about how your skin feels in real life — aircond, afternoons and all.',
-            'Kuiz 2 minit tentang rasa kulit anda dalam kehidupan sebenar — aircond, waktu petang dan lain-lain.',
+            'Tell us how your face feels after washing, in aircond, and by afternoon. Takes under two minutes.',
+            'Beritahu rasa kulit anda selepas mencuci, dalam aircond, dan waktu petang. Kurang dua minit sahaja.',
           ),
         ),
         _Slide(
           icon: Icons.auto_fix_high_rounded,
-          accent: const Color(0xFF355234),
-          title: context.tr('Shop smarter', 'Beli dengan bijak'),
+          title: context.tr('Buy what actually fits', 'Pilih yang betul-betul sesuai'),
           body: context.tr(
-            'Browse 356 Watsons products, decode every INCI ingredient, and preview your 5-year AI glow.',
-            'Teroka 356 produk Watsons, fahami setiap ramuan INCI dan lihat simulasi kulit 5 tahun AI.',
+            'Compare 356 Watsons Malaysia products, read every ingredient in plain language, and log your daily routine.',
+            'Bandingkan 356 produk Watsons Malaysia, semak ramuan dengan bahasa mudah, dan rekod rutin harian anda.',
           ),
         ),
       ];
@@ -68,7 +65,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   void _next(int total) {
     if (_page < total - 1) {
       _controller.nextPage(
-        duration: const Duration(milliseconds: 450),
+        duration: const Duration(milliseconds: 420),
         curve: Curves.easeOutCubic,
       );
     } else {
@@ -88,101 +85,137 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(22, 12, 12, 0),
+                padding: const EdgeInsets.fromLTRB(20, 12, 16, 0),
                 child: Row(
                   children: [
-                    const VerdiktBracketMark(size: 30, color: AppTheme.plum),
-                    const SizedBox(width: 9),
                     Text(
                       'SkinAI',
-                      style: AppTheme.display(22, color: AppTheme.ink),
+                      style: AppTheme.editorial(24, color: const Color(0xFF142117)),
                     ),
                     const Spacer(),
                     const LanguageToggle(),
+                    const SizedBox(width: 4),
                     TextButton(
                       onPressed: widget.onFinish,
-                      child: Text(context.tr('Skip', 'Langkau')),
+                      child: Text(
+                        context.tr('Skip', 'Langkau'),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF254D2E),
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-            Expanded(
-              child: PageView.builder(
-                controller: _controller,
-                itemCount: slides.length,
-                onPageChanged: (i) => setState(() => _page = i),
-                itemBuilder: (context, i) {
-                  final s = slides[i];
-                  return Center(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 28,
-                        vertical: 12,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          AnimatedBuilder(
-                            animation: _float,
-                            builder: (context, child) => Transform.translate(
-                              offset: Offset(0, -8 + 16 * _float.value),
-                              child: child,
+              Expanded(
+                child: PageView.builder(
+                  controller: _controller,
+                  itemCount: slides.length,
+                  onPageChanged: (i) => setState(() => _page = i),
+                  itemBuilder: (context, i) {
+                    final s = slides[i];
+                    return Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 28,
+                          vertical: 16,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AnimatedBuilder(
+                              animation: _float,
+                              builder: (context, child) => Transform.translate(
+                                offset: Offset(0, -6 + 12 * _float.value),
+                                child: child,
+                              ),
+                              child: _CrystalOrb(icon: s.icon),
                             ),
-                            child: _Orb(icon: s.icon, accent: s.accent),
-                          ),
-                          const SizedBox(height: 28),
-                          Text(
-                            s.title,
-                            textAlign: TextAlign.center,
-                            style: AppTheme.display(30),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            s.body,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 14.5,
-                              height: 1.5,
-                              color: AppTheme.muted,
+                            const SizedBox(height: 30),
+                            Text(
+                              s.title,
+                              textAlign: TextAlign.center,
+                              style: AppTheme.editorial(
+                                30,
+                                color: const Color(0xFF142117),
+                              ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 12),
+                            Text(
+                              s.body,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 14.2,
+                                height: 1.55,
+                                color: Color(0xFF4E6251),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                    );
+                  },
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(slides.length, (i) {
+                  final active = i == _page;
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 280),
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    width: active ? 24 : 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: active
+                          ? const Color(0xFF1C3A23)
+                          : const Color(0xFF1C3A23).withValues(alpha: 0.22),
+                      borderRadius: BorderRadius.circular(999),
                     ),
                   );
-                },
+                }),
               ),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(slides.length, (i) {
-                final active = i == _page;
-                return AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  width: active ? 26 : 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: active ? AppTheme.plum : AppTheme.line,
-                    borderRadius: BorderRadius.circular(8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                child: Pressable(
+                  onTap: () => _next(slides.length),
+                  child: Container(
+                    height: 52,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1C3A23),
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: AppTheme.glowShadow,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          isLast
+                              ? context.tr('Get started', 'Mula sekarang')
+                              : context.tr('Continue', 'Teruskan'),
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 18,
+                          color: Colors.white,
+                        ),
+                      ],
+                    ),
                   ),
-                );
-              }),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-              child: GradientButton(
-                label: isLast
-                    ? context.tr('Get started', 'Mula sekarang')
-                    : context.tr('Next', 'Seterusnya'),
-                icon: isLast ? Icons.auto_awesome : Icons.arrow_forward_rounded,
-                onPressed: () => _next(slides.length),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -190,87 +223,35 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
 class _Slide {
   final IconData icon;
-  final Color accent;
   final String title;
   final String body;
   const _Slide({
     required this.icon,
-    required this.accent,
     required this.title,
     required this.body,
   });
 }
 
-class _Orb extends StatelessWidget {
+class _CrystalOrb extends StatelessWidget {
   final IconData icon;
-  final Color accent;
-  const _Orb({required this.icon, required this.accent});
+  const _CrystalOrb({required this.icon});
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 200,
-      height: 200,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: 200,
-            height: 200,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  accent.withValues(alpha: 0.14),
-                  accent.withValues(alpha: 0.0),
-                ],
-              ),
-            ),
-          ),
-          Container(
-            width: 144,
-            height: 144,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppTheme.sand,
-            ),
-          ),
-          Container(
-            width: 100,
-            height: 100,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [accent, accent.withValues(alpha: 0.8)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            child: Icon(icon, size: 46, color: Colors.white),
-          ),
-          Positioned(
-            top: 26,
-            right: 32,
-            child: _dot(12, AppTheme.peach),
-          ),
-          Positioned(
-            bottom: 34,
-            left: 24,
-            child: _dot(9, AppTheme.obsidian),
-          ),
-          Positioned(
-            bottom: 24,
-            right: 48,
-            child: _dot(7, accent),
-          ),
-        ],
+    return LiquidGlassBox(
+      radius: 999,
+      blurSigma: 28,
+      padding: const EdgeInsets.all(24),
+      child: Container(
+        width: 112,
+        height: 112,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: AppTheme.emeraldGlassGradient,
+          boxShadow: AppTheme.glowShadow,
+        ),
+        child: Icon(icon, size: 46, color: Colors.white),
       ),
     );
   }
-
-  Widget _dot(double size, Color color) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      );
 }

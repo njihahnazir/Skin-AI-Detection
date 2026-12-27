@@ -198,27 +198,27 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: obsidian,
+          backgroundColor: const Color(0xFF1C3A23),
           foregroundColor: white,
           elevation: 0,
-          minimumSize: const Size(double.infinity, 52),
+          minimumSize: const Size(double.infinity, 50),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(999),
           ),
           textStyle: GoogleFonts.plusJakartaSans(
-            fontSize: 14.5,
+            fontSize: 14,
             fontWeight: FontWeight.w700,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: plum,
-          backgroundColor: Colors.white.withValues(alpha: 0.65),
-          minimumSize: const Size(0, 48),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.92), width: 1.3),
+          foregroundColor: const Color(0xFF1C3A23),
+          backgroundColor: Colors.white.withValues(alpha: 0.56),
+          minimumSize: const Size(0, 46),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.88), width: 1.25),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(999),
           ),
           textStyle: GoogleFonts.plusJakartaSans(
             fontSize: 13.5,
@@ -320,9 +320,9 @@ class SkinTypeStyle {
           en: 'Normal',
           ms: 'Normal',
           descEn:
-              'Your skin is well balanced — not too dry, not too oily. Maintain it with gentle cleansing and daily SPF.',
+              'Your skin is well balanced, neither too dry nor too oily. Keep it steady with gentle cleansing and daily SPF.',
           descMs:
-              'Kulit anda seimbang — tidak terlalu kering atau berminyak. Kekalkan dengan pencuci lembut dan SPF setiap hari.',
+              'Kulit anda seimbang, tidak terlalu kering atau berminyak. Kekalkan dengan pencuci lembut dan SPF setiap hari.',
         );
       case 'combination':
         return const SkinTypeStyle(
@@ -332,9 +332,9 @@ class SkinTypeStyle {
           en: 'Combination',
           ms: 'Kombinasi',
           descEn:
-              'Oilier T-zone with normal-to-dry cheeks. Balance is key — hydrate without adding heaviness.',
+              'Oilier T-zone with normal-to-dry cheeks. Hydrate lightly without adding heaviness.',
           descMs:
-              'Zon-T lebih berminyak dengan pipi normal hingga kering. Kuncinya keseimbangan — lembapkan tanpa rasa berat.',
+              'Zon-T lebih berminyak dengan pipi normal hingga kering. Lembapkan secara ringan tanpa rasa melekit.',
         );
       default:
         return const SkinTypeStyle(

@@ -38,8 +38,12 @@ class _BottleScannerScreenState extends State<BottleScannerScreen> {
 
   IngredientReport? _report;
 
-  static const List<({String nameEn, String nameMs, String inci})> _sampleBottles =
-      [
+  static const Color _pine = Color(0xFF1C3A23);
+  static const Color _inkDeep = Color(0xFF142117);
+  static const Color _mutedOlive = Color(0xFF4E6251);
+
+  static const List<({String nameEn, String nameMs, String inci})>
+      _sampleBottles = [
     (
       nameEn: 'Gentle Ceramide Cleanser',
       nameMs: 'Pencuci Lembut Ceramide',
@@ -122,20 +126,20 @@ class _BottleScannerScreenState extends State<BottleScannerScreen> {
         _analyzeText();
         setState(() {
           _statusMessage = context.tr(
-            'Offline ML Kit OCR extracted ingredients from your bottle!',
-            'OCR ML Kit luar talian berjaya membaca ramuan botol anda!',
+            'Offline OCR extracted the ingredients from your bottle.',
+            'OCR luar talian berjaya membaca ramuan botol anda.',
           );
         });
       } else {
         setState(() {
           _statusMessage = _ocr.isNativeOcrSupported
               ? context.tr(
-                  'No clear ingredient text detected. Try closer lighting or edit/paste the INCI list below.',
+                  'No clear ingredient text detected. Try closer lighting or paste the INCI list below.',
                   'Tiada teks ramuan jelas dikesan. Cuba pencahayaan lebih terang atau tampal senarai INCI di bawah.',
                 )
               : context.tr(
-                  'Photo captured! On web browsers, paste the INCI text below or tap a sample bottle to decode live.',
-                  'Foto diambil! Pada pelayar web, tampal teks INCI di bawah atau tekan contoh botol untuk analisis segera.',
+                  'Photo captured. On web browsers, paste the INCI text below or tap a sample bottle.',
+                  'Foto diambil. Pada pelayar web, tampal teks INCI di bawah atau tekan contoh botol.',
                 );
         });
       }
@@ -158,7 +162,7 @@ class _BottleScannerScreenState extends State<BottleScannerScreen> {
         SnackBar(
           content: Text(
             context.tr(
-              'Please scan a bottle or paste an ingredient list first.',
+              'Scan a bottle or paste an ingredient list first.',
               'Sila imbas botol atau tampal senarai ramuan dahulu.',
             ),
           ),
@@ -195,271 +199,426 @@ class _BottleScannerScreenState extends State<BottleScannerScreen> {
     final report = _report;
 
     return Scaffold(
-      backgroundColor: AppTheme.cream,
-      appBar: AppBar(
-        title: Text(
-          context.tr('Live Bottle INCI Scanner', 'Pengimbas Label Botol INCI'),
-        ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: LanguageToggle(),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
-        children: [
-          // HERO BANNER
-          SoftCard(
-            gradient: AppTheme.heroGradient,
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(
-                        Icons.document_scanner_rounded,
-                        color: Colors.white,
-                        size: 26,
-                      ),
+      backgroundColor: Colors.transparent,
+      body: VerdiktAuraBackdrop(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 36),
+            children: [
+              // FROSTED EDITORIAL HEADER
+              Row(
+                children: [
+                  GlassCircleButton(
+                    icon: Icons.arrow_back_ios_new_rounded,
+                    size: 38,
+                    onTap: () => Navigator.maybePop(context),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      context.tr('Label Scanner', 'Imbas Label'),
+                      style: AppTheme.editorial(24, color: _inkDeep),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  ),
+                  const LanguageToggle(),
+                ],
+              ),
+
+              const SizedBox(height: 16),
+
+              // FOCAL EMERALD HERO BANNER
+              FadeSlideIn(
+                index: 0,
+                child: LiquidGlassBox(
+                  radius: 28,
+                  blurSigma: 30,
+                  gradient: AppTheme.emeraldGlassGradient,
+                  darkSurface: true,
+                  shadows: AppTheme.glowShadow,
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          Text(
-                            context.tr(
-                              'Decode Any Skincare Bottle',
-                              'Semak Mana-Mana Botol Skincare',
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              shape: BoxShape.circle,
                             ),
-                            style: AppTheme.display(20, color: Colors.white),
+                            child: const Icon(
+                              Icons.document_scanner_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            context.tr(
-                              'Snap the back ingredient label to check hero actives & irritant safety for your skin.',
-                              'Tangkap gambar label ramuan belakang untuk semak bahan aktif & keselamatan kulit anda.',
-                            ),
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
-                              height: 1.35,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              context.tr(
+                                'Decode any ingredient label',
+                                'Semak label ramuan botol',
+                              ),
+                              style: AppTheme.editorial(22, color: Colors.white),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    if (_skinType != null)
-                      _pillWhite(
-                        context.tr('Skin: $_skinType', 'Kulit: $_skinType'),
-                      ),
-                    if (_guest != null)
-                      _pillWhite(
+                      const SizedBox(height: 10),
+                      Text(
                         context.tr(
-                          'Age: ${_guest!.ageShortLabel(false)}',
-                          'Umur: ${_guest!.ageShortLabel(true)}',
+                          'Snap the back INCI list or paste ingredients to check key actives and skin watch-outs.',
+                          'Tangkap gambar label INCI belakang atau tampal ramuan untuk semak bahan aktif dan amaran kulit.',
+                        ),
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.82),
+                          fontSize: 12.6,
+                          height: 1.42,
                         ),
                       ),
-                    _pillWhite(
-                      _ocr.isNativeOcrSupported
-                          ? context.tr('Offline ML Kit OCR', 'OCR ML Kit Luar Talian')
-                          : context.tr('Web Live INCI Decoder', 'Penyahkod INCI Web'),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          if (_skinType != null)
+                            _pillWhite(
+                              context.tr(
+                                'Skin: $_skinType',
+                                'Kulit: $_skinType',
+                              ),
+                            ),
+                          if (_guest != null)
+                            _pillWhite(
+                              context.tr(
+                                'Age: ${_guest!.ageShortLabel(false)}',
+                                'Umur: ${_guest!.ageShortLabel(true)}',
+                              ),
+                            ),
+                          _pillWhite(
+                            _ocr.isNativeOcrSupported
+                                ? context.tr(
+                                    'Offline OCR',
+                                    'OCR Luar Talian',
+                                  )
+                                : context.tr(
+                                    'Web INCI Decoder',
+                                    'Penyahkod INCI Web',
+                                  ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // CAMERA / GALLERY PILL BUTTONS
+              FadeSlideIn(
+                index: 1,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Pressable(
+                        onTap: _isScanning
+                            ? null
+                            : () => _captureLabel(ImageSource.camera),
+                        child: AnimatedOpacity(
+                          duration: const Duration(milliseconds: 180),
+                          opacity: _isScanning ? 0.55 : 1.0,
+                          child: Container(
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: _pine,
+                              borderRadius: BorderRadius.circular(999),
+                              boxShadow: AppTheme.glowShadow,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.camera_alt_rounded,
+                                  size: 18,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 7),
+                                Text(
+                                  context.tr('Scan bottle', 'Imbas botol'),
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Pressable(
+                        onTap: _isScanning
+                            ? null
+                            : () => _captureLabel(ImageSource.gallery),
+                        child: AnimatedOpacity(
+                          duration: const Duration(milliseconds: 180),
+                          opacity: _isScanning ? 0.55 : 1.0,
+                          child: LiquidGlassBox(
+                            radius: 999,
+                            blurSigma: 22,
+                            child: SizedBox(
+                              height: 48,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.photo_library_rounded,
+                                    size: 18,
+                                    color: _pine,
+                                  ),
+                                  const SizedBox(width: 7),
+                                  Text(
+                                    context.tr('From gallery', 'Dari galeri'),
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: _inkDeep,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
+              ),
+
+              if (_isScanning) ...[
+                const SizedBox(height: 16),
+                const Center(child: CircularProgressIndicator(color: _pine)),
               ],
-            ),
-          ),
 
-          const SizedBox(height: 16),
+              if (_capturedBytes != null) ...[
+                const SizedBox(height: 14),
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      width: 1.4,
+                    ),
+                    boxShadow: AppTheme.softShadow,
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(23),
+                    child: Image.memory(
+                      _capturedBytes!,
+                      height: 170,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+              ],
 
-          // CAMERA / GALLERY BUTTONS
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: _isScanning
-                      ? null
-                      : () => _captureLabel(ImageSource.camera),
-                  icon: const Icon(Icons.camera_alt_rounded, size: 20),
-                  label: Text(
-                    context.tr('Scan Bottle', 'Imbas Botol'),
+              if (_statusMessage != null) ...[
+                const SizedBox(height: 12),
+                LiquidGlassBox(
+                  radius: 20,
+                  blurSigma: 22,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.info_outline_rounded,
+                        size: 17,
+                        color: _pine,
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          _statusMessage!,
+                          style: const TextStyle(
+                            fontSize: 12.4,
+                            fontWeight: FontWeight.w600,
+                            color: _inkDeep,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: 18),
+
+              // SAMPLE BOTTLES
+              Text(
+                context.tr(
+                  'Sample labels to test',
+                  'Contoh label untuk diuji',
+                ),
+                style: const TextStyle(
+                  fontSize: 12.8,
+                  fontWeight: FontWeight.w700,
+                  color: _mutedOlive,
+                ),
+              ),
+              const SizedBox(height: 9),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _sampleBottles
+                    .map(
+                      (s) => Pressable(
+                        onTap: () => _loadSample(s),
+                        child: LiquidGlassBox(
+                          radius: 999,
+                          blurSigma: 22,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 8,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.science_outlined,
+                                size: 15,
+                                color: _pine,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                context.tr(s.nameEn, s.nameMs),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: _inkDeep,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+
+              const SizedBox(height: 16),
+
+              // EDITABLE INCI TEXT BOX
+              FadeSlideIn(
+                index: 2,
+                child: LiquidGlassBox(
+                  radius: 24,
+                  blurSigma: 26,
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.tr(
+                          'INCI ingredient list',
+                          'Senarai ramuan INCI',
+                        ),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          color: _inkDeep,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _inciController,
+                        maxLines: 4,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: _inkDeep,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: context.tr(
+                            'e.g. Water, Glycerin, Niacinamide, Ceramide NP, Alcohol Denat., Parfum...',
+                            'cth. Water, Glycerin, Niacinamide, Ceramide NP, Alcohol Denat., Parfum...',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Pressable(
+                        onTap: _analyzeText,
+                        child: Container(
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: _pine,
+                            borderRadius: BorderRadius.circular(999),
+                            boxShadow: AppTheme.glowShadow,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.science_rounded,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                context.tr(
+                                  'Decode ingredients',
+                                  'Analisis ramuan',
+                                ),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _isScanning
-                      ? null
-                      : () => _captureLabel(ImageSource.gallery),
-                  icon: const Icon(Icons.photo_library_rounded, size: 20),
-                  label: Text(
-                    context.tr('From Gallery', 'Dari Galeri'),
-                  ),
-                ),
-              ),
+
+              if (report != null) ...[
+                const SizedBox(height: 18),
+                _buildReportSection(context, report),
+              ],
             ],
           ),
-
-          if (_isScanning) ...[
-            const SizedBox(height: 16),
-            const Center(child: CircularProgressIndicator()),
-          ],
-
-          if (_capturedBytes != null) ...[
-            const SizedBox(height: 14),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: Image.memory(
-                _capturedBytes!,
-                height: 170,
-                width: double.infinity,
-                fit: BoxFit.cover,
-              ),
-            ),
-          ],
-
-          if (_statusMessage != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppTheme.plum.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                _statusMessage!,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.plum,
-                ),
-              ),
-            ),
-          ],
-
-          const SizedBox(height: 16),
-
-          // QUICK SAMPLE BOTTLES FOR BOOTH DEMO
-          Text(
-            context.tr(
-              'Quick Demo Bottles (Tap to Test)',
-              'Contoh Botol Pantas (Tekan untuk Uji)',
-            ),
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.muted,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _sampleBottles
-                .map(
-                  (s) => ActionChip(
-                    avatar: const Icon(
-                      Icons.science_outlined,
-                      size: 16,
-                      color: AppTheme.plum,
-                    ),
-                    label: Text(
-                      context.tr(s.nameEn, s.nameMs),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    backgroundColor: Colors.white,
-                    side: const BorderSide(color: AppTheme.divider),
-                    onPressed: () => _loadSample(s),
-                  ),
-                )
-                .toList(),
-          ),
-
-          const SizedBox(height: 14),
-
-          // EDITABLE INCI TEXT BOX
-          SoftCard(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.tr(
-                    'Detected / Pasted INCI Ingredients',
-                    'Senarai Ramuan INCI Dikesan / Ditampal',
-                  ),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _inciController,
-                  maxLines: 4,
-                  decoration: InputDecoration(
-                    hintText: context.tr(
-                      'e.g. Water, Glycerin, Niacinamide, Ceramide NP, Alcohol Denat., Parfum...',
-                      'cth. Water, Glycerin, Niacinamide, Ceramide NP, Alcohol Denat., Parfum...',
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                GradientButton(
-                  label: context.tr(
-                    'Decode Ingredients Now →',
-                    'Analisis Ramuan Sekarang →',
-                  ),
-                  icon: Icons.auto_awesome,
-                  onPressed: _analyzeText,
-                ),
-              ],
-            ),
-          ),
-
-          if (report != null) ...[
-            const SizedBox(height: 20),
-            _buildReportSection(context, report),
-          ],
-        ],
+        ),
       ),
     );
   }
 
   Widget _pillWhite(String text) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.24),
+        ),
       ),
       child: Text(
         text,
         style: const TextStyle(
           color: Colors.white,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w700,
+          fontSize: 11.4,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -470,189 +629,207 @@ class _BottleScannerScreenState extends State<BottleScannerScreen> {
         ? AppTheme.success
         : (report.suitabilityScore >= 60 ? AppTheme.warning : AppTheme.danger);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SoftCard(
-          child: Row(
-            children: [
-              SizedBox(
-                width: 82,
-                height: 82,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: 82,
-                      height: 82,
-                      child: CircularProgressIndicator(
-                        value: report.suitabilityScore / 100.0,
-                        strokeWidth: 8,
-                        backgroundColor: AppTheme.divider,
-                        valueColor: AlwaysStoppedAnimation(scoreColor),
-                      ),
-                    ),
-                    Text(
-                      '${report.suitabilityScore}%',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        color: scoreColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.tr('Live Formula Suitability', 'Skor Kesesuaian Formula'),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      context.tr(
-                        '${report.totalCount} ingredients parsed • ${report.keyActives.length} hero actives • ${report.watchOuts.length} watch-outs',
-                        '${report.totalCount} ramuan dikesan • ${report.keyActives.length} bahan aktif utama • ${report.watchOuts.length} amaran',
-                      ),
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: AppTheme.muted,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (report.watchOuts.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          SoftCard(
-            color: const Color(0xFFFFF4F0),
-            border: Border.all(
-              color: AppTheme.danger.withValues(alpha: 0.35),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return FadeSlideIn(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LiquidGlassBox(
+            radius: 24,
+            blurSigma: 26,
+            padding: const EdgeInsets.all(18),
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.warning_amber_rounded,
-                      color: AppTheme.danger,
+                ScoreRing(
+                  percent: report.suitabilityScore.toDouble(),
+                  size: 78,
+                  stroke: 7.5,
+                  color: scoreColor,
+                  center: Text(
+                    '${report.suitabilityScore}%',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: scoreColor,
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      context.tr(
-                        'Watch-Outs & Age Safety (${report.watchOuts.length})',
-                        'Amaran & Keselamatan Umur (${report.watchOuts.length})',
-                      ),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14.5,
-                        color: AppTheme.danger,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 10),
-                ...report.watchOuts.map(
-                  (w) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${w.ingredientName} — ${context.tr(w.categoryEn, w.categoryMs)}',
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.tr(
+                          'Formula suitability',
+                          'Kesesuaian formula',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                          color: _inkDeep,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        context.tr(
+                          '${report.totalCount} ingredients · ${report.keyActives.length} key actives · ${report.watchOuts.length} watch-outs',
+                          '${report.totalCount} ramuan · ${report.keyActives.length} bahan aktif · ${report.watchOuts.length} amaran',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 12.4,
+                          color: _mutedOlive,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (report.watchOuts.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            LiquidGlassBox(
+              radius: 24,
+              blurSigma: 26,
+              padding: const EdgeInsets.all(16),
+              gradient: const LinearGradient(
+                colors: [Color(0xCCFFF4F0), Color(0xA6FDE5DC)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              border: Border.all(
+                color: AppTheme.danger.withValues(alpha: 0.38),
+                width: 1.25,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.warning_amber_rounded,
+                        color: AppTheme.danger,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          context.tr(
+                            'Watch-outs & age safety (${report.watchOuts.length})',
+                            'Amaran & keselamatan umur (${report.watchOuts.length})',
+                          ),
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
-                            fontSize: 13,
+                            fontSize: 14.2,
+                            color: AppTheme.danger,
                           ),
                         ),
-                        Text(
-                          context.tr(w.reasonEn, w.reasonMs),
-                          style: const TextStyle(
-                            fontSize: 12.2,
-                            color: AppTheme.muted,
-                            height: 1.35,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  ...report.watchOuts.map(
+                    (w) => Padding(
+                      padding: const EdgeInsets.only(bottom: 9),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${w.ingredientName} · ${context.tr(w.categoryEn, w.categoryMs)}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                              color: _inkDeep,
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 2),
+                          Text(
+                            context.tr(w.reasonEn, w.reasonMs),
+                            style: const TextStyle(
+                              fontSize: 12.2,
+                              color: _mutedOlive,
+                              height: 1.38,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
-        if (report.keyActives.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          SoftCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.tr(
-                    'Hero Actives Detected (${report.keyActives.length})',
-                    'Bahan Aktif Utama Dikesan (${report.keyActives.length})',
-                  ),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14.5,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ...report.keyActives.map(
-                  (a) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.auto_awesome,
-                          size: 18,
-                          color: AppTheme.success,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                a.displayName,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13.5,
-                                ),
-                              ),
-                              Text(
-                                context.tr(a.benefitEn, a.benefitMs),
-                                style: const TextStyle(
-                                  fontSize: 12.2,
-                                  color: AppTheme.muted,
-                                  height: 1.35,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+          ],
+          if (report.keyActives.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            LiquidGlassBox(
+              radius: 24,
+              blurSigma: 26,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr(
+                      'Key actives detected (${report.keyActives.length})',
+                      'Bahan aktif utama (${report.keyActives.length})',
+                    ),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14.5,
+                      color: _inkDeep,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  ...report.keyActives.map(
+                    (a) => Padding(
+                      padding: const EdgeInsets.only(bottom: 9),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.only(top: 1),
+                            child: Icon(
+                              Icons.check_circle_outline_rounded,
+                              size: 17,
+                              color: AppTheme.success,
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  a.displayName,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13.2,
+                                    color: _inkDeep,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  context.tr(a.benefitEn, a.benefitMs),
+                                  style: const TextStyle(
+                                    fontSize: 12.2,
+                                    color: _mutedOlive,
+                                    height: 1.38,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

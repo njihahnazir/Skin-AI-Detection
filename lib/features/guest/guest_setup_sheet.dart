@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/liquid_glass_shader.dart';
 import '../../services/guest_profile_storage.dart';
 import '../../services/supabase_analytics_service.dart';
 import '../privacy/pdpa_privacy_sheet.dart';
@@ -43,6 +44,10 @@ class GuestSetupSheet extends StatefulWidget {
 }
 
 class _GuestSetupSheetState extends State<GuestSetupSheet> {
+  static const Color _inkDark = Color(0xFF142117);
+  static const Color _mutedOlive = Color(0xFF4E6251);
+  static const Color _emeraldBtn = Color(0xFF1C3A23);
+
   late final TextEditingController _nameController;
   late String _selectedAgeGroup;
   bool _analyticsOptIn = false;
@@ -88,283 +93,391 @@ class _GuestSetupSheetState extends State<GuestSetupSheet> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return Container(
-      margin: const EdgeInsets.only(top: 40),
-      padding: EdgeInsets.fromLTRB(22, 16, 22, 22 + bottomInset),
-      decoration: const BoxDecoration(
-        color: AppTheme.cream,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppTheme.divider,
-                  borderRadius: BorderRadius.circular(99),
+    return Padding(
+      padding: const EdgeInsets.only(top: 40),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        child: BackdropFilter(
+          filter: LiquidGlassShaderEngine.buildBackdropFilter(
+            blurSigma: 28,
+            radius: 30,
+          ),
+          child: Container(
+            padding: EdgeInsets.fromLTRB(22, 14, 22, 22 + bottomInset),
+            decoration: BoxDecoration(
+              color: const Color(0xEBF7F6F0),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(30)),
+              border: Border(
+                top: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.92),
+                  width: 1.4,
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    gradient: AppTheme.heroGradient,
-                    borderRadius: BorderRadius.circular(14),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: _inkDark.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.waving_hand_rounded,
-                    color: Colors.white,
-                    size: 24,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
+                  const SizedBox(height: 16),
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        context.tr(
-                          'Quick 5-Second Profile',
-                          'Profil Pantas 5 Saat',
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.tr(
+                                'Quick 5-Second Profile',
+                                'Profil Pantas 5 Saat',
+                              ),
+                              style: AppTheme.editorial(24, color: _inkDark),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              context.tr(
+                                'No login or password. Stored privately on this device.',
+                                'Tiada log masuk. Disimpan secara peribadi di peranti sahaja.',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 12.4,
+                                color: _mutedOlive,
+                              ),
+                            ),
+                          ],
                         ),
-                        style: AppTheme.display(22, color: AppTheme.plum),
                       ),
-                      Text(
-                        context.tr(
-                          'No login or password — stored privately on your device.',
-                          'Tiada log masuk — disimpan secara peribadi di peranti sahaja.',
+                      if (widget.canDismiss) ...[
+                        const SizedBox(width: 8),
+                        GlassCircleButton(
+                          icon: Icons.close_rounded,
+                          size: 34,
+                          tooltip: context.tr('Close', 'Tutup'),
+                          onTap: () => Navigator.of(context).pop(),
                         ),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.muted,
-                        ),
-                      ),
+                      ],
                     ],
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Text(
-              context.tr('Your Nickname (optional)', 'Nama Panggilan (pilihan)'),
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.ink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _nameController,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                hintText: context.tr(
-                  'e.g. Aina, Alex, Sarah...',
-                  'cth. Aina, Amir, Sarah...',
-                ),
-                prefixIcon: const Icon(
-                  Icons.person_outline_rounded,
-                  color: AppTheme.plum,
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              context.tr(
-                'Select Age Group (for Age-Safe Ingredients)',
-                'Pilih Kumpulan Umur (Untuk Keselamatan Bahan Aktif)',
-              ),
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.ink,
-              ),
-            ),
-            const SizedBox(height: 10),
-            ...GuestProfileStorage.ageGroups.map((g) {
-              final selected = _selectedAgeGroup == g.id;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: GestureDetector(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _selectedAgeGroup = g.id);
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
+                  const SizedBox(height: 20),
+                  Text(
+                    context.tr(
+                      'Your Nickname (optional)',
+                      'Nama Panggilan (pilihan)',
                     ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? AppTheme.plum.withValues(alpha: 0.08)
-                          : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: selected ? AppTheme.plum : AppTheme.divider,
-                        width: selected ? 1.8 : 1,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: _inkDark,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _nameController,
+                    textCapitalization: TextCapitalization.words,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: _inkDark,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: context.tr(
+                        'e.g. Aina, Alex, Sarah...',
+                        'cth. Aina, Amir, Sarah...',
+                      ),
+                      filled: true,
+                      fillColor: Colors.white.withValues(alpha: 0.84),
+                      prefixIcon: const Icon(
+                        Icons.person_outline_rounded,
+                        color: _emeraldBtn,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        borderSide: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.94),
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        borderSide: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.94),
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        borderSide: const BorderSide(
+                          color: _emeraldBtn,
+                          width: 1.4,
+                        ),
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 24,
-                          height: 24,
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    context.tr(
+                      'Select Age Group (for Age-Safe Ingredients)',
+                      'Pilih Kumpulan Umur (Untuk Keselamatan Bahan Aktif)',
+                    ),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: _inkDark,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ...GuestProfileStorage.ageGroups.map((g) {
+                    final selected = _selectedAgeGroup == g.id;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Pressable(
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          setState(() => _selectedAgeGroup = g.id);
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
                           decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: selected ? AppTheme.plum : Colors.transparent,
+                            color: selected
+                                ? _emeraldBtn.withValues(alpha: 0.08)
+                                : Colors.white.withValues(alpha: 0.78),
+                            borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: selected ? AppTheme.plum : AppTheme.muted,
-                              width: 1.8,
+                              color: selected
+                                  ? _emeraldBtn
+                                  : Colors.white.withValues(alpha: 0.94),
+                              width: selected ? 1.6 : 1.1,
                             ),
                           ),
-                          child: selected
-                              ? const Icon(
-                                  Icons.check,
-                                  size: 15,
-                                  color: Colors.white,
-                                )
-                              : null,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Row(
                             children: [
-                              Text(
-                                context.tr(g.en, g.ms),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14,
-                                  color: selected ? AppTheme.plum : AppTheme.ink,
+                              Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: selected
+                                      ? _emeraldBtn
+                                      : Colors.transparent,
+                                  border: Border.all(
+                                    color:
+                                        selected ? _emeraldBtn : _mutedOlive,
+                                    width: 1.7,
+                                  ),
                                 ),
+                                child: selected
+                                    ? const Icon(
+                                        Icons.check_rounded,
+                                        size: 14,
+                                        color: Colors.white,
+                                      )
+                                    : null,
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                context.tr(g.descEn, g.descMs),
-                                style: const TextStyle(
-                                  fontSize: 11.8,
-                                  color: AppTheme.muted,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      context.tr(g.en, g.ms),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13.8,
+                                        color: selected
+                                            ? _emeraldBtn
+                                            : _inkDark,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      context.tr(g.descEn, g.descMs),
+                                      style: const TextStyle(
+                                        fontSize: 11.8,
+                                        color: _mutedOlive,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ],
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 8),
+
+                  // PDPA 2010 OPT-IN CONSENT CARD (DEFAULT FALSE)
+                  Container(
+                    padding: const EdgeInsets.all(13),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.78),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.94),
+                      ),
                     ),
-                  ),
-                ),
-              );
-            }),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppTheme.divider),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  InkWell(
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      setState(() => _analyticsOptIn = !_analyticsOptIn);
-                    },
-                    child: Row(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: Checkbox(
-                            value: _analyticsOptIn,
-                            activeColor: AppTheme.plum,
-                            onChanged: (v) =>
-                                setState(() => _analyticsOptIn = v ?? false),
+                        InkWell(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _analyticsOptIn = !_analyticsOptIn);
+                          },
+                          borderRadius: BorderRadius.circular(10),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: Checkbox(
+                                  value: _analyticsOptIn,
+                                  activeColor: _emeraldBtn,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
+                                  onChanged: (v) => setState(
+                                    () => _analyticsOptIn = v ?? false,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  context.tr(
+                                    'Optional (PDPA 2010): Help improve SkinAI by sharing anonymous skin-type & age-range stats (zero name, zero face photo uploaded).',
+                                    'Pilihan (PDPA 2010): Bantu tambah baik SkinAI dengan kongsi statistik jenis kulit & umur tanpa nama (tiada nama atau gambar muka dihantar).',
+                                  ),
+                                  style: const TextStyle(
+                                    fontSize: 11.8,
+                                    color: _inkDark,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            context.tr(
-                              'Optional (PDPA 2010): Help improve SkinAI by sharing anonymous skin-type & age-range stats (zero name, zero face photo uploaded).',
-                              'Pilihan (PDPA 2010): Bantu tambah baik SkinAI dengan kongsi statistik jenis kulit & umur tanpa nama (tiada nama atau gambar muka dihantar).',
+                        const SizedBox(height: 6),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
-                            style: const TextStyle(
-                              fontSize: 11.8,
-                              color: AppTheme.ink,
-                              height: 1.38,
+                            onPressed: () => PdpaPrivacySheet.show(context),
+                            icon: const Icon(
+                              Icons.verified_user_outlined,
+                              size: 15,
+                              color: _emeraldBtn,
+                            ),
+                            label: Text(
+                              context.tr(
+                                'Read Privacy Policy (PDPA 2010)',
+                                'Baca Polisi Privasi (PDPA 2010)',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 11.6,
+                                fontWeight: FontWeight.w700,
+                                color: _emeraldBtn,
+                              ),
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
+                  const SizedBox(height: 16),
+
+                  // PILL CTA BUTTON
+                  Pressable(
+                    onTap: _saving ? null : _save,
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 180),
+                      opacity: _saving ? 0.6 : 1,
+                      child: Container(
+                        height: 52,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: _emeraldBtn,
+                          borderRadius: BorderRadius.circular(999),
+                          boxShadow: AppTheme.glowShadow,
                         ),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      onPressed: () => PdpaPrivacySheet.show(context),
-                      icon: const Icon(
-                        Icons.verified_user_outlined,
-                        size: 15,
-                        color: AppTheme.plum,
-                      ),
-                      label: Text(
-                        context.tr(
-                          'Read Privacy Policy (PDPA 2010)',
-                          'Baca Polisi Privasi (PDPA 2010)',
-                        ),
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.plum,
-                        ),
+                        alignment: Alignment.center,
+                        child: _saving
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    context.tr(
+                                      'Continue to SkinAI',
+                                      'Teruskan ke SkinAI',
+                                    ),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 14.2,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 7),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 17,
+                                    color: Colors.white,
+                                  ),
+                                ],
+                              ),
                       ),
                     ),
                   ),
+                  if (widget.canDismiss) ...[
+                    const SizedBox(height: 6),
+                    Center(
+                      child: TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(
+                          context.tr('Maybe later', 'Nanti dahulu'),
+                          style: const TextStyle(
+                            color: _mutedOlive,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(height: 14),
-            GradientButton(
-              label: context.tr(
-                'Continue to SkinAI →',
-                'Teruskan ke SkinAI →',
-              ),
-              loading: _saving,
-              onPressed: _save,
-            ),
-            if (widget.canDismiss) ...[
-              const SizedBox(height: 8),
-              Center(
-                child: TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(context.tr('Maybe later', 'Nanti dahulu')),
-                ),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

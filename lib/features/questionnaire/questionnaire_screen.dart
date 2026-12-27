@@ -19,6 +19,10 @@ class QuestionnaireScreen extends StatefulWidget {
 
 class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
   static const int _totalSteps = 11;
+  static const Color _inkDark = Color(0xFF142117);
+  static const Color _mutedOlive = Color(0xFF4E6251);
+  static const Color _emeraldBtn = Color(0xFF1C3A23);
+  static const Color _emeraldIcon = Color(0xFF1F3E26);
 
   bool _started = false;
   int _currentStep = 0;
@@ -245,28 +249,48 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.cream,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: Text(
-          context.tr('Skin Quiz', 'Kuiz Kulit'),
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
-        ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: LanguageToggle(),
+      body: VerdiktAuraBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              // CLEAN EDITORIAL TOP BAR
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
+                child: Row(
+                  children: [
+                    GlassCircleButton(
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      size: 38,
+                      tooltip: context.tr('Back', 'Kembali'),
+                      onTap: () => Navigator.of(context).pop(),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        context.tr('Skin Quiz', 'Kuiz Kulit'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.editorial(24, color: _inkDark),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const LanguageToggle(),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: !_started ? _buildIntro(context) : _buildQuizFlow(context),
+              ),
+            ],
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: !_started ? _buildIntro(context) : _buildQuizFlow(context),
+        ),
       ),
     );
   }
 
   Widget _buildIntro(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -275,96 +299,115 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SoftCard(
-                    gradient: AppTheme.heroGradient,
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(18),
+                  FadeSlideIn(
+                    index: 0,
+                    child: LiquidGlassBox(
+                      radius: 28,
+                      blurSigma: 30,
+                      gradient: AppTheme.emeraldGlassGradient,
+                      darkSurface: true,
+                      shadows: AppTheme.glowShadow,
+                      padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr(
+                              '2 minutes · 11 practical questions',
+                              '2 minit · 11 soalan ringkas',
+                            ),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFE5DAC0),
+                            ),
                           ),
-                          child: const Icon(
-                            Icons.auto_awesome,
-                            color: Colors.white,
-                            size: 28,
+                          const SizedBox(height: 8),
+                          Text(
+                            context.tr(
+                              'Understand your real-life skin in 2 minutes.',
+                              'Fahami kulit sebenar anda dalam 2 minit.',
+                            ),
+                            style: AppTheme.editorial(27, color: Colors.white),
                           ),
-                        ),
-                        const SizedBox(height: 18),
-                        Text(
-                          context.tr(
-                            'Understand your real-life skin in 2 minutes.',
-                            'Fahami kulit sebenar anda dalam masa 2 minit.',
+                          const SizedBox(height: 10),
+                          Text(
+                            context.tr(
+                              'No jargon needed. Just answer how your face feels in afternoon heat, aircond, and after washing.',
+                              'Tanpa istilah rumit. Cuma jawab bagaimana rasa sebenar kulit anda waktu petang, dalam aircond, dan selepas mencuci muka.',
+                            ),
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.80),
+                              fontSize: 13.2,
+                              height: 1.5,
+                            ),
                           ),
-                          style: AppTheme.display(28, color: Colors.white),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          context.tr(
-                            'No jargon needed — just answer how your face actually feels in afternoon heat, aircond, and after cleansing.',
-                            'Tanpa istilah rumit — cuma jawab bagaimana rasa sebenar kulit anda waktu petang, dalam aircond dan selepas mencuci muka.',
-                          ),
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 13.5,
-                            height: 1.5,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 22),
-                  Text(
-                    context.tr("What you'll unlock", 'Apa yang anda akan dapat'),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                  Padding(
+                    padding: const EdgeInsets.only(left: 2, bottom: 10),
+                    child: Text(
+                      context.tr('What you will get', 'Apa yang anda akan dapat'),
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: _inkDark,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  _introBenefit(
-                    Icons.face_retouching_natural,
-                    context.tr(
-                      'Skin Type & Sensitivity Profile',
-                      'Profil Jenis Kulit & Tahap Sensitiviti',
-                    ),
-                    context.tr(
-                      'Inferred from 8 everyday skin situations.',
-                      'Dianalisis daripada 8 situasi harian kulit anda.',
-                    ),
-                  ),
-                  _introBenefit(
-                    Icons.wb_twilight_rounded,
-                    context.tr(
-                      'Personalised AM / PM Routine',
-                      'Cadangan Rutin Pagi & Malam',
-                    ),
-                    context.tr(
-                      'Simple steps matched to your concerns.',
-                      'Langkah ringkas yang sesuai dengan keperluan kulit.',
+                  FadeSlideIn(
+                    index: 1,
+                    child: _introBenefit(
+                      Icons.face_retouching_natural,
+                      context.tr(
+                        'Skin Type & Sensitivity Profile',
+                        'Profil Jenis Kulit & Sensitiviti',
+                      ),
+                      context.tr(
+                        'Calculated from 8 everyday skin situations.',
+                        'Dianalisis daripada 8 situasi harian kulit anda.',
+                      ),
                     ),
                   ),
-                  _introBenefit(
-                    Icons.science_rounded,
-                    context.tr(
-                      'Watsons Product & INCI Match %',
-                      'Peratus Padanan Produk & Ramuan INCI',
+                  FadeSlideIn(
+                    index: 2,
+                    child: _introBenefit(
+                      Icons.wb_twilight_rounded,
+                      context.tr(
+                        'Personalised AM / PM Routine',
+                        'Cadangan Rutin Pagi & Malam',
+                      ),
+                      context.tr(
+                        'Simple daily steps matched to your concerns.',
+                        'Langkah ringkas yang sesuai dengan keperluan kulit.',
+                      ),
                     ),
-                    context.tr(
-                      'Ranked within your budget and category picks.',
-                      'Disusun mengikut bajet dan kategori pilihan anda.',
+                  ),
+                  FadeSlideIn(
+                    index: 3,
+                    child: _introBenefit(
+                      Icons.science_outlined,
+                      context.tr(
+                        'Watsons Product & INCI Match %',
+                        'Peratus Padanan Produk & Ramuan INCI',
+                      ),
+                      context.tr(
+                        'Ranked within your budget and category picks.',
+                        'Disusun mengikut bajet dan kategori pilihan anda.',
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          GradientButton(
-            label: context.tr('Start Skin Quiz →', 'Mula Kuiz Kulit →'),
+          const SizedBox(height: 12),
+          _pillPrimaryButton(
+            label: context.tr('Start Skin Quiz', 'Mula Kuiz Kulit'),
+            trailingIcon: Icons.arrow_forward_rounded,
             onPressed: () {
               HapticFeedback.selectionClick();
               setState(() => _started = true);
@@ -376,21 +419,26 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
   }
 
   Widget _introBenefit(IconData icon, String title, String subtitle) {
-    return SoftCard(
+    return LiquidGlassBox(
+      radius: 24,
+      blurSigma: 26,
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
       child: Row(
         children: [
           Container(
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: AppTheme.rose.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(12),
+              shape: BoxShape.circle,
+              color: Colors.white.withValues(alpha: 0.65),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.90),
+              ),
             ),
-            child: Icon(icon, color: AppTheme.plum, size: 22),
+            child: Icon(icon, color: _emeraldIcon, size: 20),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 13),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -398,16 +446,18 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.8,
+                    color: _inkDark,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
                   style: const TextStyle(
-                    fontSize: 12,
-                    color: AppTheme.muted,
+                    fontSize: 12.2,
+                    color: _mutedOlive,
+                    height: 1.35,
                   ),
                 ),
               ],
@@ -426,7 +476,7 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
       children: [
         // PROGRESS BAR
         Padding(
-          padding: const EdgeInsets.fromLTRB(22, 6, 22, 12),
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -436,9 +486,9 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                     _sectionLabel(context),
                     style: const TextStyle(
                       fontSize: 11,
-                      letterSpacing: 1.3,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.roseDeep,
+                      letterSpacing: 1.2,
+                      fontWeight: FontWeight.w700,
+                      color: _mutedOlive,
                     ),
                   ),
                   const Spacer(),
@@ -446,13 +496,13 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                     '$stepNum / $totalNum',
                     style: const TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.muted,
+                      fontWeight: FontWeight.w700,
+                      color: _emeraldBtn,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 9),
               Row(
                 children: List.generate(_totalSteps, (index) {
                   final active = index <= _currentStep;
@@ -464,8 +514,10 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                         right: index == _totalSteps - 1 ? 0 : 4,
                       ),
                       decoration: BoxDecoration(
-                        color: active ? AppTheme.plum : AppTheme.line,
-                        borderRadius: BorderRadius.circular(8),
+                        color: active
+                            ? _emeraldBtn
+                            : Colors.white.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(999),
                       ),
                     ),
                   );
@@ -499,7 +551,7 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
             },
             child: SingleChildScrollView(
               key: ValueKey(_currentStep),
-              padding: const EdgeInsets.fromLTRB(22, 10, 22, 24),
+              padding: const EdgeInsets.fromLTRB(18, 6, 18, 22),
               child: _buildStepBody(context),
             ),
           ),
@@ -507,30 +559,26 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
 
         // BOTTOM NAVIGATION
         Padding(
-          padding: const EdgeInsets.fromLTRB(22, 8, 22, 18),
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
           child: Row(
             children: [
-              OutlinedButton(
-                onPressed: _isSaving ? null : _previousStep,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(54, 54),
-                  padding: EdgeInsets.zero,
-                  shape: const CircleBorder(),
-                  backgroundColor: Colors.white,
-                ),
-                child: const Icon(Icons.arrow_back_rounded, size: 21),
+              GlassCircleButton(
+                icon: Icons.arrow_back_ios_new_rounded,
+                size: 52,
+                tooltip: context.tr('Previous', 'Sebelumnya'),
+                onTap: _isSaving ? null : _previousStep,
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: GradientButton(
-                  height: 54,
+                child: _pillPrimaryButton(
                   loading: _isSaving,
                   label: _currentStep == _totalSteps - 1
                       ? context.tr(
-                          'Reveal My Skin Story →',
-                          'Lihat Keputusan Kulit Saya →',
+                          'See My Skin Profile',
+                          'Lihat Keputusan Kulit Saya',
                         )
                       : context.tr('Continue', 'Seterusnya'),
+                  trailingIcon: Icons.arrow_forward_rounded,
                   onPressed: _isSaving ? null : _nextStep,
                 ),
               ),
@@ -549,103 +597,102 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: AppTheme.softGradient,
-            ),
-            child: Icon(q.icon, color: AppTheme.plum, size: 25),
+          LiquidGlassBox(
+            radius: 999,
+            blurSigma: 22,
+            padding: const EdgeInsets.all(12),
+            child: Icon(q.icon, color: _emeraldIcon, size: 22),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Text(
             context.tr(q.titleEn, q.titleMs),
-            style: AppTheme.display(25),
+            style: AppTheme.editorial(25, color: _inkDark),
           ),
           if (q.subtitleEn != null) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Text(
               context.tr(q.subtitleEn!, q.subtitleMs ?? q.subtitleEn!),
               style: const TextStyle(
-                fontSize: 13.5,
-                color: AppTheme.muted,
+                fontSize: 13.2,
+                color: _mutedOlive,
                 height: 1.45,
               ),
             ),
           ],
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           ...q.options.map((opt) {
             final isSelected = selected == opt.value;
-            return GestureDetector(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() => _situationAnswers[q.key] = opt.value);
-                Future.delayed(const Duration(milliseconds: 220), () {
-                  if (mounted && _isCurrentStepValid() && _currentStep < 8) {
-                    _nextStep();
-                  }
-                });
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 12),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppTheme.plum.withValues(alpha: 0.07)
-                      : Colors.white,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: isSelected ? AppTheme.plum : AppTheme.line,
-                    width: isSelected ? 1.8 : 1.1,
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 11),
+              child: Pressable(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _situationAnswers[q.key] = opt.value);
+                  Future.delayed(const Duration(milliseconds: 220), () {
+                    if (mounted && _isCurrentStepValid() && _currentStep < 8) {
+                      _nextStep();
+                    }
+                  });
+                },
+                child: LiquidGlassBox(
+                  radius: 24,
+                  blurSigma: 26,
+                  gradient: isSelected ? AppTheme.emeraldGlassGradient : null,
+                  darkSurface: isSelected,
+                  shadows: isSelected ? AppTheme.glowShadow : AppTheme.softShadow,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 15,
                   ),
-                  boxShadow: isSelected ? AppTheme.softShadow : null,
-                ),
-                child: Row(
-                  children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      width: 32,
-                      height: 32,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isSelected ? AppTheme.plum : AppTheme.cream,
-                      ),
-                      child: Text(
-                        opt.label,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: isSelected ? Colors.white : AppTheme.plum,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isSelected
+                              ? Colors.white.withValues(alpha: 0.22)
+                              : Colors.white.withValues(alpha: 0.72),
+                          border: Border.all(
+                            color: isSelected
+                                ? Colors.white.withValues(alpha: 0.45)
+                                : Colors.white.withValues(alpha: 0.90),
+                          ),
+                        ),
+                        child: Text(
+                          opt.label,
+                          style: TextStyle(
+                            fontSize: 12.2,
+                            fontWeight: FontWeight.w700,
+                            color: isSelected ? Colors.white : _emeraldBtn,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        context.tr(opt.textEn, opt.textMs),
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          height: 1.38,
-                          fontWeight:
-                              isSelected ? FontWeight.w800 : FontWeight.w600,
-                          color: AppTheme.ink,
+                      const SizedBox(width: 13),
+                      Expanded(
+                        child: Text(
+                          context.tr(opt.textEn, opt.textMs),
+                          style: TextStyle(
+                            fontSize: 14.2,
+                            height: 1.38,
+                            fontWeight:
+                                isSelected ? FontWeight.w700 : FontWeight.w600,
+                            color: isSelected ? Colors.white : _inkDark,
+                          ),
                         ),
                       ),
-                    ),
-                    if (isSelected) ...[
-                      const SizedBox(width: 8),
-                      const Icon(
-                        Icons.check_circle_rounded,
-                        color: AppTheme.plum,
-                        size: 20,
-                      ),
+                      if (isSelected) ...[
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             );
@@ -663,7 +710,7 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
               'Your current basic routine',
               'Rutin asas anda sekarang',
             ),
-            style: AppTheme.display(25),
+            style: AppTheme.editorial(25, color: _inkDark),
           ),
           const SizedBox(height: 8),
           Text(
@@ -671,17 +718,24 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
               'Tell us what you already have on your shelf so we can spot routine gaps.',
               'Beritahu kami produk asas yang anda sudah gunakan sekarang.',
             ),
-            style: const TextStyle(fontSize: 13.5, color: AppTheme.muted),
+            style: const TextStyle(
+              fontSize: 13.2,
+              color: _mutedOlive,
+              height: 1.42,
+            ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 18),
           ..._skincareRoutine.keys.map((product) {
             final label = product == 'Cleanser'
                 ? context.tr('Cleanser', 'Pencuci Muka')
                 : (product == 'Moisturiser'
                     ? context.tr('Moisturiser', 'Pelembap')
                     : context.tr('Sunscreen', 'Pelindung UV'));
-            return SoftCard(
-              margin: const EdgeInsets.only(bottom: 14),
+            return LiquidGlassBox(
+              radius: 24,
+              blurSigma: 26,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -696,8 +750,9 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                             'Adakah anda sedang menggunakan $label?',
                           ),
                           style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14.2,
+                            color: _inkDark,
                           ),
                         ),
                       ),
@@ -709,20 +764,13 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                     runSpacing: 8,
                     children: QuestionnaireData.routineOptions.map((option) {
                       final selected = _skincareRoutine[product] == option;
-                      return ChoiceChip(
-                        label: Text(_translateSimpleOption(context, option)),
+                      return _glassOptionPill(
+                        label: _translateSimpleOption(context, option),
                         selected: selected,
-                        onSelected: (_) {
+                        onTap: () {
                           HapticFeedback.selectionClick();
                           setState(() => _skincareRoutine[product] = option);
                         },
-                        selectedColor: AppTheme.plum,
-                        backgroundColor: AppTheme.cream,
-                        showCheckmark: false,
-                        labelStyle: TextStyle(
-                          color: selected ? Colors.white : AppTheme.ink,
-                          fontWeight: FontWeight.w700,
-                        ),
                       );
                     }).toList(),
                   ),
@@ -743,7 +791,7 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
               'What are you looking to buy?',
               'Apakah produk yang anda ingin cari?',
             ),
-            style: AppTheme.display(25),
+            style: AppTheme.editorial(25, color: _inkDark),
           ),
           const SizedBox(height: 8),
           Text(
@@ -751,131 +799,143 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
               'Pick one or more categories, your budget, and any ingredients you prefer to avoid.',
               'Pilih satu atau lebih kategori, bajet pilihan, dan bahan yang ingin dielakkan.',
             ),
-            style: const TextStyle(fontSize: 13.5, color: AppTheme.muted),
+            style: const TextStyle(
+              fontSize: 13.2,
+              color: _mutedOlive,
+              height: 1.42,
+            ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           ...QuestionnaireData.productCategories.map((cat) {
             final selected = _selectedCategories.contains(cat.name);
-            return GestureDetector(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() {
-                  if (!_selectedCategories.remove(cat.name)) {
-                    _selectedCategories.add(cat.name);
-                  }
-                });
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(13),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? AppTheme.plum.withValues(alpha: 0.07)
-                      : Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: selected ? AppTheme.plum : AppTheme.line,
-                    width: selected ? 1.6 : 1,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    ProductThumb(category: cat.name, size: 42, radius: 13),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.tr(cat.name, cat.nameMs),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14.5,
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Pressable(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    if (!_selectedCategories.remove(cat.name)) {
+                      _selectedCategories.add(cat.name);
+                    }
+                  });
+                },
+                child: LiquidGlassBox(
+                  radius: 24,
+                  blurSigma: 26,
+                  gradient: selected ? AppTheme.emeraldGlassGradient : null,
+                  darkSurface: selected,
+                  padding: const EdgeInsets.all(13),
+                  child: Row(
+                    children: [
+                      ProductThumb(category: cat.name, size: 42, radius: 13),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.tr(cat.name, cat.nameMs),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14.2,
+                                color: selected ? Colors.white : _inkDark,
+                              ),
                             ),
-                          ),
-                          Text(
-                            context.tr(cat.descEn, cat.descMs),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppTheme.muted,
+                            Text(
+                              context.tr(cat.descEn, cat.descMs),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: selected
+                                    ? Colors.white.withValues(alpha: 0.78)
+                                    : _mutedOlive,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    Icon(
-                      selected
-                          ? Icons.check_circle_rounded
-                          : Icons.circle_outlined,
-                      color: selected ? AppTheme.plum : AppTheme.line,
-                    ),
-                  ],
+                      Icon(
+                        selected
+                            ? Icons.check_circle_rounded
+                            : Icons.circle_outlined,
+                        color: selected
+                            ? Colors.white
+                            : _mutedOlive.withValues(alpha: 0.55),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );
           }),
-          const SizedBox(height: 18),
-          Text(
-            context.tr(
-              'Preferred budget per product',
-              'Bajet pilihan bagi setiap produk',
-            ),
-            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: QuestionnaireData.budgetOptions.map((option) {
-              final selected = _budget == option;
-              return ChoiceChip(
-                label: Text(_translateSimpleOption(context, option)),
-                selected: selected,
-                onSelected: (_) {
-                  HapticFeedback.selectionClick();
-                  setState(() => _budget = option);
-                },
-                selectedColor: AppTheme.plum,
-                backgroundColor: Colors.white,
-                showCheckmark: false,
-                labelStyle: TextStyle(
-                  color: selected ? Colors.white : AppTheme.ink,
-                  fontWeight: FontWeight.w700,
+          const SizedBox(height: 14),
+          LiquidGlassBox(
+            radius: 24,
+            blurSigma: 26,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.tr(
+                    'Preferred budget per product',
+                    'Bajet pilihan bagi setiap produk',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: _inkDark,
+                  ),
                 ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            context.tr(
-              'Ingredients to avoid (optional)',
-              'Ramuan ingin dielakkan (pilihan)',
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: QuestionnaireData.budgetOptions.map((option) {
+                    final selected = _budget == option;
+                    return _glassOptionPill(
+                      label: _translateSimpleOption(context, option),
+                      selected: selected,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => _budget = option);
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  context.tr(
+                    'Ingredients to avoid (optional)',
+                    'Ramuan ingin dielakkan (pilihan)',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: _inkDark,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: QuestionnaireData.avoidOptions.map((opt) {
+                    final selected = _avoidIngredients.contains(opt);
+                    return _glassOptionPill(
+                      label: _translateSimpleOption(context, opt),
+                      selected: selected,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          if (!_avoidIngredients.remove(opt)) {
+                            _avoidIngredients.add(opt);
+                          }
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+              ],
             ),
-            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: QuestionnaireData.avoidOptions.map((opt) {
-              final selected = _avoidIngredients.contains(opt);
-              return FilterChip(
-                label: Text(_translateSimpleOption(context, opt)),
-                selected: selected,
-                onSelected: (_) {
-                  HapticFeedback.selectionClick();
-                  setState(() {
-                    if (!_avoidIngredients.remove(opt)) {
-                      _avoidIngredients.add(opt);
-                    }
-                  });
-                },
-                selectedColor: AppTheme.rose.withValues(alpha: 0.3),
-                backgroundColor: Colors.white,
-                checkmarkColor: AppTheme.plum,
-              );
-            }).toList(),
           ),
         ],
       );
@@ -887,22 +947,29 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
       children: [
         Text(
           context.tr(
-            'Last one — your daily sun habits',
-            'Terakhir — tabiat cahaya matahari harian anda',
+            'Your daily sun habits',
+            'Tabiat cahaya matahari harian anda',
           ),
-          style: AppTheme.display(25),
+          style: AppTheme.editorial(25, color: _inkDark),
         ),
         const SizedBox(height: 8),
         Text(
           context.tr(
-            'Helps us match UV protection that fits Malaysian heat & outdoor hours.',
+            'Helps us match UV protection that fits Malaysian heat and outdoor hours.',
             'Membantu kami memadankan perlindungan UV yang sesuai dengan gaya hidup anda.',
           ),
-          style: const TextStyle(fontSize: 13.5, color: AppTheme.muted),
+          style: const TextStyle(
+            fontSize: 13.2,
+            color: _mutedOlive,
+            height: 1.42,
+          ),
         ),
-        const SizedBox(height: 22),
-        SoftCard(
-          margin: const EdgeInsets.only(bottom: 16),
+        const SizedBox(height: 20),
+        LiquidGlassBox(
+          radius: 24,
+          blurSigma: 26,
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -912,8 +979,9 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                   'Berapa kerap anda berada di luar bawah cahaya matahari?',
                 ),
                 style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                  color: _inkDark,
                 ),
               ),
               const SizedBox(height: 12),
@@ -922,27 +990,23 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                 runSpacing: 8,
                 children: QuestionnaireData.outdoorOptions.map((option) {
                   final selected = _outdoorExposure == option;
-                  return ChoiceChip(
-                    label: Text(_translateSimpleOption(context, option)),
+                  return _glassOptionPill(
+                    label: _translateSimpleOption(context, option),
                     selected: selected,
-                    onSelected: (_) {
+                    onTap: () {
                       HapticFeedback.selectionClick();
                       setState(() => _outdoorExposure = option);
                     },
-                    selectedColor: AppTheme.plum,
-                    backgroundColor: AppTheme.cream,
-                    showCheckmark: false,
-                    labelStyle: TextStyle(
-                      color: selected ? Colors.white : AppTheme.ink,
-                      fontWeight: FontWeight.w700,
-                    ),
                   );
                 }).toList(),
               ),
             ],
           ),
         ),
-        SoftCard(
+        LiquidGlassBox(
+          radius: 24,
+          blurSigma: 26,
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -952,8 +1016,9 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                   'Berapa kerap anda memakai sunscreen apabila keluar?',
                 ),
                 style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                  color: _inkDark,
                 ),
               ),
               const SizedBox(height: 12),
@@ -962,20 +1027,13 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                 runSpacing: 8,
                 children: QuestionnaireData.sunscreenOptions.map((option) {
                   final selected = _sunscreenOutdoorUse == option;
-                  return ChoiceChip(
-                    label: Text(_translateSimpleOption(context, option)),
+                  return _glassOptionPill(
+                    label: _translateSimpleOption(context, option),
                     selected: selected,
-                    onSelected: (_) {
+                    onTap: () {
                       HapticFeedback.selectionClick();
                       setState(() => _sunscreenOutdoorUse = option);
                     },
-                    selectedColor: AppTheme.plum,
-                    backgroundColor: AppTheme.cream,
-                    showCheckmark: false,
-                    labelStyle: TextStyle(
-                      color: selected ? Colors.white : AppTheme.ink,
-                      fontWeight: FontWeight.w700,
-                    ),
                   );
                 }).toList(),
               ),
@@ -983,6 +1041,89 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _glassOptionPill({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Pressable(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: BoxDecoration(
+          color: selected ? _emeraldBtn : Colors.white.withValues(alpha: 0.72),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected
+                ? _emeraldBtn
+                : Colors.white.withValues(alpha: 0.92),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.6,
+            fontWeight: FontWeight.w700,
+            color: selected ? Colors.white : _inkDark,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _pillPrimaryButton({
+    required String label,
+    required VoidCallback? onPressed,
+    IconData? trailingIcon,
+    bool loading = false,
+  }) {
+    final enabled = onPressed != null && !loading;
+    return Pressable(
+      onTap: enabled ? onPressed : null,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 180),
+        opacity: enabled ? 1 : 0.55,
+        child: Container(
+          height: 52,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: _emeraldBtn,
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: enabled ? AppTheme.glowShadow : null,
+          ),
+          alignment: Alignment.center,
+          child: loading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: Colors.white,
+                  ),
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14.2,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (trailingIcon != null) ...[
+                      const SizedBox(width: 7),
+                      Icon(trailingIcon, size: 17, color: Colors.white),
+                    ],
+                  ],
+                ),
+        ),
+      ),
     );
   }
 }

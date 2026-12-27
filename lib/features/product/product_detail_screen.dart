@@ -16,6 +16,11 @@ import '../ingredients/ingredient_analysis_screen.dart';
 import '../routine/routine_calendar_screen.dart';
 
 class ProductDetailScreen extends StatelessWidget {
+  static const Color _ink = Color(0xFF142117);
+  static const Color _muted = Color(0xFF4E6251);
+  static const Color _pine = Color(0xFF1C3A23);
+  static const Color _forest = Color(0xFF254D2E);
+
   final Product product;
   final String? skinType;
   final String? sensitivity;
@@ -89,12 +94,12 @@ class ProductDetailScreen extends StatelessWidget {
       SnackBar(
         content: Text(
           context.tr(
-            'Added to your $periodLabel routine!',
-            'Ditambah ke rutin $periodLabel anda!',
+            'Added to your $periodLabel routine.',
+            'Ditambah ke rutin $periodLabel anda.',
           ),
         ),
         action: SnackBarAction(
-          label: context.tr('Calendar →', 'Kalendar →'),
+          label: context.tr('Routine →', 'Rutin →'),
           textColor: const Color(0xFFD8F3D0),
           onPressed: () {
             Navigator.push(
@@ -132,570 +137,719 @@ class ProductDetailScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppTheme.cream,
+      extendBody: true,
       body: VerdiktAuraBackdrop(
-        child: CustomScrollView(
-          slivers: [
-            SliverAppBar(
-              expandedHeight: 230,
-              pinned: true,
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              actions: const [
-                Padding(
-                  padding: EdgeInsets.only(right: 16),
-                  child: LanguageToggle(),
-                ),
-              ],
-              flexibleSpace: FlexibleSpaceBar(
-                background: SafeArea(
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const SizedBox(height: 24),
-                        LiquidGlassBox(
-                          radius: 30,
-                          padding: const EdgeInsets.all(8),
-                          child: ProductThumb(
-                            category: product.category,
-                            imageUrl: product.imageUrl,
-                            size: 98,
-                            radius: 24,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        TagChip(
-                          label: product.category,
-                          color: AppTheme.plum,
-                        ),
-                      ],
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              // TRANSPARENT LIQUID GLASS HEADER
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
+                child: Row(
+                  children: [
+                    GlassCircleButton(
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      size: 38,
+                      onTap: () => Navigator.maybePop(context),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        context.tr('Product Details', 'Butiran Produk'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.editorial(23, color: _ink),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const LanguageToggle(),
+                  ],
                 ),
               ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  // HEADER & PRICE
-                  FadeSlideIn(
-                    index: 0,
-                    child: SoftCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      product.brand.toUpperCase(),
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 1.1,
-                                        color: AppTheme.roseDeep,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      product.name,
-                                      style: AppTheme.display(22),
-                                    ),
+
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(18, 6, 18, 176),
+                  children: [
+                    // 1. PRODUCT PEDESTAL + CORE DETAILS
+                    FadeSlideIn(
+                      index: 0,
+                      child: LiquidGlassBox(
+                        radius: 28,
+                        blurSigma: 28,
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Frosted gallery pedestal for product photo
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(vertical: 20),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    Colors.white.withValues(alpha: 0.72),
+                                    const Color(0xFFDCECD9)
+                                        .withValues(alpha: 0.34),
                                   ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                borderRadius: BorderRadius.circular(22),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.82),
                                 ),
                               ),
-                              const SizedBox(width: 12),
-                              GestureDetector(
-                                onTap: () => ScoreInfoSheet.show(
-                                  context,
-                                  matchPercent: product.matchPercent,
-                                  suitabilityScore: report.suitabilityScore,
-                                  reasons: product.recommendationReasons,
-                                  hasProfile: hasProfile,
+                              child: Column(
+                                children: [
+                                  ProductThumb(
+                                    category: product.category,
+                                    imageUrl: product.imageUrl,
+                                    size: 112,
+                                    radius: 22,
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 11,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _pine.withValues(alpha: 0.10),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      product.category,
+                                      style: const TextStyle(
+                                        fontSize: 11.2,
+                                        fontWeight: FontWeight.w700,
+                                        color: _forest,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        product.brand.toUpperCase(),
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 1.0,
+                                          color: _muted,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        product.name,
+                                        style: AppTheme.editorial(
+                                          22,
+                                          color: _ink,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                child: hasProfile && product.matchPercent > 0
-                                    ? Column(
-                                        children: [
-                                          ScoreRing(
-                                            percent:
-                                                product.matchPercent.toDouble(),
-                                            size: 68,
-                                            stroke: 6.5,
-                                            color: AppTheme.plum,
+                                const SizedBox(width: 12),
+                                GestureDetector(
+                                  onTap: () => ScoreInfoSheet.show(
+                                    context,
+                                    matchPercent: product.matchPercent,
+                                    suitabilityScore: report.suitabilityScore,
+                                    reasons: product.recommendationReasons,
+                                    hasProfile: hasProfile,
+                                  ),
+                                  child: hasProfile && product.matchPercent > 0
+                                      ? Column(
+                                          children: [
+                                            ScoreRing(
+                                              percent: product.matchPercent
+                                                  .toDouble(),
+                                              size: 66,
+                                              stroke: 6,
+                                              color: _pine,
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  context.tr(
+                                                    'Match',
+                                                    'Padanan',
+                                                  ),
+                                                  style: const TextStyle(
+                                                    fontSize: 10.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: _forest,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 3),
+                                                const Icon(
+                                                  Icons.info_outline_rounded,
+                                                  size: 12,
+                                                  color: _forest,
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        )
+                                      : Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 11,
+                                            vertical: 9,
                                           ),
-                                          const SizedBox(height: 4),
-                                          Row(
-                                            mainAxisSize: MainAxisSize.min,
+                                          decoration: BoxDecoration(
+                                            color:
+                                                _pine.withValues(alpha: 0.09),
+                                            borderRadius:
+                                                BorderRadius.circular(16),
+                                          ),
+                                          child: Column(
                                             children: [
+                                              const Icon(
+                                                Icons.quiz_outlined,
+                                                size: 18,
+                                                color: _pine,
+                                              ),
+                                              const SizedBox(height: 3),
                                               Text(
                                                 context.tr(
-                                                  'Skin Match',
-                                                  'Padanan Kulit',
+                                                  'Take Quiz\nfor Match %',
+                                                  'Jawab Kuiz\nuntuk %',
                                                 ),
+                                                textAlign: TextAlign.center,
                                                 style: const TextStyle(
-                                                  fontSize: 10.5,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: AppTheme.plum,
+                                                  fontSize: 9.8,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: _pine,
+                                                  height: 1.2,
                                                 ),
-                                              ),
-                                              const SizedBox(width: 3),
-                                              const Icon(
-                                                Icons.info_outline_rounded,
-                                                size: 12,
-                                                color: AppTheme.plum,
                                               ),
                                             ],
                                           ),
-                                        ],
-                                      )
-                                    : Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 8,
                                         ),
-                                        decoration: BoxDecoration(
-                                          color: AppTheme.plum
-                                              .withValues(alpha: 0.09),
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                        ),
-                                        child: Column(
-                                          children: [
-                                            const Icon(
-                                              Icons.quiz_outlined,
-                                              size: 18,
-                                              color: AppTheme.plum,
-                                            ),
-                                            const SizedBox(height: 3),
-                                            Text(
-                                              context.tr(
-                                                'Take Quiz\nfor Match %',
-                                                'Jawab Kuiz\nuntuk %',
-                                              ),
-                                              textAlign: TextAlign.center,
-                                              style: const TextStyle(
-                                                fontSize: 9.8,
-                                                fontWeight: FontWeight.w800,
-                                                color: AppTheme.plum,
-                                                height: 1.2,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                              ),
-                            ],
-                          ),
-                        const SizedBox(height: 16),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              product.priceRM != null
-                                  ? 'RM ${product.priceRM!.toStringAsFixed(2)}'
-                                  : context.tr(
-                                      'Price TBA',
-                                      'Harga belum tersedia',
-                                    ),
-                              style: const TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.plum,
-                              ),
+                                ),
+                              ],
                             ),
-                            if (hasDiscount) ...[
-                              const SizedBox(width: 10),
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 3),
-                                child: Text(
-                                  'RM ${product.regularPriceRM!.toStringAsFixed(2)}',
+                            const SizedBox(height: 16),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  product.priceRM != null
+                                      ? 'RM ${product.priceRM!.toStringAsFixed(2)}'
+                                      : context.tr(
+                                          'Price TBA',
+                                          'Harga belum tersedia',
+                                        ),
                                   style: const TextStyle(
-                                    fontSize: 14,
-                                    color: AppTheme.muted,
-                                    decoration: TextDecoration.lineThrough,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            const Spacer(),
-                            if (product.productSize.isNotEmpty)
-                              TagChip(
-                                label: product.productSize,
-                                color: AppTheme.muted,
-                              ),
-                          ],
-                        ),
-                        if (product.listedSkinType.isNotEmpty) ...[
-                          const SizedBox(height: 14),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              TagChip(
-                                label:
-                                    '${context.tr('For', 'Untuk')}: ${product.listedSkinType}',
-                                color: AppTheme.plumLight,
-                                icon: Icons.face_retouching_natural,
-                              ),
-                              if (hasQuizReason)
-                                TagChip(
-                                  label: context.tr(
-                                    'Quiz Match',
-                                    'Padanan Kuiz',
-                                  ),
-                                  color: AppTheme.plum,
-                                  icon: Icons.assignment_turned_in_outlined,
-                                ),
-                              if (hasAiReason)
-                                TagChip(
-                                  label: context.tr(
-                                    'AI Scan Match',
-                                    'Padanan AI',
-                                  ),
-                                  color: AppTheme.success,
-                                  icon: Icons.center_focus_strong,
-                                ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-
-                // WHY IT MATCHES YOU
-                if (product.recommendationReasons.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  FadeSlideIn(
-                    index: 1,
-                    child: SoftCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.auto_awesome,
-                                color: AppTheme.roseDeep,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  context.tr(
-                                    'Why It Matches Your Skin',
-                                    'Kenapa Produk Ini Sesuai',
-                                  ),
-                                  style: const TextStyle(
-                                    fontSize: 16,
+                                    fontSize: 23,
                                     fontWeight: FontWeight.w800,
+                                    color: _pine,
                                   ),
                                 ),
-                              ),
-                              GestureDetector(
-                                onTap: () => ScoreInfoSheet.show(
-                                  context,
-                                  matchPercent: product.matchPercent,
-                                  suitabilityScore: report.suitabilityScore,
-                                  reasons: product.recommendationReasons,
-                                  hasProfile: hasProfile,
-                                ),
-                                child: TagChip(
-                                  label: context.tr(
-                                    'How % works',
-                                    'Cara kira %',
-                                  ),
-                                  color: AppTheme.plum,
-                                  icon: Icons.info_outline_rounded,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          ...product.recommendationReasons.map(
-                            (reason) => Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Icon(
-                                    reason.startsWith('AI face scan:')
-                                        ? Icons.center_focus_strong
-                                        : Icons.check_circle_rounded,
-                                    size: 17,
-                                    color: reason.startsWith('AI face scan:')
-                                        ? AppTheme.success
-                                        : AppTheme.plum,
-                                  ),
+                                if (hasDiscount) ...[
                                   const SizedBox(width: 10),
-                                  Expanded(
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 3),
                                     child: Text(
-                                      reason,
+                                      'RM ${product.regularPriceRM!.toStringAsFixed(2)}',
                                       style: const TextStyle(
                                         fontSize: 13.5,
-                                        height: 1.4,
+                                        color: _muted,
+                                        decoration: TextDecoration.lineThrough,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                const Spacer(),
+                                if (product.productSize.isNotEmpty)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.65),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      product.productSize,
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: _muted,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            if (product.listedSkinType.isNotEmpty ||
+                                hasQuizReason ||
+                                hasAiReason) ...[
+                              const SizedBox(height: 14),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  if (product.listedSkinType.isNotEmpty)
+                                    _metaPill(
+                                      label:
+                                          '${context.tr('For', 'Untuk')}: ${product.listedSkinType}',
+                                      color: _forest,
+                                    ),
+                                  if (hasQuizReason)
+                                    _metaPill(
+                                      label: context.tr(
+                                        'Quiz Match',
+                                        'Padanan Kuiz',
+                                      ),
+                                      color: _pine,
+                                    ),
+                                  if (hasAiReason)
+                                    _metaPill(
+                                      label: context.tr(
+                                        'AI Scan Match',
+                                        'Padanan AI',
+                                      ),
+                                      color: AppTheme.success,
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    // 2. WHY IT MATCHES YOU (FOCAL SMOKED-EMERALD GLASS)
+                    if (product.recommendationReasons.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      FadeSlideIn(
+                        index: 1,
+                        child: LiquidGlassBox(
+                          radius: 28,
+                          blurSigma: 30,
+                          gradient: AppTheme.emeraldGlassGradient,
+                          darkSurface: true,
+                          shadows: AppTheme.glowShadow,
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      context.tr(
+                                        'Why It Fits Your Skin',
+                                        'Kenapa Produk Ini Sesuai',
+                                      ),
+                                      style: AppTheme.editorial(
+                                        20,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  GestureDetector(
+                                    onTap: () => ScoreInfoSheet.show(
+                                      context,
+                                      matchPercent: product.matchPercent,
+                                      suitabilityScore: report.suitabilityScore,
+                                      reasons: product.recommendationReasons,
+                                      hasProfile: hasProfile,
+                                    ),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.16),
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                        border: Border.all(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.28),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.info_outline_rounded,
+                                            size: 13,
+                                            color: Color(0xFFE5DAC0),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            context.tr(
+                                              'How % works',
+                                              'Cara kira %',
+                                            ),
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFFE5DAC0),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
+                              const SizedBox(height: 14),
+                              ...product.recommendationReasons.map(
+                                (reason) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 9),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        reason.startsWith('AI face scan:')
+                                            ? Icons.center_focus_strong_rounded
+                                            : Icons.check_circle_outline_rounded,
+                                        size: 17,
+                                        color: const Color(0xFFD8F3D0),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          reason,
+                                          style: TextStyle(
+                                            fontSize: 13.2,
+                                            height: 1.42,
+                                            color: Colors.white
+                                                .withValues(alpha: 0.90),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                ],
+                    ],
 
-                // INGREDIENT INTELLIGENCE PREVIEW CARD
-                const SizedBox(height: 16),
-                FadeSlideIn(
-                  index: 2,
-                  child: SoftCard(
-                    onTap: () => _openIngredients(context),
-                    gradient: AppTheme.softGradient,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: const Icon(
-                                Icons.science_rounded,
-                                color: AppTheme.plum,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                    // 3. INGREDIENT ANALYSIS PREVIEW CARD
+                    const SizedBox(height: 16),
+                    FadeSlideIn(
+                      index: 2,
+                      child: Pressable(
+                        onTap: () => _openIngredients(context),
+                        child: LiquidGlassBox(
+                          radius: 26,
+                          blurSigma: 26,
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
                                 children: [
-                                  Text(
-                                    context.tr(
-                                      'Ingredient Intelligence',
-                                      'Analisis Pintar Ramuan',
+                                  Container(
+                                    width: 42,
+                                    height: 42,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color:
+                                          Colors.white.withValues(alpha: 0.70),
+                                      border: Border.all(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.90),
+                                      ),
                                     ),
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w800,
+                                    child: const Icon(
+                                      Icons.science_outlined,
+                                      color: _pine,
+                                      size: 20,
                                     ),
                                   ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          context.tr(
+                                            'Ingredient Breakdown',
+                                            'Analisis Ramuan',
+                                          ),
+                                          style: const TextStyle(
+                                            fontSize: 15.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: _ink,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          context.tr(
+                                            '${report.totalCount} ingredients · Suitability ${report.suitabilityScore}/100',
+                                            '${report.totalCount} ramuan · Kesesuaian ${report.suitabilityScore}/100',
+                                          ),
+                                          style: const TextStyle(
+                                            fontSize: 12.2,
+                                            color: _muted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.arrow_forward_ios_rounded,
+                                    size: 15,
+                                    color: _forest,
+                                  ),
+                                ],
+                              ),
+                              if (report.keyActives.isNotEmpty) ...[
+                                const SizedBox(height: 14),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: report.keyActives
+                                      .take(4)
+                                      .map(
+                                        (a) => _metaPill(
+                                          label: a.displayName,
+                                          color: AppTheme.success,
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                              ],
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  _metaPill(
+                                    label: report.watchOuts.isEmpty
+                                        ? context.tr(
+                                            '0 watch-outs',
+                                            '0 isu sensitiviti',
+                                          )
+                                        : context.tr(
+                                            '${report.watchOuts.length} watch-out(s)',
+                                            '${report.watchOuts.length} perhatian',
+                                          ),
+                                    color: report.watchOuts.isEmpty
+                                        ? AppTheme.success
+                                        : AppTheme.warning,
+                                  ),
+                                  const Spacer(),
                                   Text(
                                     context.tr(
-                                      '${report.totalCount} ingredients · Suitability ${report.suitabilityScore}/100',
-                                      '${report.totalCount} ramuan · Kesesuaian ${report.suitabilityScore}/100',
+                                      'Inspect full INCI →',
+                                      'Lihat INCI penuh →',
                                     ),
                                     style: const TextStyle(
-                                      fontSize: 12.5,
-                                      color: AppTheme.muted,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: _forest,
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
-                            const Icon(
-                              Icons.arrow_forward_ios_rounded,
-                              size: 16,
-                              color: AppTheme.plum,
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                        if (report.keyActives.isNotEmpty) ...[
-                          const SizedBox(height: 14),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: report.keyActives
-                                .take(4)
-                                .map(
-                                  (a) => TagChip(
-                                    label: a.displayName,
-                                    color: AppTheme.success,
-                                    icon: Icons.bolt_rounded,
+                      ),
+                    ),
+
+                    // 4. DESCRIPTION & HOW TO USE
+                    if (product.description.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      FadeSlideIn(
+                        index: 3,
+                        child: LiquidGlassBox(
+                          radius: 24,
+                          blurSigma: 26,
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.tr(
+                                  'About This Product',
+                                  'Tentang Produk',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: _ink,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                product.description,
+                                style: const TextStyle(
+                                  fontSize: 13.4,
+                                  color: _muted,
+                                  height: 1.55,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+
+                    if (product.howToUse.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      FadeSlideIn(
+                        index: 4,
+                        child: LiquidGlassBox(
+                          radius: 24,
+                          blurSigma: 26,
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.tr('How To Use', 'Cara Penggunaan'),
+                                style: const TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: _ink,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                product.howToUse,
+                                style: const TextStyle(
+                                  fontSize: 13.4,
+                                  color: _muted,
+                                  height: 1.55,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+
+                    if (product.warnings.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      FadeSlideIn(
+                        index: 5,
+                        child: LiquidGlassBox(
+                          radius: 24,
+                          blurSigma: 26,
+                          padding: const EdgeInsets.all(16),
+                          border: Border.all(
+                            color: AppTheme.warning.withValues(alpha: 0.35),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.info_outline_rounded,
+                                color: AppTheme.warning,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  product.warnings,
+                                  style: const TextStyle(
+                                    fontSize: 12.6,
+                                    color: _muted,
+                                    height: 1.48,
                                   ),
-                                )
-                                .toList(),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            TagChip(
-                              label: report.watchOuts.isEmpty
-                                  ? context.tr(
-                                      '0 Watch-outs (Clean)',
-                                      '0 Isu Sensitiviti',
-                                    )
-                                  : context.tr(
-                                      '${report.watchOuts.length} Watch-out(s)',
-                                      '${report.watchOuts.length} Perhatian',
-                                    ),
-                              color: report.watchOuts.isEmpty
-                                  ? AppTheme.success
-                                  : AppTheme.warning,
-                            ),
-                            const Spacer(),
-                            Text(
-                              context.tr(
-                                'Tap to decode full INCI →',
-                                'Tekan untuk analisis penuh →',
-                              ),
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.plum,
-                              ),
-                            ),
-                          ],
                         ),
-                      ],
-                    ),
-                  ),
+                      ),
+                    ],
+                  ],
                 ),
-
-                // DESCRIPTION & HOW TO USE
-                if (product.description.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  FadeSlideIn(
-                    index: 3,
-                    child: SoftCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.tr('About This Product', 'Tentang Produk'),
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            product.description,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              color: AppTheme.muted,
-                              height: 1.55,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-
-                if (product.howToUse.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  FadeSlideIn(
-                    index: 4,
-                    child: SoftCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.tr('How To Use', 'Cara Penggunaan'),
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            product.howToUse,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              color: AppTheme.muted,
-                              height: 1.55,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-
-                if (product.warnings.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  FadeSlideIn(
-                    index: 5,
-                    child: SoftCard(
-                      border: Border.all(
-                        color: AppTheme.warning.withValues(alpha: 0.35),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.info_outline,
-                            color: AppTheme.warning,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              product.warnings,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                color: AppTheme.muted,
-                                height: 1.45,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ]),
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
       ),
       bottomNavigationBar: SafeArea(
+        top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           child: LiquidGlassBox(
-            radius: 20,
-            padding: const EdgeInsets.all(10),
+            radius: 28,
+            blurSigma: 28,
+            padding: const EdgeInsets.all(12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                GradientButton(
-                  height: 46,
-                  label: context.tr(
-                    'Add to My AM / PM Routine',
-                    'Tambah ke Rutin Pagi & Malam',
+                Pressable(
+                  onTap: () => _addToRoutine(context),
+                  child: Container(
+                    height: 46,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: _pine,
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: AppTheme.glowShadow,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.calendar_month_rounded,
+                          size: 18,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          context.tr(
+                            'Add to AM / PM Routine',
+                            'Tambah ke Rutin AM / PM',
+                          ),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13.8,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  icon: Icons.calendar_month_rounded,
-                  onPressed: () => _addToRoutine(context),
                 ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _openIngredients(context),
-                        icon: const Icon(Icons.science_outlined, size: 17),
-                        label: Text(context.tr('Ingredients', 'Ramuan')),
+                      child: _dockSecondaryButton(
+                        icon: Icons.science_outlined,
+                        label: context.tr('Ingredients', 'Ramuan'),
+                        onTap: () => _openIngredients(context),
                       ),
                     ),
                     if (product.sourceUrl.isNotEmpty) ...[
                       const SizedBox(width: 8),
                       Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _openWatsons(context),
-                          icon: const Icon(Icons.open_in_new_rounded, size: 17),
-                          label: Text(context.tr('Watsons ↗', 'Watsons ↗')),
+                        child: _dockSecondaryButton(
+                          icon: Icons.open_in_new_rounded,
+                          label: 'Watsons',
+                          onTap: () => _openWatsons(context),
                         ),
                       ),
                     ],
@@ -704,6 +858,60 @@ class ProductDetailScreen extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _metaPill({required String label, required Color color}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11.4,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    );
+  }
+
+  Widget _dockSecondaryButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        height: 40,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.64),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.90),
+            width: 1.15,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 16, color: _pine),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12.8,
+                fontWeight: FontWeight.w700,
+                color: _pine,
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/liquid_glass_shader.dart';
 import '../../models/product.dart';
 import '../../services/guest_profile_storage.dart';
 import '../../services/product_data_service.dart';
@@ -45,6 +47,10 @@ class SkinAssistantSheet extends StatefulWidget {
 }
 
 class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
+  static const Color _inkDark = Color(0xFF142117);
+  static const Color _mutedOlive = Color(0xFF4E6251);
+  static const Color _emeraldBtn = Color(0xFF1C3A23);
+
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
 
@@ -98,8 +104,8 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
         _ChatMsg(
           isUser: false,
           text: isMalay
-              ? 'Hai$name! Saya Penasihat Skincare SkinAI. Awak boleh berbual panjang dengan saya tentang cara jaga kulit (berminyak, kering, jerawat, kusam), semak ramuan INCI, tanya langkah seterusnya, atau cari produk Watsons Malaysia ikut bajet RM!'
-              : 'Hi$name! I\'m your SkinAI Skincare Advisor. Chat with me naturally about how to care for your skin (oily, dry, acne, redness, dullness), INCI ingredients, follow-up steps, or Watsons Malaysia picks within your RM budget!',
+              ? 'Hai$name. Saya Penasihat Skincare SkinAI. Anda boleh bertanya tentang penjagaan kulit (berminyak, kering, jerawat, kusam), semak ramuan INCI, susunan rutin, atau cadangan produk Watsons Malaysia mengikut bajet RM.'
+              : 'Hi$name. I am your SkinAI Skincare Advisor. Ask me about daily care for oily, dry, acne-prone, or sensitive skin, INCI ingredients, routine order, or Watsons Malaysia picks within your RM budget.',
           chips: isMalay
               ? [
                   'Cara jaga kulit berminyak',
@@ -218,249 +224,342 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    final height = MediaQuery.of(context).size.height * 0.84;
+    final height = MediaQuery.of(context).size.height * 0.86;
 
-    return Container(
-      height: height,
-      padding: EdgeInsets.only(bottom: bottomInset),
-      decoration: const BoxDecoration(
-        color: AppTheme.cream,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-      ),
-      child: Column(
-        children: [
-          // CLEAN HEADER (No developer Gemini API key settings icon!)
-          Container(
-            padding: const EdgeInsets.fromLTRB(20, 14, 10, 14),
-            decoration: const BoxDecoration(
-              gradient: AppTheme.heroGradient,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(15),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.28),
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: const SkinBotAvatar(size: 40),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.tr(
-                          'SkinAI Skincare Advisor',
-                          'Penasihat Skincare SkinAI',
-                        ),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        context.tr(
-                          'Smart Skincare Knowledge • 356 Watsons MY & INCI',
-                          'Pengetahuan Skincare AI • 356 Produk Watsons MY',
-                        ),
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded, color: Colors.white),
-                ),
-              ],
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+      child: BackdropFilter(
+        filter: LiquidGlassShaderEngine.buildBackdropFilter(
+          blurSigma: 28,
+          radius: 30,
+        ),
+        child: Container(
+          height: height,
+          padding: EdgeInsets.only(bottom: bottomInset),
+          decoration: BoxDecoration(
+            color: const Color(0xEBF7F6F0),
+            borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(30)),
+            border: Border(
+              top: BorderSide(
+                color: Colors.white.withValues(alpha: 0.92),
+                width: 1.4,
+              ),
             ),
           ),
+          child: Column(
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: _inkDark.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
 
-          // MESSAGES
-          Expanded(
-            child: !_loaded
-                ? const Center(child: CircularProgressIndicator())
-                : ListView.builder(
-                    controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                    itemCount: _messages.length + (_isTyping ? 1 : 0),
-                    itemBuilder: (context, idx) {
-                      if (_isTyping && idx == _messages.length) {
-                        return Align(
-                          alignment: Alignment.centerLeft,
-                          child: Container(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(18),
-                              boxShadow: AppTheme.softShadow,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  context.tr(
-                                    'Thinking...',
-                                    'Sedang berfikir...',
-                                  ),
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    color: AppTheme.muted,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }
-
-                      final m = _messages[idx];
-                      return Column(
-                        crossAxisAlignment: m.isUser
-                            ? CrossAxisAlignment.end
-                            : CrossAxisAlignment.start,
+              // CLEAN EDITORIAL HEADER WITH SKINBOT AVATAR (No developer API key settings)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 12, 14, 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        gradient: AppTheme.emeraldGlassGradient,
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.72),
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: const SkinBotAvatar(size: 38),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 11,
+                          Text(
+                            context.tr(
+                              'SkinAI Advisor',
+                              'Penasihat SkinAI',
                             ),
-                            constraints: BoxConstraints(
-                              maxWidth:
-                                  MediaQuery.of(context).size.width * 0.82,
+                            style: AppTheme.editorial(21, color: _inkDark),
+                          ),
+                          Text(
+                            context.tr(
+                              '356 Watsons MY products · INCI guidance',
+                              '356 produk Watsons MY · panduan INCI',
                             ),
-                            decoration: BoxDecoration(
-                              color: m.isUser
-                                  ? AppTheme.plum
-                                  : (m.isGuardrail
-                                      ? const Color(0xFFFFF4EE)
-                                      : Colors.white),
-                              borderRadius: BorderRadius.circular(18),
-                              border: m.isGuardrail
-                                  ? Border.all(
-                                      color: AppTheme.warning
-                                          .withValues(alpha: 0.6),
-                                    )
-                                  : null,
-                              boxShadow: AppTheme.softShadow,
-                            ),
-                            child: _buildFormattedChatText(
-                              m.text,
-                              TextStyle(
-                                color: m.isUser ? Colors.white : AppTheme.ink,
-                                fontSize: 13.5,
-                                height: 1.46,
-                                fontWeight: m.isUser
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                              ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: _mutedOlive,
+                              fontSize: 11.8,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                          if (m.chips.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
-                              child: Wrap(
-                                spacing: 7,
-                                runSpacing: 7,
-                                children: m.chips
-                                    .map(
-                                      (chip) => ActionChip(
-                                        label: Text(
-                                          chip,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppTheme.plum,
-                                          ),
-                                        ),
-                                        backgroundColor: Colors.white,
-                                        side: BorderSide(
-                                          color: AppTheme.plum
-                                              .withValues(alpha: 0.28),
-                                        ),
-                                        onPressed: () => _send(chip),
-                                      ),
-                                    )
-                                    .toList(),
-                              ),
-                            ),
                         ],
-                      );
-                    },
-                  ),
-          ),
+                      ),
+                    ),
+                    GlassCircleButton(
+                      icon: Icons.close_rounded,
+                      size: 34,
+                      tooltip: context.tr('Close', 'Tutup'),
+                      onTap: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
+              ),
+              Divider(
+                height: 1,
+                color: _emeraldBtn.withValues(alpha: 0.10),
+              ),
 
-          // INPUT BAR
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 16),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: AppTheme.divider)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _input,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: _send,
-                    decoration: InputDecoration(
-                      hintText: context.tr(
-                        'Chat naturally in EN or BM about your skin...',
-                        'Tanya apa saja tentang kulit, rutin atau bajet RM...',
+              // MESSAGES
+              Expanded(
+                child: !_loaded
+                    ? const Center(child: CircularProgressIndicator())
+                    : ListView.builder(
+                        controller: _scroll,
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                        itemCount: _messages.length + (_isTyping ? 1 : 0),
+                        itemBuilder: (context, idx) {
+                          if (_isTyping && idx == _messages.length) {
+                            return Align(
+                              alignment: Alignment.centerLeft,
+                              child: Container(
+                                margin: const EdgeInsets.only(bottom: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.82),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.94),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      context.tr(
+                                        'Thinking...',
+                                        'Sedang berfikir...',
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 12.4,
+                                        color: _mutedOlive,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }
+
+                          final m = _messages[idx];
+                          return Column(
+                            crossAxisAlignment: m.isUser
+                                ? CrossAxisAlignment.end
+                                : CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                margin: const EdgeInsets.only(bottom: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 15,
+                                  vertical: 12,
+                                ),
+                                constraints: BoxConstraints(
+                                  maxWidth:
+                                      MediaQuery.of(context).size.width * 0.82,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: m.isUser
+                                      ? _emeraldBtn
+                                      : (m.isGuardrail
+                                          ? const Color(0xFFFFF5EC)
+                                          : Colors.white
+                                              .withValues(alpha: 0.82)),
+                                  borderRadius: BorderRadius.only(
+                                    topLeft: const Radius.circular(20),
+                                    topRight: const Radius.circular(20),
+                                    bottomLeft: Radius.circular(
+                                      m.isUser ? 20 : 6,
+                                    ),
+                                    bottomRight: Radius.circular(
+                                      m.isUser ? 6 : 20,
+                                    ),
+                                  ),
+                                  border: m.isUser
+                                      ? null
+                                      : Border.all(
+                                          color: m.isGuardrail
+                                              ? AppTheme.warning
+                                                  .withValues(alpha: 0.50)
+                                              : Colors.white
+                                                  .withValues(alpha: 0.94),
+                                        ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: _inkDark.withValues(alpha: 0.04),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: _buildFormattedChatText(
+                                  m.text,
+                                  TextStyle(
+                                    color: m.isUser ? Colors.white : _inkDark,
+                                    fontSize: 13.4,
+                                    height: 1.48,
+                                    fontWeight: m.isUser
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              if (m.chips.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Wrap(
+                                    spacing: 7,
+                                    runSpacing: 7,
+                                    children: m.chips
+                                        .map(
+                                          (chip) => Pressable(
+                                            onTap: () => _send(chip),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 13,
+                                                vertical: 8,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.78),
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                                border: Border.all(
+                                                  color: _emeraldBtn
+                                                      .withValues(alpha: 0.16),
+                                                ),
+                                              ),
+                                              child: Text(
+                                                chip,
+                                                style: const TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: _emeraldBtn,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
                       ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
+              ),
+
+              // INPUT BAR
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 16),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.62),
+                  border: Border(
+                    top: BorderSide(
+                      color: _emeraldBtn.withValues(alpha: 0.10),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  decoration: const BoxDecoration(
-                    gradient: AppTheme.heroGradient,
-                    shape: BoxShape.circle,
-                  ),
-                  child: IconButton(
-                    onPressed: _isTyping ? null : () => _send(_input.text),
-                    icon: const Icon(
-                      Icons.send_rounded,
-                      color: Colors.white,
-                      size: 20,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _input,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: _send,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          color: _inkDark,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: context.tr(
+                            'Ask in EN or BM about your skin...',
+                            'Tanya apa saja tentang kulit atau bajet RM...',
+                          ),
+                          filled: true,
+                          fillColor: Colors.white.withValues(alpha: 0.90),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(999),
+                            borderSide: BorderSide(
+                              color: _emeraldBtn.withValues(alpha: 0.14),
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(999),
+                            borderSide: BorderSide(
+                              color: _emeraldBtn.withValues(alpha: 0.14),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(999),
+                            borderSide: const BorderSide(
+                              color: _emeraldBtn,
+                              width: 1.3,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    Pressable(
+                      onTap: _isTyping ? null : () => _send(_input.text),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: const BoxDecoration(
+                          color: _emeraldBtn,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.arrow_upward_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

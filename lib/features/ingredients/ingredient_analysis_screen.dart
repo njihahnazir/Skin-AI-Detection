@@ -26,14 +26,19 @@ class IngredientAnalysisScreen extends StatefulWidget {
 }
 
 class _IngredientAnalysisScreenState extends State<IngredientAnalysisScreen> {
+  static const Color _ink = Color(0xFF142117);
+  static const Color _muted = Color(0xFF4E6251);
+  static const Color _pine = Color(0xFF1C3A23);
+  static const Color _forest = Color(0xFF254D2E);
+
   String _filter = 'all'; // all | actives | watchouts | verified
   String _search = '';
 
   static const List<Color> _chartPalette = [
-    Color(0xFF476343), // Deep botanical olive
-    Color(0xFF74A662), // Fresh botanical leaf
-    Color(0xFF9AC28C), // Soft sage mint
-    Color(0xFF2F855A), // Emerald
+    Color(0xFF2D5134), // Deep botanical pine
+    Color(0xFF568358), // Fresh botanical leaf
+    Color(0xFF88B482), // Soft sage mint
+    Color(0xFF2B7F55), // Emerald
     Color(0xFFC29B53), // Warm olive gold
     Color(0xFF5D8A78), // Eucalyptus teal
     Color(0xFFB5A984), // Warm khaki sand
@@ -87,751 +92,923 @@ class _IngredientAnalysisScreenState extends State<IngredientAnalysisScreen> {
 
     return Scaffold(
       backgroundColor: AppTheme.cream,
-      appBar: AppBar(
-        title: Text(
-          context.tr('Ingredient Analysis', 'Analisis Ramuan'),
-        ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: LanguageToggle(),
-          ),
-        ],
-      ),
-      body: report.totalCount == 0
-          ? EmptyState(
-              icon: Icons.science_outlined,
-              title: context.tr(
-                'No Ingredient List Available',
-                'Tiada Senarai Ramuan',
+      body: VerdiktAuraBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              // TRANSPARENT LIQUID GLASS HEADER
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
+                child: Row(
+                  children: [
+                    GlassCircleButton(
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      size: 38,
+                      onTap: () => Navigator.maybePop(context),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          context.tr('Ingredients', 'Analisis Ramuan'),
+                          maxLines: 1,
+                          style: AppTheme.editorial(24, color: _ink),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const LanguageToggle(),
+                  ],
+                ),
               ),
-              message: context.tr(
-                'This catalogue item does not include captured INCI ingredients yet.',
-                'Produk ini belum mempunyai senarai ramuan INCI dalam katalog.',
-              ),
-            )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
-              children: [
-                // PRODUCT SUMMARY + SUITABILITY SCORE
-                FadeSlideIn(
-                  index: 0,
-                  child: SoftCard(
-                    gradient: AppTheme.softGradient,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            ProductThumb(
-                              category: widget.product.category,
-                              imageUrl: widget.product.imageUrl,
-                              size: 56,
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
+
+              Expanded(
+                child: report.totalCount == 0
+                    ? EmptyState(
+                        icon: Icons.science_outlined,
+                        title: context.tr(
+                          'No Ingredient List Available',
+                          'Tiada Senarai Ramuan',
+                        ),
+                        message: context.tr(
+                          'This catalogue item does not include captured INCI ingredients yet.',
+                          'Produk ini belum mempunyai senarai ramuan INCI dalam katalog.',
+                        ),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.fromLTRB(18, 6, 18, 40),
+                        children: [
+                          // 1. SMOKED-EMERALD CRYSTAL SUITABILITY HERO
+                          FadeSlideIn(
+                            index: 0,
+                            child: LiquidGlassBox(
+                              radius: 28,
+                              blurSigma: 30,
+                              gradient: AppTheme.emeraldGlassGradient,
+                              darkSurface: true,
+                              shadows: AppTheme.glowShadow,
+                              padding: const EdgeInsets.all(20),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    widget.product.brand.toUpperCase(),
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 1.0,
-                                      color: AppTheme.roseDeep,
-                                    ),
+                                  Row(
+                                    children: [
+                                      ProductThumb(
+                                        category: widget.product.category,
+                                        imageUrl: widget.product.imageUrl,
+                                        size: 52,
+                                        radius: 14,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              widget.product.brand
+                                                  .toUpperCase(),
+                                              style: const TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: 0.9,
+                                                color: Color(0xFFE5DAC0),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              widget.product.name,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 14.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: Colors.white,
+                                                height: 1.25,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    widget.product.name,
-                                    style: const TextStyle(
-                                      fontSize: 15.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppTheme.ink,
+                                  const SizedBox(height: 16),
+                                  Container(
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.20),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        ScoreRing(
+                                          percent: report.suitabilityScore
+                                              .toDouble(),
+                                          size: 74,
+                                          stroke: 7,
+                                          color: report.suitabilityScore >= 80
+                                              ? const Color(0xFFD8F3D0)
+                                              : (report.suitabilityScore >= 65
+                                                  ? const Color(0xFFE5DAC0)
+                                                  : const Color(0xFFF6C28B)),
+                                          trackColor: Colors.white
+                                              .withValues(alpha: 0.18),
+                                          center: Text(
+                                            '${report.suitabilityScore}%',
+                                            style: const TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 14),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                context.tr(
+                                                  'Formula Suitability',
+                                                  'Kesesuaian Formula',
+                                                ),
+                                                style: AppTheme.editorial(
+                                                  19,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                hasKnownSkin
+                                                    ? context.tr(
+                                                        'Evaluated for ${skinStyle.en} skin${widget.sensitivity != null ? ' (${widget.sensitivity!.toLowerCase()} sensitivity)' : ''}.',
+                                                        'Dinilai untuk kulit ${skinStyle.ms}${widget.sensitivity != null ? ' (sensitiviti: ${widget.sensitivity})' : ''}.',
+                                                      )
+                                                    : context.tr(
+                                                        'General formulation safety and active balance score.',
+                                                        'Skor keseimbangan bahan aktif dan keselamatan umum.',
+                                                      ),
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  color: Colors.white
+                                                      .withValues(alpha: 0.80),
+                                                  height: 1.38,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 8),
+                                              Text(
+                                                context.tr(
+                                                  '${report.totalCount} INCI items · ${report.verifiedCount} COSMILE verified',
+                                                  '${report.totalCount} ramuan INCI · ${report.verifiedCount} disahkan COSMILE',
+                                                ),
+                                                style: const TextStyle(
+                                                  fontSize: 11.4,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Color(0xFFE5DAC0),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.9),
-                            borderRadius: BorderRadius.circular(18),
                           ),
-                          child: Row(
-                            children: [
-                              ScoreRing(
-                                percent: report.suitabilityScore.toDouble(),
-                                size: 80,
-                                stroke: 8,
-                                color: report.suitabilityScore >= 80
-                                    ? AppTheme.success
-                                    : (report.suitabilityScore >= 65
-                                        ? AppTheme.plum
-                                        : AppTheme.warning),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      context.tr(
-                                        'Formula Suitability',
-                                        'Kesesuaian Formula',
-                                      ),
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppTheme.ink,
-                                      ),
+
+                          const SizedBox(height: 18),
+
+                          // 2. FUNCTION COMPOSITION DONUT CHART
+                          FadeSlideIn(
+                            index: 1,
+                            child: LiquidGlassBox(
+                              radius: 26,
+                              blurSigma: 26,
+                              padding: const EdgeInsets.all(18),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    context.tr(
+                                      'Formulation Breakdown',
+                                      'Pecahan Fungsi Ramuan',
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      hasKnownSkin
-                                          ? context.tr(
-                                              'Evaluated for ${skinStyle.en} skin'
-                                                  '${widget.sensitivity != null ? ' (${widget.sensitivity!.toLowerCase()} sensitivity)' : ''}.',
-                                              'Dinilai untuk kulit ${skinStyle.ms}'
-                                                  '${widget.sensitivity != null ? ' (sensitiviti: ${widget.sensitivity})' : ''}.',
-                                            )
-                                          : context.tr(
-                                              'General formulation safety & active balance score.',
-                                              'Skor keseimbangan bahan aktif & keselamatan umum.',
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: _ink,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    context.tr(
+                                      'How each ingredient group contributes to this formula.',
+                                      'Peranan setiap kumpulan ramuan dalam produk ini.',
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 12.2,
+                                      color: _muted,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 18),
+                                  Row(
+                                    children: [
+                                      SizedBox(
+                                        width: 136,
+                                        height: 136,
+                                        child: PieChart(
+                                          PieChartData(
+                                            centerSpaceRadius: 36,
+                                            sectionsSpace: 2,
+                                            sections: List.generate(
+                                              report.functionGroups.length,
+                                              (i) {
+                                                final g =
+                                                    report.functionGroups[i];
+                                                final color = _chartPalette[
+                                                    i % _chartPalette.length];
+                                                return PieChartSectionData(
+                                                  value: g.count.toDouble(),
+                                                  color: color,
+                                                  radius: 24,
+                                                  showTitle: false,
+                                                );
+                                              },
                                             ),
-                                      style: const TextStyle(
-                                        fontSize: 12.5,
-                                        color: AppTheme.muted,
-                                        height: 1.4,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    Wrap(
-                                      spacing: 6,
-                                      runSpacing: 6,
-                                      children: [
-                                        TagChip(
-                                          label: context.tr(
-                                            '${report.totalCount} INCI items',
-                                            '${report.totalCount} ramuan INCI',
                                           ),
-                                          color: AppTheme.plum,
-                                          icon: Icons.format_list_numbered,
                                         ),
-                                        TagChip(
-                                          label: context.tr(
-                                            '${report.verifiedCount} COSMILE verified',
-                                            '${report.verifiedCount} disahkan COSMILE',
+                                      ),
+                                      const SizedBox(width: 16),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: List.generate(
+                                            report.functionGroups.take(6).length,
+                                            (i) {
+                                              final g =
+                                                  report.functionGroups[i];
+                                              final color = _chartPalette[
+                                                  i % _chartPalette.length];
+                                              final pct = (g.count /
+                                                      report.totalCount *
+                                                      100)
+                                                  .round();
+                                              return Padding(
+                                                padding: const EdgeInsets.only(
+                                                  bottom: 8,
+                                                ),
+                                                child: Row(
+                                                  children: [
+                                                    Container(
+                                                      width: 9,
+                                                      height: 9,
+                                                      decoration: BoxDecoration(
+                                                        color: color,
+                                                        shape: BoxShape.circle,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    Expanded(
+                                                      child: Text(
+                                                        context.tr(
+                                                          g.groupEn,
+                                                          g.groupMs,
+                                                        ),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: const TextStyle(
+                                                          fontSize: 12.2,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: _ink,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    Text(
+                                                      '${g.count} ($pct%)',
+                                                      style: const TextStyle(
+                                                        fontSize: 11.8,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: _muted,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              );
+                                            },
                                           ),
-                                          color: AppTheme.success,
-                                          icon: Icons.verified_outlined,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          // 3. KEY ACTIVES
+                          FadeSlideIn(
+                            index: 2,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SectionHeader(
+                                  title: context.tr(
+                                    'Key Actives (${report.keyActives.length})',
+                                    'Bahan Aktif Utama (${report.keyActives.length})',
+                                  ),
+                                ),
+                                if (report.keyActives.isEmpty)
+                                  LiquidGlassBox(
+                                    radius: 24,
+                                    blurSigma: 26,
+                                    padding: const EdgeInsets.all(16),
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.spa_outlined,
+                                          color: _forest,
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Text(
+                                            context.tr(
+                                              'Supportive base formula focused on cleansing, hydration, or UV protection rather than concentrated treatment actives.',
+                                              'Formula sokongan asas yang fokus pada cucian, hidrasi, atau pelindung UV tanpa bahan aktif rawatan pekat.',
+                                            ),
+                                            style: const TextStyle(
+                                              fontSize: 12.8,
+                                              color: _muted,
+                                              height: 1.45,
+                                            ),
+                                          ),
                                         ),
                                       ],
                                     ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                                  )
+                                else
+                                  ...report.keyActives.map(
+                                    (active) => LiquidGlassBox(
+                                      radius: 24,
+                                      blurSigma: 26,
+                                      margin: const EdgeInsets.only(bottom: 10),
+                                      padding: const EdgeInsets.all(16),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Container(
+                                                width: 36,
+                                                height: 36,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: AppTheme.success
+                                                      .withValues(alpha: 0.12),
+                                                ),
+                                                child: const Icon(
+                                                  Icons.science_outlined,
+                                                  size: 18,
+                                                  color: AppTheme.success,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      active.displayName,
+                                                      style: const TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        fontSize: 14.8,
+                                                        color: _ink,
+                                                      ),
+                                                    ),
+                                                    Text(
+                                                      'INCI: ${active.matchedIngredient}',
+                                                      style: const TextStyle(
+                                                        fontSize: 11.4,
+                                                        color: _muted,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 10),
+                                          Text(
+                                            context.tr(
+                                              active.benefitEn,
+                                              active.benefitMs,
+                                            ),
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              height: 1.45,
+                                              color: _ink,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 10),
+                                          Wrap(
+                                            spacing: 6,
+                                            runSpacing: 6,
+                                            children: active.suitedSkinTypes
+                                                .map(
+                                                  (st) => _pillTag(
+                                                    label: context.tr(
+                                                      '$st skin',
+                                                      'Kulit ${SkinTypeStyle.of(st).ms}',
+                                                    ),
+                                                    color: SkinTypeStyle.of(st)
+                                                        .color,
+                                                  ),
+                                                )
+                                                .toList(),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
 
-                const SizedBox(height: 22),
+                          const SizedBox(height: 16),
 
-                // FUNCTION COMPOSITION DONUT CHART
-                FadeSlideIn(
-                  index: 1,
-                  child: SoftCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          context.tr(
-                            'Formulation Breakdown',
-                            'Pecahan Fungsi Ramuan',
-                          ),
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          context.tr(
-                            'How each ingredient contributes to this product.',
-                            'Peranan setiap kumpulan ramuan dalam produk ini.',
-                          ),
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            color: AppTheme.muted,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        Row(
-                          children: [
-                            SizedBox(
-                              width: 140,
-                              height: 140,
-                              child: PieChart(
-                                PieChartData(
-                                  centerSpaceRadius: 36,
-                                  sectionsSpace: 2,
-                                  sections: List.generate(
-                                    report.functionGroups.length,
-                                    (i) {
-                                      final g = report.functionGroups[i];
-                                      final color = _chartPalette[
-                                          i % _chartPalette.length];
-                                      return PieChartSectionData(
-                                        value: g.count.toDouble(),
-                                        color: color,
-                                        radius: 26,
-                                        showTitle: false,
-                                      );
-                                    },
+                          // 4. SENSITIVITY & WATCH-OUTS
+                          FadeSlideIn(
+                            index: 3,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SectionHeader(
+                                  title: context.tr(
+                                    'Sensitivity & Watch-Outs (${report.watchOuts.length})',
+                                    'Perhatian & Sensitiviti (${report.watchOuts.length})',
                                   ),
                                 ),
-                              ),
-                            ),
-                            const SizedBox(width: 18),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: List.generate(
-                                  report.functionGroups.take(6).length,
-                                  (i) {
-                                    final g = report.functionGroups[i];
-                                    final color =
-                                        _chartPalette[i % _chartPalette.length];
-                                    final pct = (g.count / report.totalCount * 100)
-                                        .round();
-                                    return Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            width: 10,
-                                            height: 10,
-                                            decoration: BoxDecoration(
-                                              color: color,
-                                              shape: BoxShape.circle,
-                                            ),
+                                if (report.watchOuts.isEmpty)
+                                  LiquidGlassBox(
+                                    radius: 24,
+                                    blurSigma: 26,
+                                    padding: const EdgeInsets.all(16),
+                                    border: Border.all(
+                                      color: AppTheme.success
+                                          .withValues(alpha: 0.30),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 40,
+                                          height: 40,
+                                          decoration: BoxDecoration(
+                                            color: AppTheme.success
+                                                .withValues(alpha: 0.12),
+                                            shape: BoxShape.circle,
                                           ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Text(
-                                              context.tr(g.groupEn, g.groupMs),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: 12.5,
-                                                fontWeight: FontWeight.w600,
+                                          child: const Icon(
+                                            Icons.check_circle_outline_rounded,
+                                            color: AppTheme.success,
+                                            size: 21,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                context.tr(
+                                                  'Gentle Formula Profile',
+                                                  'Profil Formula Lembut',
+                                                ),
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 14.5,
+                                                  color: AppTheme.success,
+                                                ),
                                               ),
-                                            ),
+                                              const SizedBox(height: 3),
+                                              Text(
+                                                context.tr(
+                                                  'No added fragrance, drying alcohol, essential oil allergens, or heavy pore-clogging flags detected.',
+                                                  'Tiada pewangi tambahan, alkohol pengering, minyak pati alergen, atau bahan penyumbat pori dikesan.',
+                                                ),
+                                                style: const TextStyle(
+                                                  fontSize: 12.4,
+                                                  color: _muted,
+                                                  height: 1.4,
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                          Text(
-                                            '${g.count} ($pct%)',
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppTheme.muted,
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                else
+                                  ...report.watchOuts.map((w) {
+                                    final color = _severityColor(w.severity);
+                                    return LiquidGlassBox(
+                                      radius: 24,
+                                      blurSigma: 26,
+                                      margin: const EdgeInsets.only(bottom: 10),
+                                      padding: const EdgeInsets.all(15),
+                                      border: Border.all(
+                                        color: color.withValues(alpha: 0.28),
+                                      ),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Icon(
+                                            Icons.warning_amber_rounded,
+                                            color: color,
+                                            size: 21,
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    Expanded(
+                                                      child: Text(
+                                                        w.ingredientName,
+                                                        style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          fontSize: 14,
+                                                          color: _ink,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    _pillTag(
+                                                      label: context.tr(
+                                                        w.categoryEn,
+                                                        w.categoryMs,
+                                                      ),
+                                                      color: color,
+                                                    ),
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 5),
+                                                Text(
+                                                  context.tr(
+                                                    w.reasonEn,
+                                                    w.reasonMs,
+                                                  ),
+                                                  style: const TextStyle(
+                                                    fontSize: 12.4,
+                                                    color: _muted,
+                                                    height: 1.4,
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ),
                                         ],
                                       ),
                                     );
-                                  },
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 22),
-
-                // KEY ACTIVES
-                FadeSlideIn(
-                  index: 2,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SectionHeader(
-                        title: context.tr(
-                          'Hero Actives (${report.keyActives.length})',
-                          'Bahan Aktif Utama (${report.keyActives.length})',
-                        ),
-                      ),
-                      if (report.keyActives.isEmpty)
-                        SoftCard(
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.spa_outlined,
-                                color: AppTheme.plumLight,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  context.tr(
-                                    'Basic supportive formula — focuses on cleansing, hydration or UV protection rather than concentrated treatment actives.',
-                                    'Formula sokongan asas — fokus pada cucian, hidrasi atau pelindung UV tanpa bahan aktif rawatan pekat.',
-                                  ),
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: AppTheme.muted,
-                                    height: 1.45,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      else
-                        ...report.keyActives.map(
-                          (active) => SoftCard(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(8),
-                                      decoration: BoxDecoration(
-                                        color: AppTheme.success
-                                            .withValues(alpha: 0.12),
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: const Icon(
-                                        Icons.auto_awesome,
-                                        size: 18,
-                                        color: AppTheme.success,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            active.displayName,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 15,
-                                            ),
-                                          ),
-                                          Text(
-                                            'INCI: ${active.matchedIngredient}',
-                                            style: const TextStyle(
-                                              fontSize: 11.5,
-                                              color: AppTheme.muted,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  context.tr(
-                                    active.benefitEn,
-                                    active.benefitMs,
-                                  ),
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    height: 1.45,
-                                    color: AppTheme.ink,
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  children: active.suitedSkinTypes
-                                      .map(
-                                        (st) => TagChip(
-                                          label: context.tr(
-                                            '$st skin',
-                                            'Kulit ${SkinTypeStyle.of(st).ms}',
-                                          ),
-                                          color: SkinTypeStyle.of(st).color,
-                                        ),
-                                      )
-                                      .toList(),
-                                ),
+                                  }),
                               ],
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                ),
 
-                const SizedBox(height: 16),
+                          const SizedBox(height: 18),
 
-                // WATCH-OUTS
-                FadeSlideIn(
-                  index: 3,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SectionHeader(
-                        title: context.tr(
-                          'Sensitivity & Watch-Outs (${report.watchOuts.length})',
-                          'Perhatian & Sensitiviti (${report.watchOuts.length})',
-                        ),
-                      ),
-                      if (report.watchOuts.isEmpty)
-                        SoftCard(
-                          border: Border.all(
-                            color: AppTheme.success.withValues(alpha: 0.3),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color:
-                                      AppTheme.success.withValues(alpha: 0.12),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.check_circle_outline,
-                                  color: AppTheme.success,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      context.tr(
-                                        'Clean & Gentle Profile',
-                                        'Profil Lembut & Bersih',
-                                      ),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 14.5,
-                                        color: AppTheme.success,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      context.tr(
-                                        'No added parfum, drying alcohol, essential oil allergens or heavy pore-clogging flags detected.',
-                                        'Tiada pewangi tambahan, alkohol pengering, minyak pati alergen atau bahan penyumbat pori dikesan.',
-                                      ),
-                                      style: const TextStyle(
-                                        fontSize: 12.5,
-                                        color: AppTheme.muted,
-                                        height: 1.4,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      else
-                        ...report.watchOuts.map((w) {
-                          final color = _severityColor(w.severity);
-                          return SoftCard(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.all(15),
-                            border: Border.all(
-                              color: color.withValues(alpha: 0.28),
-                            ),
-                            child: Row(
+                          // 5. FULL INCI LIST
+                          FadeSlideIn(
+                            index: 4,
+                            child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(
-                                  Icons.warning_amber_rounded,
-                                  color: color,
-                                  size: 22,
+                                SectionHeader(
+                                  title: context.tr(
+                                    'Full INCI List',
+                                    'Senarai Penuh INCI',
+                                  ),
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                LiquidGlassBox(
+                                  radius: 999,
+                                  blurSigma: 26,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 3,
+                                  ),
+                                  child: Row(
                                     children: [
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              w.ingredientName,
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.w800,
-                                                fontSize: 14,
-                                              ),
-                                            ),
-                                          ),
-                                          TagChip(
-                                            label: context.tr(
-                                              w.categoryEn,
-                                              w.categoryMs,
-                                            ),
-                                            color: color,
-                                          ),
-                                        ],
+                                      const Icon(
+                                        Icons.search_rounded,
+                                        size: 19,
+                                        color: _muted,
                                       ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        context.tr(w.reasonEn, w.reasonMs),
-                                        style: const TextStyle(
-                                          fontSize: 12.5,
-                                          color: AppTheme.muted,
-                                          height: 1.4,
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: TextField(
+                                          onChanged: (v) =>
+                                              setState(() => _search = v),
+                                          style: const TextStyle(
+                                            fontSize: 13.2,
+                                            fontWeight: FontWeight.w600,
+                                            color: _ink,
+                                          ),
+                                          decoration: InputDecoration(
+                                            hintText: context.tr(
+                                              'Search ingredient or function...',
+                                              'Cari nama atau fungsi ramuan...',
+                                            ),
+                                            hintStyle: const TextStyle(
+                                              fontSize: 13,
+                                              color: _muted,
+                                            ),
+                                            border: InputBorder.none,
+                                            enabledBorder: InputBorder.none,
+                                            focusedBorder: InputBorder.none,
+                                            filled: false,
+                                            isDense: true,
+                                            contentPadding:
+                                                const EdgeInsets.symmetric(
+                                              vertical: 10,
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
-                              ],
-                            ),
-                          );
-                        }),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 18),
-
-                // FULL INCI LIST
-                FadeSlideIn(
-                  index: 4,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SectionHeader(
-                        title: context.tr(
-                          'Full INCI Ingredient List',
-                          'Senarai Penuh Ramuan INCI',
-                        ),
-                      ),
-                      TextField(
-                        onChanged: (v) => setState(() => _search = v),
-                        decoration: InputDecoration(
-                          hintText: context.tr(
-                            'Search ingredient or function...',
-                            'Cari nama atau fungsi ramuan...',
-                          ),
-                          prefixIcon: const Icon(Icons.search, size: 20),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _filterChip(
-                              'all',
-                              context.tr(
-                                'All (${report.totalCount})',
-                                'Semua (${report.totalCount})',
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            _filterChip(
-                              'actives',
-                              context.tr(
-                                'Actives (${report.keyActives.length})',
-                                'Aktif (${report.keyActives.length})',
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            _filterChip(
-                              'watchouts',
-                              context.tr(
-                                'Watch-outs (${report.watchOuts.length})',
-                                'Perhatian (${report.watchOuts.length})',
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            _filterChip(
-                              'verified',
-                              context.tr(
-                                'COSMILE (${report.verifiedCount})',
-                                'COSMILE (${report.verifiedCount})',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      ...filteredIngredients.map((item) {
-                        final ing = item.ingredient;
-                        return SoftCard(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    width: 28,
-                                    height: 28,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: AppTheme.sand,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      '${ing.order > 0 ? ing.order : '•'}',
-                                      style: const TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppTheme.plum,
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  height: 36,
+                                  child: ListView(
+                                    scrollDirection: Axis.horizontal,
+                                    children: [
+                                      _filterPill(
+                                        'all',
+                                        context.tr(
+                                          'All (${report.totalCount})',
+                                          'Semua (${report.totalCount})',
+                                        ),
                                       ),
-                                    ),
+                                      const SizedBox(width: 8),
+                                      _filterPill(
+                                        'actives',
+                                        context.tr(
+                                          'Actives (${report.keyActives.length})',
+                                          'Aktif (${report.keyActives.length})',
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      _filterPill(
+                                        'watchouts',
+                                        context.tr(
+                                          'Watch-outs (${report.watchOuts.length})',
+                                          'Perhatian (${report.watchOuts.length})',
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      _filterPill(
+                                        'verified',
+                                        context.tr(
+                                          'COSMILE (${report.verifiedCount})',
+                                          'COSMILE (${report.verifiedCount})',
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
+                                ),
+                                const SizedBox(height: 14),
+                                ...filteredIngredients.map((item) {
+                                  final ing = item.ingredient;
+                                  return SoftCard(
+                                    radius: 22,
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    padding: const EdgeInsets.all(14),
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Text(
-                                          ing.name,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 14,
-                                          ),
+                                        Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Container(
+                                              width: 28,
+                                              height: 28,
+                                              alignment: Alignment.center,
+                                              decoration: BoxDecoration(
+                                                color: _pine
+                                                    .withValues(alpha: 0.09),
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: Text(
+                                                '${ing.order > 0 ? ing.order : '•'}',
+                                                style: const TextStyle(
+                                                  fontSize: 11.2,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: _forest,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    ing.name,
+                                                    style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      fontSize: 13.8,
+                                                      color: _ink,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 3),
+                                                  Text(
+                                                    ing.functions.isEmpty
+                                                        ? context.tr(
+                                                            'Function pending verification',
+                                                            'Fungsi menunggu semakan',
+                                                          )
+                                                        : ing.functions,
+                                                    style: const TextStyle(
+                                                      fontSize: 12,
+                                                      color: _muted,
+                                                      height: 1.38,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          ing.functions.isEmpty
-                                              ? context.tr(
-                                                  'Function pending verification',
-                                                  'Fungsi menunggu semakan',
-                                                )
-                                              : ing.functions,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: AppTheme.muted,
-                                            height: 1.35,
-                                          ),
+                                        const SizedBox(height: 10),
+                                        Wrap(
+                                          spacing: 6,
+                                          runSpacing: 6,
+                                          children: [
+                                            _pillTag(
+                                              label: context.tr(
+                                                item.groupEn,
+                                                item.groupMs,
+                                              ),
+                                              color: _forest,
+                                            ),
+                                            if (item.keyActive != null)
+                                              _pillTag(
+                                                label: context.tr(
+                                                  'Key Active',
+                                                  'Bahan Aktif',
+                                                ),
+                                                color: AppTheme.success,
+                                              ),
+                                            if (item.watchOut != null)
+                                              _pillTag(
+                                                label: context.tr(
+                                                  item.watchOut!.categoryEn,
+                                                  item.watchOut!.categoryMs,
+                                                ),
+                                                color: _severityColor(
+                                                  item.watchOut!.severity,
+                                                ),
+                                              ),
+                                            if (item.isVerified)
+                                              GestureDetector(
+                                                onTap: ing.verificationUrl
+                                                        .isNotEmpty
+                                                    ? () => _openUrl(
+                                                          ing.verificationUrl,
+                                                        )
+                                                    : null,
+                                                child: _pillTag(
+                                                  label: ing.verificationUrl
+                                                          .isNotEmpty
+                                                      ? 'COSMILE ↗'
+                                                      : context.tr(
+                                                          'Verified',
+                                                          'Disahkan',
+                                                        ),
+                                                  color: AppTheme.success,
+                                                ),
+                                              )
+                                            else
+                                              _pillTag(
+                                                label: context.tr(
+                                                  'Pending review',
+                                                  'Semakan awal',
+                                                ),
+                                                color: _muted,
+                                              ),
+                                          ],
                                         ),
                                       ],
                                     ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: [
-                                  TagChip(
-                                    label: context.tr(
-                                      item.groupEn,
-                                      item.groupMs,
-                                    ),
-                                    color: AppTheme.plum,
-                                  ),
-                                  if (item.keyActive != null)
-                                    TagChip(
-                                      label: context.tr(
-                                        'Hero Active',
-                                        'Bahan Aktif',
-                                      ),
-                                      color: AppTheme.success,
-                                      icon: Icons.auto_awesome,
-                                    ),
-                                  if (item.watchOut != null)
-                                    TagChip(
-                                      label: context.tr(
-                                        item.watchOut!.categoryEn,
-                                        item.watchOut!.categoryMs,
-                                      ),
-                                      color: _severityColor(
-                                        item.watchOut!.severity,
-                                      ),
-                                      icon: Icons.warning_amber_rounded,
-                                    ),
-                                  if (item.isVerified)
-                                    GestureDetector(
-                                      onTap: ing.verificationUrl.isNotEmpty
-                                          ? () => _openUrl(ing.verificationUrl)
-                                          : null,
-                                      child: TagChip(
-                                        label: ing.verificationUrl.isNotEmpty
-                                            ? 'COSMILE ↗'
-                                            : context.tr(
-                                                'Source checked',
-                                                'Disahkan',
-                                              ),
-                                        color: AppTheme.success,
-                                        icon: Icons.verified_outlined,
-                                      ),
-                                    )
-                                  else
-                                    TagChip(
-                                      label: context.tr(
-                                        'Heuristic / Pending review',
-                                        'Semakan awal',
-                                      ),
-                                      color: AppTheme.muted,
-                                    ),
-                                ],
-                              ),
-                            ],
+                                  );
+                                }),
+                              ],
+                            ),
                           ),
-                        );
-                      }),
-                    ],
-                  ),
-                ),
 
-                const SizedBox(height: 14),
-                Text(
-                  context.tr(
-                    'Note: Ingredient lists are ordered by concentration as captured from Watsons Malaysia listings and cross-referenced with COSMILE Europe where verified. Individual skin reactions vary; always patch-test new products.',
-                    'Nota: Senarai ramuan disusun mengikut kepekatan seperti dipaparkan di Watsons Malaysia dan dirujuk silang dengan pangkalan data COSMILE Europe. Tindak balas kulit berbeza bagi setiap individu; lakukan ujian tampalan (patch test) dahulu.',
-                  ),
+                          const SizedBox(height: 14),
+                          Text(
+                            context.tr(
+                              'Note: Ingredient lists follow concentration order from Watsons Malaysia listings and are cross-referenced with COSMILE Europe where verified. Individual skin reactions vary; patch-test new products first.',
+                              'Nota: Senarai ramuan disusun mengikut kepekatan daripada Watsons Malaysia dan dirujuk silang dengan COSMILE Europe. Tindak balas kulit berbeza bagi setiap individu; lakukan ujian tampalan dahulu.',
+                            ),
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: _muted,
+                              height: 1.45,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _filterPill(String key, String label) {
+    final active = _filter == key;
+    return Pressable(
+      onTap: () => setState(() => _filter = key),
+      child: active
+          ? Container(
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
+              decoration: BoxDecoration(
+                color: _pine,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 12.2,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+            )
+          : LiquidGlassBox(
+              radius: 999,
+              blurSigma: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
+              child: Center(
+                child: Text(
+                  label,
                   style: const TextStyle(
-                    fontSize: 11.5,
-                    color: AppTheme.muted,
-                    height: 1.45,
+                    fontSize: 12.2,
+                    fontWeight: FontWeight.w600,
+                    color: _ink,
                   ),
                 ),
-              ],
+              ),
             ),
     );
   }
 
-  Widget _filterChip(String key, String label) {
-    final selected = _filter == key;
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => setState(() => _filter = key),
-      selectedColor: AppTheme.plum,
-      backgroundColor: Colors.white,
-      showCheckmark: false,
-      labelStyle: TextStyle(
-        fontSize: 12.5,
-        fontWeight: FontWeight.w700,
-        color: selected ? Colors.white : AppTheme.ink,
+  Widget _pillTag({required String label, required Color color}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11.2,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
       ),
     );
   }
