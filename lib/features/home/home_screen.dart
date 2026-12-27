@@ -99,12 +99,15 @@ class HomeScreenState extends State<HomeScreen> {
     }
     activeScan ??= scans.isNotEmpty ? scans.first : null;
 
-    final allProducts = await ProductDataService().loadProducts();
+    final catalogService = ProductDataService();
+    final allProducts = await catalogService.loadProducts();
+    final catalogueInfo = await catalogService.getActiveCatalogueInfo();
     final ranked = RecommendationService.recommendProducts(
       products: allProducts,
       answers: answers ?? const <String, dynamic>{},
       aiSkinType: activeScan?.skinType,
       aiConfidence: activeScan?.confidence,
+      visualConcerns: activeScan?.visualCues?.detectedConcerns ?? const [],
     );
 
     final withPhotos =
@@ -138,6 +141,7 @@ class HomeScreenState extends State<HomeScreen> {
       latestOrSelectedScan: activeScan,
       totalScans: scans.length,
       totalProducts: allProducts.length,
+      retailerName: catalogueInfo.retailerName,
       allProducts: allProducts,
       featuredPool: featuredPool,
       activeRoutineCount: activeSteps.length,
@@ -661,6 +665,7 @@ class HomeScreenState extends State<HomeScreen> {
                       quizSkinType: quizSkinType,
                       scan: scan,
                       totalProducts: data?.totalProducts ?? 356,
+                      retailerName: data?.retailerName ?? 'Watsons Malaysia',
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -828,7 +833,10 @@ class HomeScreenState extends State<HomeScreen> {
                           child: Row(
                             children: [
                               Text(
-                                context.tr('Watsons shelf', 'Rak Watsons'),
+                                data?.retailerName == 'Watsons Malaysia' ||
+                                        data?.retailerName == null
+                                    ? context.tr('Watsons shelf', 'Rak Watsons')
+                                    : data!.retailerName,
                                 style: const TextStyle(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w700,
@@ -1002,6 +1010,7 @@ class HomeScreenState extends State<HomeScreen> {
     required String? quizSkinType,
     required ScanRecord? scan,
     required int totalProducts,
+    required String retailerName,
   }) {
     final effectiveType = quizSkinType ?? scan?.skinType;
     final statusLine = effectiveType != null
@@ -1028,12 +1037,12 @@ class HomeScreenState extends State<HomeScreen> {
 
     final bodyCopy = effectiveType != null
         ? context.tr(
-            'Products below are ranked for your skin across $totalProducts Watsons Malaysia shelves.',
-            'Produk di bawah disusun mengikut kulit anda daripada $totalProducts produk Watsons Malaysia.',
+            'Products below are ranked for your skin across $totalProducts $retailerName shelves.',
+            'Produk di bawah disusun mengikut kulit anda daripada $totalProducts produk $retailerName.',
           )
         : context.tr(
-            'Answer 8 quick questions or scan your face; we match against $totalProducts Watsons Malaysia shelves.',
-            'Jawab 8 soalan ringkas atau imbas muka; kami padankan dengan $totalProducts produk Watsons Malaysia.',
+            'Answer 8 quick questions or scan your face; we match against $totalProducts $retailerName shelves.',
+            'Jawab 8 soalan ringkas atau imbas muka; kami padankan dengan $totalProducts produk $retailerName.',
           );
 
     final primaryLabel = quizSkinType != null
@@ -1585,6 +1594,7 @@ class _HomeSnapshot {
   final ScanRecord? latestOrSelectedScan;
   final int totalScans;
   final int totalProducts;
+  final String retailerName;
   final List<Product> allProducts;
   final List<Product> featuredPool;
   final int activeRoutineCount;
@@ -1597,6 +1607,7 @@ class _HomeSnapshot {
     required this.latestOrSelectedScan,
     required this.totalScans,
     required this.totalProducts,
+    required this.retailerName,
     required this.allProducts,
     required this.featuredPool,
     required this.activeRoutineCount,

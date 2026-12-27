@@ -172,6 +172,7 @@ class _FaceScanScreenState extends State<FaceScanScreen>
         confidence: prediction.confidence,
         scannedAt: DateTime.now(),
         probabilities: prediction.probabilities,
+        visualCues: prediction.visualCues,
       );
 
       await _historyStorage.addScan(record);
@@ -1049,6 +1050,12 @@ class _FaceScanScreenState extends State<FaceScanScreen>
 
           const SizedBox(height: 14),
 
+          // SUPPORTING VISUAL CUES (MODULE 1B: REDNESS, ACNE/BLEMISH, DARK SPOTS)
+          if (pred.visualCues != null) ...[
+            _buildVisualCuesCard(context, pred.visualCues!),
+            const SizedBox(height: 14),
+          ],
+
           // PROBABILITY BREAKDOWN & NEXT ACTIONS
           LiquidGlassBox(
             radius: 24,
@@ -1219,6 +1226,130 @@ class _FaceScanScreenState extends State<FaceScanScreen>
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVisualCuesCard(BuildContext context, VisualSkinCues cues) {
+    Widget cueRow({
+      required String label,
+      required int score,
+      required Color color,
+    }) {
+      final level = context.tr(
+        VisualSkinCues.levelEn(score),
+        VisualSkinCues.levelMs(score),
+      );
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 11),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: _inkDeep,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '$level · $score%',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: (score / 100).clamp(0.0, 1.0),
+                minHeight: 7,
+                backgroundColor: Colors.white.withValues(alpha: 0.65),
+                valueColor: AlwaysStoppedAnimation<Color>(color),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return LiquidGlassBox(
+      radius: 24,
+      blurSigma: 26,
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.tr(
+              'Supporting visual cues',
+              'Petunjuk visual sokongan',
+            ),
+            style: const TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w800,
+              color: _inkDeep,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            context.tr(
+              'Surface tone and texture estimate combined with your Skin Quiz.',
+              'Anggaran tona dan tekstur permukaan untuk digabung dengan Kuiz Kulit.',
+            ),
+            style: const TextStyle(
+              fontSize: 12,
+              color: _mutedOlive,
+              height: 1.38,
+            ),
+          ),
+          const SizedBox(height: 14),
+          cueRow(
+            label: context.tr('Redness', 'Kemerahan'),
+            score: cues.rednessScore,
+            color: const Color(0xFFC85B4F),
+          ),
+          cueRow(
+            label: context.tr('Acne / Blemish activity', 'Aktiviti Jerawat / Cela'),
+            score: cues.blemishScore,
+            color: const Color(0xFFD08335),
+          ),
+          cueRow(
+            label: context.tr('Dark spots / Uneven tone', 'Bintik Gelap / Tona Tidak Sekata'),
+            score: cues.darkSpotScore,
+            color: const Color(0xFF5D6A4E),
+          ),
+          Text(
+            context.tr(
+              'Supporting visual estimate only; not a medical diagnosis.',
+              'Anggaran visual sokongan sahaja; bukan diagnosis perubatan.',
+            ),
+            style: const TextStyle(
+              fontSize: 11.2,
+              fontStyle: FontStyle.italic,
+              color: _mutedOlive,
             ),
           ),
         ],

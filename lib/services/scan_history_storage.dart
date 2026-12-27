@@ -2,12 +2,15 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'visual_skin_cue_analyzer.dart';
+
 class ScanRecord {
   final String imagePath;
   final String skinType;
   final double confidence;
   final DateTime scannedAt;
   final Map<String, double> probabilities;
+  final VisualSkinCues? visualCues;
 
   const ScanRecord({
     required this.imagePath,
@@ -15,6 +18,7 @@ class ScanRecord {
     required this.confidence,
     required this.scannedAt,
     this.probabilities = const {},
+    this.visualCues,
   });
 
   Map<String, dynamic> toJson() {
@@ -24,6 +28,7 @@ class ScanRecord {
       'confidence': confidence,
       'scannedAt': scannedAt.toIso8601String(),
       'probabilities': probabilities,
+      if (visualCues != null) 'visualCues': visualCues!.toJson(),
     };
   }
 
@@ -36,12 +41,19 @@ class ScanRecord {
       });
     }
 
+    VisualSkinCues? cues;
+    final rawCues = json['visualCues'];
+    if (rawCues is Map) {
+      cues = VisualSkinCues.fromJson(Map<String, dynamic>.from(rawCues));
+    }
+
     return ScanRecord(
       imagePath: json['imagePath'] as String,
       skinType: json['skinType'] as String,
       confidence: (json['confidence'] as num).toDouble(),
       scannedAt: DateTime.parse(json['scannedAt'] as String),
       probabilities: probabilities,
+      visualCues: cues,
     );
   }
 }

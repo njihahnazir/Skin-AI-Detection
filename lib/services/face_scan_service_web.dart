@@ -42,10 +42,13 @@ class FaceScanService {
       if (v is num) probs[k] = v.toDouble();
     });
 
+    final visualCues = await VisualSkinCueAnalyzer.analyze(imageBytes);
+
     final prediction = SkinTypePrediction(
       skinType: decoded['skinType']?.toString() ?? 'Combination',
       confidence: (decoded['confidence'] as num?)?.toDouble() ?? 0.0,
       probabilities: probs,
+      visualCues: visualCues,
     );
 
     final previewDataUrl =

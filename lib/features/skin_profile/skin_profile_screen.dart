@@ -5,14 +5,17 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../core/widgets/platform_scan_image.dart';
 import '../../services/guest_profile_storage.dart';
+import '../../services/product_data_service.dart';
 import '../../services/questionnaire_storage.dart';
 import '../../services/routine_storage.dart';
 import '../../services/scan_history_storage.dart';
 import '../../services/supabase_analytics_service.dart';
+import '../../services/visual_skin_cue_analyzer.dart';
 import '../guest/guest_setup_sheet.dart';
 import '../passport/skin_passport_screen.dart';
 import '../privacy/pdpa_privacy_sheet.dart';
 import '../questionnaire/questionnaire_data.dart';
+import 'retailer_catalogue_sheet.dart';
 
 class SkinProfileScreen extends StatefulWidget {
   final bool isActive;
@@ -71,6 +74,7 @@ class SkinProfileScreenState extends State<SkinProfileScreen> {
     final scans = await _scanStorage.getScans();
     final selectedKey = await _scanStorage.getSelectedScanKey();
     final analyticsOptIn = await SupabaseAnalyticsService.loadConsent();
+    final catalogueInfo = await ProductDataService().getActiveCatalogueInfo();
     return _ProfileBundle(
       guest: guest,
       boothStats: boothStats,
@@ -78,6 +82,7 @@ class SkinProfileScreenState extends State<SkinProfileScreen> {
       scans: scans,
       selectedScanKey: selectedKey,
       analyticsOptIn: analyticsOptIn,
+      catalogueInfo: catalogueInfo,
     );
   }
 
@@ -252,7 +257,11 @@ class SkinProfileScreenState extends State<SkinProfileScreen> {
                             onAction: widget.onRetakeQuiz,
                           ),
                           const SizedBox(height: 16),
-                          _buildSettingsCard(context, bundle.analyticsOptIn),
+                          _buildSettingsCard(
+                            context,
+                            bundle.analyticsOptIn,
+                            bundle.catalogueInfo,
+                          ),
                         ],
                       );
                     }
@@ -549,6 +558,42 @@ class SkinProfileScreenState extends State<SkinProfileScreen> {
                   ),
                   const SizedBox(height: 8),
                   _buildSensitivityMeter(context, sensitivity),
+                  if (activeScan?.visualCues != null) ...[
+                    const Divider(height: 24),
+                    Text(
+                      context.tr(
+                        'Supporting Visual Scan Cues',
+                        'Petunjuk Visual Imbasan Muka',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 12.2,
+                        fontWeight: FontWeight.w700,
+                        color: _muted,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _visualCuePill(
+                          context.tr('Redness', 'Kemerahan'),
+                          activeScan!.visualCues!.rednessScore,
+                          const Color(0xFFC85B4F),
+                        ),
+                        _visualCuePill(
+                          context.tr('Acne / Blemish', 'Jerawat / Cela'),
+                          activeScan.visualCues!.blemishScore,
+                          const Color(0xFFD08335),
+                        ),
+                        _visualCuePill(
+                          context.tr('Dark Spots', 'Bintik Gelap'),
+                          activeScan.visualCues!.darkSpotScore,
+                          const Color(0xFF5D6A4E),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -770,10 +815,14 @@ class SkinProfileScreenState extends State<SkinProfileScreen> {
             const SizedBox(height: 16),
           ],
 
-          // 6. SETTINGS & DATA (INCLUDING PDPA OPT-IN SWITCH)
+          // 6. SETTINGS & DATA (INCLUDING PDPA OPT-IN SWITCH & RETAILER CATALOGUE)
           FadeSlideIn(
             index: 5,
-            child: _buildSettingsCard(context, bundle.analyticsOptIn),
+            child: _buildSettingsCard(
+              context,
+              bundle.analyticsOptIn,
+              bundle.catalogueInfo,
+            ),
           ),
         ],
       ),
@@ -864,7 +913,33 @@ class SkinProfileScreenState extends State<SkinProfileScreen> {
     );
   }
 
-  Widget _buildSettingsCard(BuildContext context, bool analyticsOptIn) {
+  Widget _visualCuePill(String label, int score, Color color) {
+    final level = context.tr(
+      VisualSkinCues.levelEn(score),
+      VisualSkinCues.levelMs(score),
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.11),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        '$label: $level ($score%)',
+        style: TextStyle(
+          fontSize: 11.4,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSettingsCard(
+    BuildContext context,
+    bool analyticsOptIn,
+    RetailerCatalogueInfo? catalogueInfo,
+  ) {
     return LiquidGlassBox(
       radius: 24,
       blurSigma: 26,
@@ -897,6 +972,71 @@ class SkinProfileScreenState extends State<SkinProfileScreen> {
               ),
               const LanguageToggle(),
             ],
+          ),
+          const Divider(height: 24),
+          InkWell(
+            onTap: () async {
+              final changed = await RetailerCatalogueSheet.show(context);
+              if (changed && mounted) {
+                _refreshProfile();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      context.tr(
+                        'Active retailer catalogue updated. Pull to refresh Home or Discover.',
+                        'Katalog peruncit aktif dikemas kini. Tarik untuk segar semula Laman Utama atau Teroka.',
+                      ),
+                    ),
+                  ),
+                );
+              }
+            },
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.storefront_outlined,
+                    size: 20,
+                    color: _forest,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.tr(
+                            'Retailer Catalogue (B2B)',
+                            'Katalog Peruncit (B2B)',
+                          ),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.4,
+                            color: _ink,
+                          ),
+                        ),
+                        Text(
+                          catalogueInfo != null
+                              ? '${catalogueInfo.retailerName} · ${catalogueInfo.productCount} ${context.tr('products', 'produk')}'
+                              : 'Watsons Malaysia',
+                          style: const TextStyle(
+                            fontSize: 11.4,
+                            color: _muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: _muted,
+                    size: 20,
+                  ),
+                ],
+              ),
+            ),
           ),
           const Divider(height: 24),
           Row(
@@ -1080,6 +1220,7 @@ class _ProfileBundle {
   final List<ScanRecord> scans;
   final String? selectedScanKey;
   final bool analyticsOptIn;
+  final RetailerCatalogueInfo? catalogueInfo;
 
   const _ProfileBundle({
     required this.guest,
@@ -1088,5 +1229,6 @@ class _ProfileBundle {
     required this.scans,
     required this.selectedScanKey,
     this.analyticsOptIn = false,
+    this.catalogueInfo,
   });
 }

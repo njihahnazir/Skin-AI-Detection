@@ -808,6 +808,27 @@ class ScanHistoryScreenState extends State<ScanHistoryScreen> {
                             ),
                           ),
                         ),
+                        if (record.visualCues != null)
+                          ...record.visualCues!.detectedConcerns.map(
+                            (cue) => Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _pine.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                cue,
+                                style: const TextStyle(
+                                  fontSize: 10.6,
+                                  fontWeight: FontWeight.w700,
+                                  color: _forest,
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ],

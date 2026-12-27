@@ -187,7 +187,9 @@ class FaceScanService {
 
   Future<SkinTypePrediction> predictSkinType(String imagePath) async {
     final session = await _getSession();
+    final croppedBytes = await File(imagePath).readAsBytes();
     final imageData = await _prepareImage(imagePath);
+    final visualCues = await VisualSkinCueAnalyzer.analyze(croppedBytes);
     final inputTensor = await OrtValue.fromList(imageData, [1, 3, 224, 224]);
     Map<String, OrtValue>? outputs;
 
@@ -223,6 +225,7 @@ class FaceScanService {
         skinType: _classNames[bestIndex],
         confidence: probabilities[bestIndex] * 100,
         probabilities: probabilityMap,
+        visualCues: visualCues,
       );
     } finally {
       await inputTensor.dispose();

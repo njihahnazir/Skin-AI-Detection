@@ -13,6 +13,7 @@ class RecommendationService {
     required Map<String, dynamic> answers,
     String? aiSkinType,
     double? aiConfidence,
+    List<String> visualConcerns = const [],
   }) {
     final selectedCategories = _stringList(answers['productCategories']);
     final selectedConcerns = _stringList(answers['skinConcerns']);
@@ -39,6 +40,16 @@ class RecommendationService {
         .where((c) => c.toLowerCase() != 'no particular concern')
         .toList();
 
+    final normalizedActive =
+        activeConcerns.map((c) => c.toLowerCase()).toSet();
+    final extraVisualConcerns = visualConcerns
+        .where(
+          (c) =>
+              c.trim().isNotEmpty &&
+              !normalizedActive.contains(c.toLowerCase()),
+        )
+        .toList();
+
     // Calculate realistic upper-bound points for normalizing matchPercent.
     var maxPossible = 0;
     if (selectedCategories.isNotEmpty) maxPossible += 5;
@@ -49,6 +60,7 @@ class RecommendationService {
     }
     if (useAiScan) maxPossible += 2;
     maxPossible += (activeConcerns.length.clamp(0, 3)) * 2;
+    maxPossible += extraVisualConcerns.length.clamp(0, 3);
     if (sensitivity == 'Often' || sensitivity == 'Sometimes') {
       maxPossible += 4; // listing + clean-formula bonus
     }
@@ -127,6 +139,14 @@ class RecommendationService {
         if (_matchesConcern(productText, concern)) {
           score += 2;
           reasons.add('Product listing mentions $concern');
+        }
+      }
+
+      // Supporting visual scan cues (Redness, Acne, Dark spots): +1 each
+      for (final cue in extraVisualConcerns) {
+        if (_matchesConcern(productText, cue)) {
+          score += 1;
+          reasons.add('Visual scan cue: supports $cue');
         }
       }
 

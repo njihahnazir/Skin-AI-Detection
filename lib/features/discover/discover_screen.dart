@@ -108,6 +108,7 @@ class DiscoverScreenState extends State<DiscoverScreen> {
       answers: relaxedAnswers,
       aiSkinType: selectedScan?.skinType,
       aiConfidence: selectedScan?.confidence,
+      visualConcerns: selectedScan?.visualCues?.detectedConcerns ?? const [],
     );
 
     if (answers == null) {
@@ -125,6 +126,7 @@ class DiscoverScreenState extends State<DiscoverScreen> {
       answers: answers,
       aiSkinType: selectedScan?.skinType,
       aiConfidence: selectedScan?.confidence,
+      visualConcerns: selectedScan?.visualCues?.detectedConcerns ?? const [],
     );
 
     return _DiscoverData(

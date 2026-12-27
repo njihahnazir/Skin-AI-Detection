@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:skinai_app/features/compare/compare_screen.dart';
 import 'package:skinai_app/features/questionnaire/questionnaire_data.dart';
 import 'package:skinai_app/models/product.dart';
@@ -10,10 +11,13 @@ import 'package:skinai_app/services/ingredient_analyzer.dart';
 import 'package:skinai_app/services/passport_codec.dart';
 import 'package:skinai_app/services/product_data_service.dart';
 import 'package:skinai_app/services/product_search_helper.dart';
+import 'package:skinai_app/services/recommendation_service.dart';
 import 'package:skinai_app/services/routine_storage.dart';
+import 'package:skinai_app/services/scan_history_storage.dart';
 import 'package:skinai_app/services/skin_assistant_service.dart';
 import 'package:skinai_app/services/skin_future_simulator.dart';
 import 'package:skinai_app/services/supabase_analytics_service.dart';
+import 'package:skinai_app/services/visual_skin_cue_analyzer.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -532,6 +536,135 @@ void main() {
       ]) {
         expect(payload.containsKey(forbidden), isFalse);
       }
+    });
+  });
+
+  group('SkinAI v4.4 — Proposal 100% (Module 1b Visual Cues & Module 2b Replaceable Catalogue)', () {
+    test('VisualSkinCueAnalyzer distinguishes calm even skin from flushed redness & dark spots', () {
+      // 1. Calm even warm-beige face image
+      final calm = img.Image(width: 120, height: 120);
+      img.fill(calm, color: img.ColorRgb8(212, 180, 155));
+      final calmCues = VisualSkinCueAnalyzer.analyzeSync(
+        Uint8List.fromList(img.encodeJpg(calm)),
+      );
+
+      // 2. Flushed reddish cheeks + localized dark spots
+      final flushed = img.Image(width: 120, height: 120);
+      img.fill(flushed, color: img.ColorRgb8(226, 145, 134));
+      for (var dy = 48; dy < 58; dy++) {
+        for (var dx = 42; dx < 52; dx++) {
+          flushed.setPixelRgb(dx, dy, 128, 92, 82);
+        }
+        for (var dx = 70; dx < 80; dx++) {
+          flushed.setPixelRgb(dx, dy, 132, 95, 84);
+        }
+      }
+      final flushedCues = VisualSkinCueAnalyzer.analyzeSync(
+        Uint8List.fromList(img.encodeJpg(flushed)),
+      );
+
+      expect(flushedCues.rednessScore, greaterThan(calmCues.rednessScore));
+      expect(flushedCues.darkSpotScore, greaterThan(calmCues.darkSpotScore));
+      expect(flushedCues.detectedConcerns, contains('Redness'));
+    });
+
+    test('ScanRecord serializes VisualSkinCues and stays backwards-compatible when absent', () {
+      final record = ScanRecord(
+        imagePath: 'scan.jpg',
+        skinType: 'Combination',
+        confidence: 88.5,
+        scannedAt: DateTime(2026, 12, 27),
+        probabilities: const {'Combination': 88.5},
+        visualCues: const VisualSkinCues(
+          rednessScore: 54,
+          blemishScore: 49,
+          darkSpotScore: 28,
+        ),
+      );
+      final restored = ScanRecord.fromJson(record.toJson());
+      expect(restored.visualCues, isNotNull);
+      expect(restored.visualCues!.rednessScore, 54);
+      expect(restored.visualCues!.detectedConcerns, containsAll(['Redness', 'Acne']));
+
+      // Old scan JSON without visualCues must still parse cleanly
+      final legacy = ScanRecord.fromJson({
+        'imagePath': 'old.jpg',
+        'skinType': 'Dry',
+        'confidence': 84.0,
+        'scannedAt': DateTime(2026, 12, 1).toIso8601String(),
+      });
+      expect(legacy.visualCues, isNull);
+    });
+
+    test('RecommendationService fuses visualConcerns with quiz answers', () {
+      const soothingProduct = Product(
+        id: 'p_red',
+        name: 'Centella Calming Gel',
+        brand: 'TEST',
+        category: 'Moisturiser',
+        categories: ['Moisturiser'],
+        priceRM: 35.0,
+        price: '35.00',
+        sourceUrl: '',
+        listedSkinType: 'All skin types',
+        listedConcerns: 'Redness, Sensitivity',
+        description: 'Calms redness and irritation.',
+        isFacialProduct: true,
+      );
+      const plainProduct = Product(
+        id: 'p_plain',
+        name: 'Basic Cream',
+        brand: 'TEST',
+        category: 'Moisturiser',
+        categories: ['Moisturiser'],
+        priceRM: 35.0,
+        price: '35.00',
+        sourceUrl: '',
+        listedSkinType: 'All skin types',
+        listedConcerns: '',
+        description: 'Standard cream.',
+        isFacialProduct: true,
+      );
+
+      final ranked = RecommendationService.recommendProducts(
+        products: const [plainProduct, soothingProduct],
+        answers: const {'skinType': 'Combination', 'budget': 'Not sure'},
+        visualConcerns: const ['Redness'],
+      );
+      expect(ranked.first.id, 'p_red');
+      expect(
+        ranked.first.recommendationReasons.any((r) => r.contains('Visual scan cue')),
+        isTrue,
+      );
+    });
+
+    test('ProductDataService switches to Partner Demo, imports custom retailer JSON, and restores Watsons', () async {
+      SharedPreferences.setMockInitialValues({});
+      final service = ProductDataService();
+
+      // 1. Switch to built-in 12-item Partner Demo catalogue
+      await ProductDataService.usePartnerDemo();
+      final partnerItems = await service.loadProducts();
+      final partnerInfo = await service.getActiveCatalogueInfo();
+      expect(partnerItems.length, 12);
+      expect(partnerInfo.sourceKey, ProductDataService.sourcePartnerDemo);
+
+      // 2. Import Custom Retailer JSON
+      final importedCount = await service.importCustomJson(
+        ProductDataService.sampleCustomJsonTemplate,
+      );
+      expect(importedCount, 2);
+      final customItems = await service.loadProducts();
+      final customInfo = await service.getActiveCatalogueInfo();
+      expect(customItems.length, 2);
+      expect(customItems.first.brand, 'THE RAW');
+      expect(customItems.first.ingredients.length, greaterThanOrEqualTo(5));
+      expect(customInfo.retailerName, 'My Skincare Store');
+
+      // 3. Restore default Watsons Malaysia catalogue (356 products)
+      await ProductDataService.useWatsonsDefault();
+      final restored = await service.loadProducts();
+      expect(restored.length, greaterThanOrEqualTo(350));
     });
   });
 }
