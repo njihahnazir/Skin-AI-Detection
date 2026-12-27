@@ -163,19 +163,22 @@ class _SkinProfileScreenState extends State<SkinProfileScreen> {
       appBar: AppBar(
         title: Text(
           context.tr('My Skin Profile', 'Profil Kulit Saya'),
-          style: AppTheme.display(22),
+          style: AppTheme.editorial(23),
         ),
         actions: [
           const LanguageToggle(),
-          IconButton(
-            onPressed: _refreshProfile,
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: context.tr('Refresh', 'Segar semula'),
-          ),
           const SizedBox(width: 6),
+          GlassCircleButton(
+            tooltip: context.tr('Refresh', 'Segar semula'),
+            size: 36,
+            icon: Icons.refresh_rounded,
+            onTap: _refreshProfile,
+          ),
+          const SizedBox(width: 12),
         ],
       ),
-      body: FutureBuilder<_ProfileBundle>(
+      body: VerdiktAuraBackdrop(
+        child: FutureBuilder<_ProfileBundle>(
         future: _bundleFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -221,6 +224,7 @@ class _SkinProfileScreenState extends State<SkinProfileScreen> {
 
           return _buildProfileContent(context, bundle);
         },
+      ),
       ),
     );
   }

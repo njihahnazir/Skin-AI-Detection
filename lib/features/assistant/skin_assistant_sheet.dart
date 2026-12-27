@@ -9,6 +9,7 @@ import '../../services/product_data_service.dart';
 import '../../services/questionnaire_storage.dart';
 import '../../services/scan_history_storage.dart';
 import '../../services/skin_assistant_service.dart';
+import 'floating_skinbot.dart';
 
 class _ChatMsg {
   final bool isUser;
@@ -238,17 +239,17 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
             child: Row(
               children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 46,
+                  height: 46,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(14),
+                    color: Colors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.28),
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.auto_awesome_rounded,
-                    color: Colors.white,
-                    size: 23,
-                  ),
+                  alignment: Alignment.center,
+                  child: const SkinBotAvatar(size: 40),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

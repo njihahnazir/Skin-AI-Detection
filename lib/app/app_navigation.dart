@@ -140,97 +140,131 @@ class _FloatingNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).padding.bottom;
 
-    // Floating Apple iOS 26 "Matt Glass / Liquid Glass" capsule bottom dock:
-    // high-blur translucency, directional specular white rim, luminous inner
-    // sheen & glowing botanical active pill.
+    // Signature Apple iOS 26 Ultra-Clear Floating "Sliding Liquid Lens" Dock:
+    // Frosted crystal outer capsule + spring-animated luminous glass lens pill
+    // gliding smoothly behind the active icon with subtle magnification!
     return Padding(
       padding: EdgeInsets.fromLTRB(14, 0, 14, 12 + bottomInset),
       child: LiquidGlassBox(
         radius: 999,
-        blurSigma: 26,
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+        blurSigma: 28,
+        padding: const EdgeInsets.all(5),
         gradient: LinearGradient(
           colors: [
-            Colors.white.withValues(alpha: 0.72),
-            const Color(0xFFF5F6EE).withValues(alpha: 0.62),
-            const Color(0xFFE1EFE0).withValues(alpha: 0.56),
+            Colors.white.withValues(alpha: 0.54),
+            const Color(0xFFF7F8F2).withValues(alpha: 0.34),
+            const Color(0xFFDFEDE0).withValues(alpha: 0.30),
           ],
-          stops: const [0.0, 0.52, 1.0],
+          stops: const [0.0, 0.54, 1.0],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         shadows: [
           BoxShadow(
-            color: const Color(0xFF1F381E).withValues(alpha: 0.14),
-            blurRadius: 30,
-            spreadRadius: -4,
-            offset: const Offset(0, 14),
+            color: const Color(0xFF143219).withValues(alpha: 0.22),
+            blurRadius: 34,
+            spreadRadius: -5,
+            offset: const Offset(0, 16),
           ),
           BoxShadow(
-            color: Colors.white.withValues(alpha: 0.75),
+            color: Colors.white.withValues(alpha: 0.80),
             blurRadius: 6,
             offset: const Offset(0, -1),
           ),
         ],
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: List.generate(items.length, (i) {
-            final item = items[i];
-            final active = i == selectedIndex;
-
-            return GestureDetector(
-              onTap: () => onSelect(i),
-              behavior: HitTestBehavior.opaque,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOutCubic,
-                padding: EdgeInsets.symmetric(
-                  horizontal: active ? 16 : 12,
-                  vertical: 9.5,
-                ),
-                decoration: BoxDecoration(
-                  gradient: active ? AppTheme.obsidianGradient : null,
-                  borderRadius: BorderRadius.circular(999),
-                  border: active
-                      ? Border.all(
-                          color: Colors.white.withValues(alpha: 0.34),
-                          width: 1.1,
-                        )
-                      : null,
-                  boxShadow: active
-                      ? [
+        child: SizedBox(
+          height: 54,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final count = items.length;
+              final tabWidth = constraints.maxWidth / count;
+              return Stack(
+                children: [
+                  // Spring-animated refractive crystal Liquid Lens bubble
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 380),
+                    curve: Curves.easeOutBack,
+                    left: selectedIndex * tabWidth,
+                    top: 0,
+                    bottom: 0,
+                    width: tabWidth,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.white.withValues(alpha: 0.94),
+                            const Color(0xFFF4FAF3).withValues(alpha: 0.72),
+                            const Color(0xFFDCECD9).withValues(alpha: 0.62),
+                          ],
+                          stops: const [0.0, 0.55, 1.0],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.96),
+                          width: 1.25,
+                        ),
+                        boxShadow: [
                           BoxShadow(
-                            color: AppTheme.deepForest.withValues(alpha: 0.28),
+                            color: const Color(0xFF1A3A20).withValues(alpha: 0.14),
                             blurRadius: 14,
                             offset: const Offset(0, 5),
                           ),
-                        ]
-                      : null,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      active ? item.activeIcon : item.icon,
-                      size: 20,
-                      color: active ? Colors.white : AppTheme.muted,
-                    ),
-                    if (active) ...[
-                      const SizedBox(width: 7),
-                      Text(
-                        item.label,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
+                        ],
                       ),
-                    ],
-                  ],
-                ),
-              ),
-            );
-          }),
+                    ),
+                  ),
+
+                  // Interactive tab items
+                  Row(
+                    children: List.generate(count, (i) {
+                      final item = items[i];
+                      final active = i == selectedIndex;
+                      return Expanded(
+                        child: GestureDetector(
+                          onTap: () => onSelect(i),
+                          behavior: HitTestBehavior.opaque,
+                          child: AnimatedScale(
+                            scale: active ? 1.06 : 1.0,
+                            duration: const Duration(milliseconds: 240),
+                            curve: Curves.easeOutBack,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  active ? item.activeIcon : item.icon,
+                                  size: 20,
+                                  color: active
+                                      ? AppTheme.deepForest
+                                      : AppTheme.muted,
+                                ),
+                                const SizedBox(height: 2.5),
+                                Text(
+                                  item.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: active
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: active
+                                        ? AppTheme.deepForest
+                                        : AppTheme.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

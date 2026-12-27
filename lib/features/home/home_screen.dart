@@ -730,7 +730,7 @@ class HomeScreenState extends State<HomeScreen> {
 
                 const SizedBox(height: 18),
 
-                // 2. CHOSEN EDITORIAL HEADLINE #8
+                // 2. CHOSEN EDITORIAL HEADLINE #8 (Luxury Serif)
                 FadeSlideIn(
                   index: 1,
                   child: Text(
@@ -738,18 +738,18 @@ class HomeScreenState extends State<HomeScreen> {
                       'Know Your Skin. Choose Smarter.',
                       'Kenali Kulit Anda. Pilih Lebih Bijak.',
                     ),
-                    style: AppTheme.display(20.5, color: AppTheme.ink),
+                    style: AppTheme.editorial(23.5, color: AppTheme.ink),
                   ),
                 ),
 
                 const SizedBox(height: 12),
 
-                // 3. LIQUID GLASS 3D SEARCH BAR (Alphabet + Bilingual BM/EN + Ingredients)
+                // 3. iOS 26 LIQUID GLASS CAPSULE SEARCH BAR (Alphabet + Bilingual BM/EN + Ingredients)
                 FadeSlideIn(
                   index: 1,
                   child: LiquidGlassBox(
-                    radius: 18,
-                    blurSigma: 14,
+                    radius: 999,
+                    blurSigma: 24,
                     child: TextField(
                       controller: _searchController,
                       onChanged: (v) => setState(() => _quickSearch = v),
@@ -1567,23 +1567,29 @@ class HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(
-                        Icons.star_rounded,
-                        size: 15,
-                        color: AppTheme.peach,
-                      ),
-                      const SizedBox(width: 3),
+                      if (skinType != null) ...[
+                        const Icon(
+                          Icons.star_rounded,
+                          size: 15,
+                          color: AppTheme.peach,
+                        ),
+                        const SizedBox(width: 3),
+                      ],
                       Expanded(
                         child: Text(
-                          p.priceRM != null
-                              ? '${p.matchPercent}% · RM ${p.priceRM!.toStringAsFixed(0)}'
-                              : '${p.matchPercent}% match',
+                          skinType != null
+                              ? (p.priceRM != null
+                                  ? '${p.matchPercent}% · RM ${p.priceRM!.toStringAsFixed(0)}'
+                                  : '${p.matchPercent}% match')
+                              : (p.priceRM != null
+                                  ? 'RM ${p.priceRM!.toStringAsFixed(2)}'
+                                  : p.category),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.ink,
+                            fontSize: 11.8,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.plum,
                           ),
                         ),
                       ),

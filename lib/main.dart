@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'app/skinai_app.dart';
 import 'core/l10n/app_language.dart';
+import 'core/widgets/liquid_glass_shader.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,6 +15,7 @@ Future<void> main() async {
     ),
   );
 
+  await LiquidGlassShaderEngine.preload();
   final language = LanguageController();
   await language.load();
 

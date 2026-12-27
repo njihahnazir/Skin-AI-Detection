@@ -275,7 +275,7 @@ class DiscoverScreenState extends State<DiscoverScreen> {
       appBar: AppBar(
         title: Text(
           context.tr('Discover Skincare', 'Teroka Produk'),
-          style: AppTheme.display(22),
+          style: AppTheme.editorial(23),
         ),
         actions: const [
           Padding(
@@ -880,12 +880,12 @@ class DiscoverScreenState extends State<DiscoverScreen> {
                 ),
               ),
 
-              // FLOATING iOS 26 LIQUID GLASS COMPARE BAR (Same-Category Aware!)
+              // FLOATING iOS 26 LIQUID GLASS COMPARE BAR (Same-Category Aware, clear of SkinBot!)
               if (_compareList.isNotEmpty)
                 Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: 94,
+                  left: 14,
+                  right: 88,
+                  bottom: 96,
                   child: LiquidGlassBox(
                     radius: 24,
                     blurSigma: 24,

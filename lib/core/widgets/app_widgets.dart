@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_language.dart';
 import '../theme/app_theme.dart';
+import 'liquid_glass_shader.dart';
 
 /// Fade + slide-up entrance. Use [index] to stagger lists.
 class FadeSlideIn extends StatelessWidget {
@@ -77,9 +78,9 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// Directional iOS 26 curved specular glass rim painter (inspired by Nata Nova's
-/// iOS 26 "Matt Glass" light refraction): crisp 95% white along the top-left
-/// arc & bottom-right edge, fading smoothly to 18% along the sides.
+/// Directional iOS 26 prismatic curved specular glass rim painter:
+/// crisp white along top-left arc, whisper mint & warm champagne along sides,
+/// and bright refraction catchlight at bottom-right.
 class _GlassRimPainter extends CustomPainter {
   final double radius;
   final double strokeWidth;
@@ -87,7 +88,7 @@ class _GlassRimPainter extends CustomPainter {
 
   const _GlassRimPainter({
     required this.radius,
-    this.strokeWidth = 1.35,
+    this.strokeWidth = 1.4,
     this.darkSurface = false,
   });
 
@@ -105,22 +106,43 @@ class _GlassRimPainter extends CustomPainter {
       ..shader = LinearGradient(
         colors: darkSurface
             ? [
-                Colors.white.withValues(alpha: 0.42),
-                Colors.white.withValues(alpha: 0.12),
-                Colors.white.withValues(alpha: 0.08),
-                Colors.white.withValues(alpha: 0.30),
+                Colors.white.withValues(alpha: 0.56),
+                const Color(0xFFD6F4D8).withValues(alpha: 0.16),
+                const Color(0xFFF6E6C2).withValues(alpha: 0.18),
+                Colors.white.withValues(alpha: 0.34),
               ]
             : [
-                Colors.white.withValues(alpha: 0.96),
-                Colors.white.withValues(alpha: 0.32),
-                Colors.white.withValues(alpha: 0.22),
-                Colors.white.withValues(alpha: 0.88),
+                Colors.white.withValues(alpha: 0.98),
+                const Color(0xFFD7F2D9).withValues(alpha: 0.34),
+                const Color(0xFFF7EAD0).withValues(alpha: 0.42),
+                Colors.white.withValues(alpha: 0.90),
               ],
-        stops: const [0.0, 0.35, 0.68, 1.0],
+        stops: const [0.0, 0.34, 0.68, 1.0],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ).createShader(rect);
     canvas.drawRRect(rrect, paint);
+
+    // Inner curved top-left meniscus reflection sheen
+    final sheenRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(
+        strokeWidth,
+        strokeWidth,
+        math.max(0, size.width - strokeWidth * 2),
+        math.max(0, size.height * 0.42),
+      ),
+      Radius.circular(math.max(0, clampedR - strokeWidth)),
+    );
+    final sheenPaint = Paint()
+      ..shader = LinearGradient(
+        colors: [
+          Colors.white.withValues(alpha: darkSurface ? 0.18 : 0.42),
+          Colors.white.withValues(alpha: 0.0),
+        ],
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+      ).createShader(sheenRect.outerRect);
+    canvas.drawRRect(sheenRect, sheenPaint);
   }
 
   @override
@@ -130,8 +152,8 @@ class _GlassRimPainter extends CustomPainter {
       old.darkSurface != darkSurface;
 }
 
-/// Elevated Apple iOS 26 "Matt Glass" 3D tactile card with directional specular
-/// rim refraction, calm translucent milk-cream tint & soft floating elevation.
+/// Elevated Apple iOS 26 "Liquid Glass" tactile card with real frosted
+/// BackdropFilter translucency, prismatic specular rim & inner meniscus sheen.
 class SoftCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -157,35 +179,54 @@ class SoftCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final useGlass = gradient == null && color == null;
+    final isDarkGradient = gradient != null &&
+        gradient != AppTheme.softGradient;
+
+    final innerContent = CustomPaint(
+      foregroundPainter: border == null
+          ? _GlassRimPainter(
+              radius: radius,
+              darkSurface: isDarkGradient,
+            )
+          : null,
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: gradient == null ? color : null,
+          gradient: gradient ?? (useGlass ? AppTheme.glassSurfaceGradient : null),
+          borderRadius: BorderRadius.circular(radius),
+          border: border,
+        ),
+        child: child,
+      ),
+    );
+
     final card = Container(
       margin: margin,
       decoration: BoxDecoration(
-        color: gradient == null ? color : null,
-        gradient: gradient ?? (useGlass ? AppTheme.glassSurfaceGradient : null),
         borderRadius: BorderRadius.circular(radius),
-        border: border,
-        boxShadow: gradient != null ? AppTheme.glowShadow : AppTheme.softShadow,
+        boxShadow: isDarkGradient ? AppTheme.glowShadow : AppTheme.softShadow,
       ),
-      child: CustomPaint(
-        foregroundPainter: border == null
-            ? _GlassRimPainter(
-                radius: radius,
-                darkSurface: gradient != null,
-              )
-            : null,
-        child: Padding(
-          padding: padding,
-          child: child,
-        ),
-      ),
+      child: (useGlass || isDarkGradient)
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(radius),
+              child: BackdropFilter(
+                filter: LiquidGlassShaderEngine.buildBackdropFilter(
+                  blurSigma: 20,
+                  radius: radius,
+                ),
+                child: innerContent,
+              ),
+            )
+          : innerContent,
     );
     if (onTap == null) return card;
     return Pressable(onTap: onTap, child: card);
   }
 }
 
-/// Real frosted Apple iOS 26 "Liquid Glass / Matt Glass" surface with
-/// BackdropFilter blur, directional specular glass rim, and calm floating depth.
+/// Real frosted Apple iOS 26 "Liquid Glass" surface with GLSL optical refraction
+/// on Impeller GPU (Android APK) + 26px multi-layer optical frosted blur on Web.
 class LiquidGlassBox extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -202,7 +243,7 @@ class LiquidGlassBox extends StatelessWidget {
     this.padding = EdgeInsets.zero,
     this.margin,
     this.radius = AppTheme.radiusMd,
-    this.blurSigma = 22,
+    this.blurSigma = 24,
     this.gradient,
     this.border,
     this.shadows,
@@ -218,22 +259,33 @@ class LiquidGlassBox extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-          child: CustomPaint(
-            foregroundPainter: border == null
-                ? _GlassRimPainter(radius: radius, strokeWidth: 1.4)
-                : null,
-            child: Container(
-              padding: padding,
-              decoration: BoxDecoration(
-                gradient: gradient ?? AppTheme.glassSurfaceGradient,
-                borderRadius: BorderRadius.circular(radius),
-                border: border,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final sz = constraints.hasBoundedWidth && constraints.hasBoundedHeight
+                ? Size(constraints.maxWidth, constraints.maxHeight)
+                : null;
+            return BackdropFilter(
+              filter: LiquidGlassShaderEngine.buildBackdropFilter(
+                blurSigma: blurSigma,
+                size: sz,
+                radius: radius,
               ),
-              child: child,
-            ),
-          ),
+              child: CustomPaint(
+                foregroundPainter: border == null
+                    ? _GlassRimPainter(radius: radius, strokeWidth: 1.45)
+                    : null,
+                child: Container(
+                  padding: padding,
+                  decoration: BoxDecoration(
+                    gradient: gradient ?? AppTheme.glassSurfaceGradient,
+                    borderRadius: BorderRadius.circular(radius),
+                    border: border,
+                  ),
+                  child: child,
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -265,18 +317,18 @@ class GlassCircleButton extends StatelessWidget {
       scale: 0.92,
       child: LiquidGlassBox(
         radius: 999,
-        blurSigma: 18,
+        blurSigma: 22,
         shadows: [
           BoxShadow(
-            color: const Color(0xFF1F381E).withValues(alpha: 0.08),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
+            color: const Color(0xFF18361E).withValues(alpha: 0.12),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
         child: SizedBox(
           width: size,
           height: size,
-          child: Icon(icon, size: size * 0.50, color: iconColor),
+          child: Icon(icon, size: size * 0.48, color: iconColor),
         ),
       ),
     );
@@ -285,8 +337,9 @@ class GlassCircleButton extends StatelessWidget {
   }
 }
 
-/// Calm Spa-Luxury Botanical Green · Porcelain White · Warm Silk Cream
-/// luminous mesh gradient canvas behind all iOS 26 Liquid Glass surfaces.
+/// Sunlight Eucalyptus Bokeh + Warm Morning Sunlight Shaft + Porcelain Silk Cream
+/// luxury canvas behind all iOS 26 Liquid Glass panels so frosted blur & edge
+/// refraction are visibly alive across every screen!
 class VerdiktAuraBackdrop extends StatelessWidget {
   final Widget child;
 
@@ -301,10 +354,10 @@ class VerdiktAuraBackdrop extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  Color(0xFFFCFDFB), // porcelain white
-                  Color(0xFFF6F3EA), // warm silk cream
-                  Color(0xFFE5F0E3), // soft matcha mist
-                  Color(0xFFD2E4D0), // calm luxury botanical celadon
+                  Color(0xFFFBFBF7), // porcelain white
+                  Color(0xFFF4EFE4), // warm silk cream
+                  Color(0xFFDCEAD9), // soft botanical sage
+                  Color(0xFFBCD5BB), // luxury celadon eucalyptus
                 ],
                 stops: [0.0, 0.34, 0.68, 1.0],
                 begin: Alignment.topLeft,
@@ -313,83 +366,11 @@ class VerdiktAuraBackdrop extends StatelessWidget {
             ),
           ),
         ),
-        // Soft luminous sage-emerald bloom (top-right)
-        Positioned(
-          top: -70,
-          right: -60,
+        // Soft-focus botanical eucalyptus foliage bokeh & sunlit caustics
+        const Positioned.fill(
           child: IgnorePointer(
-            child: Container(
-              width: 280,
-              height: 280,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    const Color(0xFF83B17C).withValues(alpha: 0.28),
-                    const Color(0xFF83B17C).withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        // Warm silk-cream champagne shaft (mid-left, Nata Nova light-beam depth)
-        Positioned(
-          top: 210,
-          left: -90,
-          child: IgnorePointer(
-            child: Container(
-              width: 310,
-              height: 310,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    const Color(0xFFF2E6C9).withValues(alpha: 0.52),
-                    const Color(0xFFF2E6C9).withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        // Pure porcelain white mist highlight (center-right)
-        Positioned(
-          top: 380,
-          right: -50,
-          child: IgnorePointer(
-            child: Container(
-              width: 250,
-              height: 250,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    Colors.white.withValues(alpha: 0.68),
-                    Colors.white.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        // Calm botanical emerald glow near floating dock (bottom-left)
-        Positioned(
-          bottom: -40,
-          left: -30,
-          child: IgnorePointer(
-            child: Container(
-              width: 260,
-              height: 260,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    const Color(0xFF6B9A64).withValues(alpha: 0.24),
-                    const Color(0xFF6B9A64).withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
+            child: CustomPaint(
+              painter: _BotanicalBokehPainter(),
             ),
           ),
         ),
@@ -397,6 +378,121 @@ class VerdiktAuraBackdrop extends StatelessWidget {
       ],
     );
   }
+}
+
+class _BotanicalBokehPainter extends CustomPainter {
+  const _BotanicalBokehPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // 1. Warm diagonal morning sunlight shaft (top-left -> mid-right)
+    final beamPaint = Paint()
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 42)
+      ..shader = LinearGradient(
+        colors: [
+          const Color(0xFFFFFAEC).withValues(alpha: 0.78),
+          const Color(0xFFF6E9CD).withValues(alpha: 0.28),
+          Colors.white.withValues(alpha: 0.0),
+        ],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ).createShader(Rect.fromLTWH(0, 0, w, h * 0.55));
+    final beamPath = Path()
+      ..moveTo(-40, h * 0.14)
+      ..lineTo(w * 0.68, -40)
+      ..lineTo(w * 0.96, h * 0.12)
+      ..lineTo(-40, h * 0.52)
+      ..close();
+    canvas.drawPath(beamPath, beamPaint);
+
+    // 2. Soft out-of-focus eucalyptus botanical leaves (gives rich refraction contrast!)
+    void drawBokehLeaf({
+      required Offset center,
+      required double rx,
+      required double ry,
+      required double angleRad,
+      required Color startColor,
+      required Color endColor,
+      double blur = 22,
+    }) {
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(angleRad);
+      final rect = Rect.fromCenter(center: Offset.zero, width: rx * 2, height: ry * 2);
+      final p = Paint()
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur)
+        ..shader = LinearGradient(
+          colors: [startColor, endColor],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ).createShader(rect);
+      canvas.drawOval(rect, p);
+      canvas.restore();
+    }
+
+    drawBokehLeaf(
+      center: Offset(w * 0.84, h * 0.11),
+      rx: 82,
+      ry: 38,
+      angleRad: -0.48,
+      startColor: const Color(0xFF285535).withValues(alpha: 0.54),
+      endColor: const Color(0xFF5D9264).withValues(alpha: 0.24),
+    );
+    drawBokehLeaf(
+      center: Offset(w * 0.94, h * 0.21),
+      rx: 64,
+      ry: 30,
+      angleRad: 0.24,
+      startColor: const Color(0xFF3E7549).withValues(alpha: 0.42),
+      endColor: const Color(0xFF8BB78B).withValues(alpha: 0.18),
+    );
+    drawBokehLeaf(
+      center: Offset(w * 0.10, h * 0.56),
+      rx: 92,
+      ry: 42,
+      angleRad: 0.44,
+      startColor: const Color(0xFF42794D).withValues(alpha: 0.40),
+      endColor: const Color(0xFF94BE92).withValues(alpha: 0.16),
+    );
+    drawBokehLeaf(
+      center: Offset(w * 0.88, h * 0.66),
+      rx: 96,
+      ry: 40,
+      angleRad: -0.42,
+      startColor: const Color(0xFF2B5938).withValues(alpha: 0.48),
+      endColor: const Color(0xFF6B9C70).withValues(alpha: 0.20),
+    );
+    drawBokehLeaf(
+      center: Offset(w * 0.20, h * 0.90),
+      rx: 104,
+      ry: 46,
+      angleRad: -0.32,
+      startColor: const Color(0xFF234D30).withValues(alpha: 0.52),
+      endColor: const Color(0xFF5B8F62).withValues(alpha: 0.20),
+    );
+
+    // 3. Soft champagne-cream & mist-white luminous bokeh blooms
+    canvas.drawCircle(
+      Offset(w * 0.22, h * 0.31),
+      92,
+      Paint()
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 46)
+        ..color = const Color(0xFFFAF1DC).withValues(alpha: 0.72),
+    );
+    canvas.drawCircle(
+      Offset(w * 0.74, h * 0.46),
+      78,
+      Paint()
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 42)
+        ..color = Colors.white.withValues(alpha: 0.58),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _BotanicalBokehPainter old) => false;
 }
 
 /// Minimalist Verdikt-style bracketed `[S]` SkinAI monogram emblem.

@@ -167,19 +167,21 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
       appBar: AppBar(
         title: Text(
           context.tr('Scan Progress', 'Kemajuan Imbasan'),
-          style: AppTheme.display(22),
+          style: AppTheme.editorial(23),
         ),
         actions: [
           const LanguageToggle(),
-          IconButton(
-            tooltip: context.tr('Refresh', 'Segar semula'),
-            onPressed: _loadScans,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
           const SizedBox(width: 6),
+          GlassCircleButton(
+            tooltip: context.tr('Refresh', 'Segar semula'),
+            size: 36,
+            icon: Icons.refresh_rounded,
+            onTap: _loadScans,
+          ),
+          const SizedBox(width: 12),
         ],
       ),
-      body: _buildBody(context),
+      body: VerdiktAuraBackdrop(child: _buildBody(context)),
     );
   }
 

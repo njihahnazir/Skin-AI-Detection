@@ -64,17 +64,26 @@ class AppTheme {
   static const double radiusMd = 22;
   static const double radiusLg = 28;
 
-  /// iOS 26 translucent "Matt Glass" card fill — lets the calm green-white-cream
-  /// gradient softly glow through while keeping dark typography razor-sharp.
+  /// True iOS 26 translucent "Liquid Glass" card fill — lets the sunlit botanical
+  /// eucalyptus bokeh & warm cream waves softly blur & glow underneath while
+  /// keeping dark forest typography razor-sharp.
   static const LinearGradient glassSurfaceGradient = LinearGradient(
-    colors: [Color(0xC2FFFFFF), Color(0x96F7F9F3), Color(0x8AE6F0E5)],
-    stops: [0.0, 0.55, 1.0],
+    colors: [Color(0x9CFFFFFF), Color(0x66FBFBF7), Color(0x4EE2EFE0)],
+    stops: [0.0, 0.52, 1.0],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient glassTintedGradient = LinearGradient(
-    colors: [Color(0xB8F9FBF7), Color(0x8CE1EDE0)],
+    colors: [Color(0x94FAFCF8), Color(0x52DCEAD9)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  /// Deep translucent botanical emerald Liquid Glass hero gradient.
+  static const LinearGradient emeraldGlassGradient = LinearGradient(
+    colors: [Color(0xC21D3F24), Color(0xAD315E3A), Color(0x994F8156)],
+    stops: [0.0, 0.54, 1.0],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -116,6 +125,21 @@ class AppTheme {
         color: color,
         height: 1.18,
         letterSpacing: -0.42,
+      );
+
+  /// Calm luxury editorial serif for hero headings (Aesop × Apple Editorial).
+  static TextStyle editorial(
+    double size, {
+    Color color = ink,
+    FontStyle fontStyle = FontStyle.normal,
+  }) =>
+      GoogleFonts.playfairDisplay(
+        fontSize: size,
+        fontWeight: FontWeight.w600,
+        fontStyle: fontStyle,
+        color: color,
+        height: 1.15,
+        letterSpacing: -0.35,
       );
 
   static ThemeData get light {

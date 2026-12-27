@@ -318,7 +318,7 @@ class _FaceScanScreenState extends State<FaceScanScreen>
       appBar: AppBar(
         title: Text(
           context.tr('AI Facial Analysis', 'Analisis Wajah AI'),
-          style: AppTheme.display(22),
+          style: AppTheme.editorial(23),
         ),
         actions: const [
           Padding(
@@ -327,7 +327,8 @@ class _FaceScanScreenState extends State<FaceScanScreen>
           ),
         ],
       ),
-      body: ListView(
+      body: VerdiktAuraBackdrop(
+        child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 120),
         children: [
           // PREP TIPS STRIP
@@ -447,6 +448,7 @@ class _FaceScanScreenState extends State<FaceScanScreen>
             ),
           ),
         ],
+      ),
       ),
     );
   }
