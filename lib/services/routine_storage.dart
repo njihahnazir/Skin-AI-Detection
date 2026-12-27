@@ -21,6 +21,7 @@ class RoutineStepItem {
   final String? productImageUrl;
   final String? productCategory;
   final bool isCustomProduct;
+  final bool isActive;
 
   const RoutineStepItem({
     required this.id,
@@ -37,11 +38,14 @@ class RoutineStepItem {
     this.productImageUrl,
     this.productCategory,
     this.isCustomProduct = false,
+    this.isActive = true,
   });
 
   bool get hasProduct => productName != null && productName!.trim().isNotEmpty;
 
-  RoutineStepItem clearProduct() => RoutineStepItem(
+  /// Clears any assigned product and keeps the step active as a basic slot
+  /// (or pass `keepActive: false` to remove the step completely back into `+ Add Product`).
+  RoutineStepItem clearProduct({bool keepActive = false}) => RoutineStepItem(
         id: id,
         period: period,
         slotType: slotType,
@@ -50,14 +54,22 @@ class RoutineStepItem {
         titleMs: titleMs,
         tipEn: tipEn,
         tipMs: tipMs,
+        isActive: keepActive,
       );
+
+  /// Removes this step cleanly from the daily checklist so it returns to
+  /// the uncluttered `+ Add Product` list.
+  RoutineStepItem removeFromRoutine() => clearProduct(keepActive: false);
+
+  /// Activates this step as a basic checklist slot (without a specific brand).
+  RoutineStepItem asBasicActiveStep() => clearProduct(keepActive: true);
 
   RoutineStepItem withCustomProduct({
     required String name,
     String? brand,
   }) {
     final cleanName = name.trim();
-    if (cleanName.isEmpty) return clearProduct();
+    if (cleanName.isEmpty) return clearProduct(keepActive: false);
     final cleanBrand = brand?.trim();
     return RoutineStepItem(
       id: id,
@@ -76,11 +88,12 @@ class RoutineStepItem {
       productImageUrl: null,
       productCategory: slotType,
       isCustomProduct: true,
+      isActive: true,
     );
   }
 
   RoutineStepItem withProduct(Product? product) {
-    if (product == null) return clearProduct();
+    if (product == null) return clearProduct(keepActive: false);
     return RoutineStepItem(
       id: id,
       period: period,
@@ -96,6 +109,7 @@ class RoutineStepItem {
       productImageUrl: product.imageUrl,
       productCategory: product.category,
       isCustomProduct: false,
+      isActive: true,
     );
   }
 
@@ -114,34 +128,41 @@ class RoutineStepItem {
         'productImageUrl': productImageUrl,
         'productCategory': productCategory,
         'isCustomProduct': isCustomProduct,
+        'isActive': isActive,
       };
 
-  factory RoutineStepItem.fromJson(Map<String, dynamic> m) => RoutineStepItem(
-        id: m['id']?.toString() ?? '',
-        period: m['period']?.toString() ?? 'am',
-        slotType: m['slotType']?.toString() ?? 'cleanser',
-        orderIndex: (m['orderIndex'] as num?)?.toInt() ?? 1,
-        titleEn: m['titleEn']?.toString() ?? '',
-        titleMs: m['titleMs']?.toString() ?? '',
-        tipEn: m['tipEn']?.toString() ?? '',
-        tipMs: m['tipMs']?.toString() ?? '',
-        productId: m['productId']?.toString(),
-        productBrand: m['productBrand']?.toString(),
-        productName: m['productName']?.toString(),
-        productImageUrl: m['productImageUrl']?.toString(),
-        productCategory: m['productCategory']?.toString(),
-        isCustomProduct: m['isCustomProduct'] == true,
-      );
+  factory RoutineStepItem.fromJson(Map<String, dynamic> m) {
+    final pName = m['productName']?.toString();
+    final hasProd = pName != null && pName.trim().isNotEmpty;
+    return RoutineStepItem(
+      id: m['id']?.toString() ?? '',
+      period: m['period']?.toString() ?? 'am',
+      slotType: m['slotType']?.toString() ?? 'cleanser',
+      orderIndex: (m['orderIndex'] as num?)?.toInt() ?? 1,
+      titleEn: m['titleEn']?.toString() ?? '',
+      titleMs: m['titleMs']?.toString() ?? '',
+      tipEn: m['tipEn']?.toString() ?? '',
+      tipMs: m['tipMs']?.toString() ?? '',
+      productId: m['productId']?.toString(),
+      productBrand: m['productBrand']?.toString(),
+      productName: pName,
+      productImageUrl: m['productImageUrl']?.toString(),
+      productCategory: m['productCategory']?.toString(),
+      isCustomProduct: m['isCustomProduct'] == true,
+      isActive: m.containsKey('isActive') ? m['isActive'] == true : hasProd,
+    );
+  }
 }
 
-/// Pure dermatological AM/PM sequencing engine (no extra dataset needed —
-/// uses our 356-product Watsons MY categories + INCI active intelligence).
+/// Pure dermatological AM/PM sequencing engine (uses our 356-product Watsons MY
+/// categories + INCI active intelligence).
 class RoutineScheduler {
-  /// Returns clean, empty basic AM & PM columns (Cleanser, Toner, Serum,
-  /// Moisturiser, Sunscreen / Makeup Remover) with zero assumed skin type or
-  /// pre-filled products — ideal for brand-new users who haven't taken a quiz
-  /// or scan yet, or users tracking their own products!
-  static List<RoutineStepItem> emptyBasicBlueprint() => defaultBlueprint();
+  /// Returns all 10 dermatological blueprint slots with `isActive: false`
+  /// so a new user starts with an ultra-clean, zero-clutter checklist and ONLY
+  /// sees the steps they actually add (unadded steps like Toner/Serum/Sunscreen
+  /// stay tucked neatly inside `+ Add Product`).
+  static List<RoutineStepItem> emptyBasicBlueprint() =>
+      defaultBlueprint().map((s) => s.removeFromRoutine()).toList();
 
   static List<RoutineStepItem> defaultBlueprint() => const [
         // ☀️ MORNING ROUTINE (AM) — Thinnest to Thickest + Mandatory UV Shield
@@ -325,7 +346,6 @@ class RoutineScheduler {
         final inferredPeriod = inferPeriodForProduct(p);
         if (period == 'am' && inferredPeriod == 'pm') continue;
         if (period == 'pm' && inferredPeriod == 'am') continue;
-        // Double-check age safety via IngredientAnalyzer for teens
         if (isUnder18) {
           final report = IngredientAnalyzer.analyze(p, ageGroup: ageGroup);
           if (report.watchOuts.any((w) => w.tag == 'Age safety (<18)')) {
@@ -339,7 +359,7 @@ class RoutineScheduler {
 
     return defaultBlueprint().map((step) {
       final matched = pickFor(step.slotType, step.period);
-      return step.withProduct(matched);
+      return matched != null ? step.withProduct(matched) : step.asBasicActiveStep();
     }).toList();
   }
 
@@ -444,8 +464,8 @@ class RoutineStorage {
     return logs;
   }
 
-  /// Adds a user-chosen Watsons product directly into the right AM/PM slot(s).
-  /// Returns `'am'`, `'pm'`, or `'both'`.
+  /// Adds a user-chosen Watsons product directly into the right AM/PM slot(s)
+  /// without cluttering unused slots. Returns `'am'`, `'pm'`, or `'both'`.
   static Future<String> addProductToRoutine({
     required Product product,
     required List<Product> allProducts,
@@ -455,16 +475,7 @@ class RoutineStorage {
     String? ageGroup,
   }) async {
     var steps = await loadSteps();
-    final hasAnalysis = answers != null || aiSkinType != null;
-    steps ??= hasAnalysis
-        ? RoutineScheduler.buildAutoRoutine(
-            products: allProducts,
-            answers: answers,
-            aiSkinType: aiSkinType,
-            aiConfidence: aiConfidence,
-            ageGroup: ageGroup,
-          )
-        : RoutineScheduler.emptyBasicBlueprint();
+    steps ??= RoutineScheduler.emptyBasicBlueprint();
 
     final slot = RoutineScheduler.inferSlotType(product);
     final period = RoutineScheduler.inferPeriodForProduct(product);

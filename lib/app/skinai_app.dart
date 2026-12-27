@@ -21,8 +21,8 @@ class SkinAiApp extends StatelessWidget {
         title: 'SkinAI',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        // On desktop/wide browsers, present SkinAI inside a crisp CourseFlow-style
-        // centered mobile app frame (430px) so layouts never stretch flat like a 2000s webpage!
+        // On desktop/wide browsers, present SkinAI inside a crisp iPhone-style
+        // rounded bezel over a calm luxury botanical green & silk-cream backdrop!
         builder: (context, child) {
           if (child == null) return const SizedBox.shrink();
           return LayoutBuilder(
@@ -30,8 +30,18 @@ class SkinAiApp extends StatelessWidget {
               if (constraints.maxWidth <= 560) {
                 return child;
               }
-              return ColoredBox(
-                color: const Color(0xFFCEDBD0), // Botanical sage showcase backdrop
+              return DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Color(0xFFEDF3EC),
+                      Color(0xFFE6EADE),
+                      Color(0xFFD5E3D4),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
                 child: Center(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -40,16 +50,22 @@ class SkinAiApp extends StatelessWidget {
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
                         color: AppTheme.cream,
-                        borderRadius: BorderRadius.circular(38),
+                        borderRadius: BorderRadius.circular(42),
                         border: Border.all(
-                          color: Colors.white,
+                          color: Colors.white.withValues(alpha: 0.92),
                           width: 6,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF283E26).withValues(alpha: 0.18),
-                            blurRadius: 42,
-                            offset: const Offset(0, 18),
+                            color: const Color(0xFF213720).withValues(alpha: 0.16),
+                            blurRadius: 48,
+                            spreadRadius: -4,
+                            offset: const Offset(0, 22),
+                          ),
+                          BoxShadow(
+                            color: Colors.white.withValues(alpha: 0.65),
+                            blurRadius: 12,
+                            offset: const Offset(-2, -2),
                           ),
                         ],
                       ),

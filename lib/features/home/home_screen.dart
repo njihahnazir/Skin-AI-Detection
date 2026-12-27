@@ -698,11 +698,12 @@ class HomeScreenState extends State<HomeScreen> {
                       ),
                       const Spacer(),
                       const LanguageToggle(),
-                      const SizedBox(width: 4),
-                      IconButton(
+                      const SizedBox(width: 8),
+                      GlassCircleButton(
                         tooltip: context.tr('User Guide', 'Panduan'),
-                        visualDensity: VisualDensity.compact,
-                        onPressed: () => UserGuideSheet.show(
+                        size: 36,
+                        icon: Icons.help_outline_rounded,
+                        onTap: () => UserGuideSheet.show(
                           context,
                           step1Done: step1Done,
                           step2Done: step2Done,
@@ -712,24 +713,16 @@ class HomeScreenState extends State<HomeScreen> {
                           onStep3: widget.onScanTap,
                           onStep4: widget.onDiscoverTap,
                         ),
-                        icon: const Icon(
-                          Icons.help_outline_rounded,
-                          color: AppTheme.ink,
-                          size: 21,
-                        ),
                       ),
-                      IconButton(
+                      const SizedBox(width: 7),
+                      GlassCircleButton(
                         tooltip: context.tr(
                           'Kiosk Mode: Next Visitor',
                           'Mod Kiosk: Pelawat Seterusnya',
                         ),
-                        visualDensity: VisualDensity.compact,
-                        onPressed: _startNextVisitorKiosk,
-                        icon: const Icon(
-                          Icons.restart_alt_rounded,
-                          color: AppTheme.ink,
-                          size: 21,
-                        ),
+                        size: 36,
+                        icon: Icons.restart_alt_rounded,
+                        onTap: _startNextVisitorKiosk,
                       ),
                     ],
                   ),

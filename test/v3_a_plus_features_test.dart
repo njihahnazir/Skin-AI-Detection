@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:skinai_app/features/compare/compare_screen.dart';
 import 'package:skinai_app/features/questionnaire/questionnaire_data.dart';
 import 'package:skinai_app/models/product.dart';
 import 'package:skinai_app/services/guest_profile_storage.dart';
@@ -383,23 +384,78 @@ void main() {
       expect(streak, 3);
     });
 
-    test('emptyBasicBlueprint starts cleanly empty & withCustomProduct stores own product', () {
+    test('emptyBasicBlueprint starts cleanly empty (0 active) & Add/Change/Remove works cleanly', () {
       final emptySteps = RoutineScheduler.emptyBasicBlueprint();
       expect(emptySteps.length, 10);
-      expect(emptySteps.every((s) => !s.hasProduct), isTrue);
+      expect(emptySteps.every((s) => !s.hasProduct && !s.isActive), isTrue);
 
       final custom = emptySteps.first.withCustomProduct(
         brand: 'Aiken',
         name: 'Prebiotic Hydra Cleanser',
       );
       expect(custom.hasProduct, isTrue);
+      expect(custom.isActive, isTrue);
       expect(custom.isCustomProduct, isTrue);
       expect(custom.productBrand, 'Aiken');
       expect(custom.productName, 'Prebiotic Hydra Cleanser');
 
-      final cleared = custom.clearProduct();
-      expect(cleared.hasProduct, isFalse);
-      expect(cleared.isCustomProduct, isFalse);
+      final removed = custom.removeFromRoutine();
+      expect(removed.hasProduct, isFalse);
+      expect(removed.isActive, isFalse);
+      expect(removed.isCustomProduct, isFalse);
+
+      // JSON round-trip preserves isActive
+      final restored = RoutineStepItem.fromJson(removed.toJson());
+      expect(restored.isActive, isFalse);
+    });
+  });
+
+  group('SkinAI v3.9 — Same-Category Product Comparison & Unit-Aware Cost', () {
+    Product makeItem(String id, String cat, String size, double? rm) => Product(
+          id: id,
+          name: 'Item $id',
+          brand: 'Brand',
+          category: cat,
+          productSize: size,
+          priceRM: rm,
+          regularPriceRM: rm,
+          listedSkinType: 'All',
+          listedConcerns: '',
+          description: '',
+          howToUse: '',
+          warnings: '',
+          sourceUrl: '',
+          isFacialProduct: true,
+          ingredients: const [],
+        );
+
+    test('enforces same-category comparison (Toner vs Toner ok, Toner vs Cleanser blocked)', () {
+      final toner1 = makeItem('T1', 'Toner', '100ml', 20.0);
+      final toner2 = makeItem('T2', 'Toner', '200ml', 30.0);
+      final wash = makeItem('C1', 'Facial Wash', '100ml', 18.0);
+      final cleanser = makeItem('C2', 'Cleanser', '150ml', 25.0);
+
+      expect(CompareScreen.sameCompareCategory(toner1, toner2), isTrue);
+      expect(CompareScreen.sameCompareCategory(wash, cleanser), isTrue);
+      expect(CompareScreen.sameCompareCategory(toner1, wash), isFalse);
+    });
+
+    test('calculates unit-aware cost per 10ml, per 10g, and null for sheet masks/wipes', () {
+      final toner = makeItem('T1', 'Toner', '100ml', 20.0);
+      final cream = makeItem('M1', 'Moisturiser', '50g', 45.0);
+      final wipes = makeItem('W1', 'Makeup Remover', '10s', 11.90);
+
+      final uToner = CompareScreen.pricePer10Unit(toner);
+      expect(uToner, isNotNull);
+      expect(uToner!.unitLabel, '10ml');
+      expect(uToner.costPer10, closeTo(2.0, 0.01));
+
+      final uCream = CompareScreen.pricePer10Unit(cream);
+      expect(uCream, isNotNull);
+      expect(uCream!.unitLabel, '10g');
+      expect(uCream.costPer10, closeTo(9.0, 0.01));
+
+      expect(CompareScreen.pricePer10Unit(wipes), isNull);
     });
   });
 

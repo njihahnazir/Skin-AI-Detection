@@ -77,8 +77,61 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// Elevated iOS "Liquid Glass" 3D tactile card with crisp white specular rim
-/// and layered botanical floating shadow.
+/// Directional iOS 26 curved specular glass rim painter (inspired by Nata Nova's
+/// iOS 26 "Matt Glass" light refraction): crisp 95% white along the top-left
+/// arc & bottom-right edge, fading smoothly to 18% along the sides.
+class _GlassRimPainter extends CustomPainter {
+  final double radius;
+  final double strokeWidth;
+  final bool darkSurface;
+
+  const _GlassRimPainter({
+    required this.radius,
+    this.strokeWidth = 1.35,
+    this.darkSurface = false,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final clampedR = math.min(radius, math.min(size.width, size.height) / 2);
+    final rrect = RRect.fromRectAndRadius(
+      rect.deflate(strokeWidth / 2),
+      Radius.circular(clampedR),
+    );
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..shader = LinearGradient(
+        colors: darkSurface
+            ? [
+                Colors.white.withValues(alpha: 0.42),
+                Colors.white.withValues(alpha: 0.12),
+                Colors.white.withValues(alpha: 0.08),
+                Colors.white.withValues(alpha: 0.30),
+              ]
+            : [
+                Colors.white.withValues(alpha: 0.96),
+                Colors.white.withValues(alpha: 0.32),
+                Colors.white.withValues(alpha: 0.22),
+                Colors.white.withValues(alpha: 0.88),
+              ],
+        stops: const [0.0, 0.35, 0.68, 1.0],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ).createShader(rect);
+    canvas.drawRRect(rrect, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GlassRimPainter old) =>
+      old.radius != radius ||
+      old.strokeWidth != strokeWidth ||
+      old.darkSurface != darkSurface;
+}
+
+/// Elevated Apple iOS 26 "Matt Glass" 3D tactile card with directional specular
+/// rim refraction, calm translucent milk-cream tint & soft floating elevation.
 class SoftCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -106,29 +159,33 @@ class SoftCard extends StatelessWidget {
     final useGlass = gradient == null && color == null;
     final card = Container(
       margin: margin,
-      padding: padding,
       decoration: BoxDecoration(
         color: gradient == null ? color : null,
         gradient: gradient ?? (useGlass ? AppTheme.glassSurfaceGradient : null),
         borderRadius: BorderRadius.circular(radius),
-        border: border ??
-            Border.all(
-              color: gradient != null
-                  ? Colors.white.withValues(alpha: 0.24)
-                  : Colors.white.withValues(alpha: 0.92),
-              width: 1.25,
-            ),
+        border: border,
         boxShadow: gradient != null ? AppTheme.glowShadow : AppTheme.softShadow,
       ),
-      child: child,
+      child: CustomPaint(
+        foregroundPainter: border == null
+            ? _GlassRimPainter(
+                radius: radius,
+                darkSurface: gradient != null,
+              )
+            : null,
+        child: Padding(
+          padding: padding,
+          child: child,
+        ),
+      ),
     );
     if (onTap == null) return card;
     return Pressable(onTap: onTap, child: card);
   }
 }
 
-/// Real frosted Apple iOS "Liquid Glass" surface with BackdropFilter blur,
-/// top-left specular rim highlight, and soft 3D lift shadow.
+/// Real frosted Apple iOS 26 "Liquid Glass / Matt Glass" surface with
+/// BackdropFilter blur, directional specular glass rim, and calm floating depth.
 class LiquidGlassBox extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -145,7 +202,7 @@ class LiquidGlassBox extends StatelessWidget {
     this.padding = EdgeInsets.zero,
     this.margin,
     this.radius = AppTheme.radiusMd,
-    this.blurSigma = 16,
+    this.blurSigma = 22,
     this.gradient,
     this.border,
     this.shadows,
@@ -163,18 +220,19 @@ class LiquidGlassBox extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              gradient: gradient ?? AppTheme.glassSurfaceGradient,
-              borderRadius: BorderRadius.circular(radius),
-              border: border ??
-                  Border.all(
-                    color: Colors.white.withValues(alpha: 0.90),
-                    width: 1.3,
-                  ),
+          child: CustomPaint(
+            foregroundPainter: border == null
+                ? _GlassRimPainter(radius: radius, strokeWidth: 1.4)
+                : null,
+            child: Container(
+              padding: padding,
+              decoration: BoxDecoration(
+                gradient: gradient ?? AppTheme.glassSurfaceGradient,
+                borderRadius: BorderRadius.circular(radius),
+                border: border,
+              ),
+              child: child,
             ),
-            child: child,
           ),
         ),
       ),
@@ -182,8 +240,53 @@ class LiquidGlassBox extends StatelessWidget {
   }
 }
 
-/// Subtle luminous botanical mist aura behind Liquid Glass surfaces so
-/// translucent cards & floating dock exhibit genuine frosted 3D refraction.
+/// Signature iOS 26 true-50% circular frosted glass icon button (Nata Nova
+/// Control Center style) with specular curved glass edge.
+class GlassCircleButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onTap;
+  final String? tooltip;
+  final double size;
+  final Color iconColor;
+
+  const GlassCircleButton({
+    super.key,
+    required this.icon,
+    this.onTap,
+    this.tooltip,
+    this.size = 38,
+    this.iconColor = AppTheme.ink,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final btn = Pressable(
+      onTap: onTap,
+      scale: 0.92,
+      child: LiquidGlassBox(
+        radius: 999,
+        blurSigma: 18,
+        shadows: [
+          BoxShadow(
+            color: const Color(0xFF1F381E).withValues(alpha: 0.08),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Icon(icon, size: size * 0.50, color: iconColor),
+        ),
+      ),
+    );
+    if (tooltip == null) return btn;
+    return Tooltip(message: tooltip!, child: btn);
+  }
+}
+
+/// Calm Spa-Luxury Botanical Green · Porcelain White · Warm Silk Cream
+/// luminous mesh gradient canvas behind all iOS 26 Liquid Glass surfaces.
 class VerdiktAuraBackdrop extends StatelessWidget {
   final Widget child;
 
@@ -197,35 +300,83 @@ class VerdiktAuraBackdrop extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [Color(0xFFF3F8F1), Color(0xFFE7F1E5), Color(0xFFEDF5EC)],
+                colors: [
+                  Color(0xFFFCFDFB), // porcelain white
+                  Color(0xFFF6F3EA), // warm silk cream
+                  Color(0xFFE5F0E3), // soft matcha mist
+                  Color(0xFFD2E4D0), // calm luxury botanical celadon
+                ],
+                stops: [0.0, 0.34, 0.68, 1.0],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
             ),
           ),
         ),
+        // Soft luminous sage-emerald bloom (top-right)
         Positioned(
-          top: -40,
-          right: -50,
+          top: -70,
+          right: -60,
           child: IgnorePointer(
             child: Container(
-              width: 240,
-              height: 240,
+              width: 280,
+              height: 280,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    const Color(0xFF9AC98E).withValues(alpha: 0.34),
-                    const Color(0xFF9AC98E).withValues(alpha: 0.0),
+                    const Color(0xFF83B17C).withValues(alpha: 0.28),
+                    const Color(0xFF83B17C).withValues(alpha: 0.0),
                   ],
                 ),
               ),
             ),
           ),
         ),
+        // Warm silk-cream champagne shaft (mid-left, Nata Nova light-beam depth)
         Positioned(
-          top: 260,
-          left: -70,
+          top: 210,
+          left: -90,
+          child: IgnorePointer(
+            child: Container(
+              width: 310,
+              height: 310,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    const Color(0xFFF2E6C9).withValues(alpha: 0.52),
+                    const Color(0xFFF2E6C9).withValues(alpha: 0.0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        // Pure porcelain white mist highlight (center-right)
+        Positioned(
+          top: 380,
+          right: -50,
+          child: IgnorePointer(
+            child: Container(
+              width: 250,
+              height: 250,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    Colors.white.withValues(alpha: 0.68),
+                    Colors.white.withValues(alpha: 0.0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        // Calm botanical emerald glow near floating dock (bottom-left)
+        Positioned(
+          bottom: -40,
+          left: -30,
           child: IgnorePointer(
             child: Container(
               width: 260,
@@ -234,27 +385,8 @@ class VerdiktAuraBackdrop extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    const Color(0xFFE9D8A6).withValues(alpha: 0.28),
-                    const Color(0xFFE9D8A6).withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          bottom: 40,
-          right: -40,
-          child: IgnorePointer(
-            child: Container(
-              width: 220,
-              height: 220,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    const Color(0xFF74A662).withValues(alpha: 0.22),
-                    const Color(0xFF74A662).withValues(alpha: 0.0),
+                    const Color(0xFF6B9A64).withValues(alpha: 0.24),
+                    const Color(0xFF6B9A64).withValues(alpha: 0.0),
                   ],
                 ),
               ),
@@ -863,8 +995,15 @@ class LanguageToggle extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(24),
+          color: light ? bg : Colors.white.withValues(alpha: 0.68),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: light
+                ? Colors.white.withValues(alpha: 0.30)
+                : Colors.white.withValues(alpha: 0.92),
+            width: 1.2,
+          ),
+          boxShadow: light ? null : AppTheme.softShadow,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

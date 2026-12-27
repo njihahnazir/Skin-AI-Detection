@@ -1,28 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// SkinAI design system — Botanical Sage & Forest-Olive Skincare AI palette
-/// inspired by modern organic skincare design:
-/// (#EEF5EC alabaster-mint · #E0ECE0 soft sage · #496645 deep forest olive · #74A662 botanical leaf).
+/// SkinAI v3.9 Design System — Calm Luxury Botanical Green · Porcelain White · Warm Cream
+/// paired with Apple iOS 26 "Matt Glass / Liquid Glass" frosted depth & specular rims.
 class AppTheme {
-  // ---- Core palette (legacy names retained for full compatibility) ----
-  static const Color plum = Color(0xFF476343); // primary botanical forest-olive
-  static const Color plumLight = Color(0xFF668760);
-  static const Color rose = Color(0xFF8FB886); // fresh sage-mint highlight
-  static const Color roseDeep = Color(0xFF3E5A3A); // deep moss green accent
-  static const Color peach = Color(0xFFE9B949); // warm botanical honey-gold star
-  static const Color cream = Color(0xFFEEF5EC); // airy mint-alabaster canvas
-  static const Color sand = Color(0xFFE0ECE0); // soft sage-mint card/input surface
-  static const Color ink = Color(0xFF1A251A); // deep forest-charcoal primary text
-  static const Color obsidian = Color(0xFF3D593A); // rich deep botanical green focal CTA
-  static const Color deepForest = Color(0xFF283E26); // deepest pine accent
-  static const Color muted = Color(0xFF657564); // soft olive-slate secondary text
-  static const Color line = Color(0xFFD2E1D1); // subtle sage hairline border
+  // ---- Core calm luxury palette (legacy names retained for full compatibility) ----
+  static const Color plum = Color(0xFF3E5E3B); // luxury botanical forest-sage
+  static const Color plumLight = Color(0xFF5F845A);
+  static const Color rose = Color(0xFF8CB683); // serene matcha-sage glow
+  static const Color roseDeep = Color(0xFF334F31); // deep botanical moss
+  static const Color peach = Color(0xFFE6C173); // soft champagne-gold highlight
+  static const Color cream = Color(0xFFF6F7F2); // serene porcelain-ivory cream canvas
+  static const Color warmCream = Color(0xFFF5F1E6); // soft silk cream tint
+  static const Color sand = Color(0xFFE5EEE3); // pale frosted sage-mint surface
+  static const Color ink = Color(0xFF182419); // crisp deep pine-charcoal text
+  static const Color obsidian = Color(0xFF2F4B2E); // rich luxury forest CTA
+  static const Color deepForest = Color(0xFF213720); // deepest pine accent
+  static const Color muted = Color(0xFF5F7060); // calm olive-slate secondary text
+  static const Color line = Color(0xFFD5E2D4); // whisper-soft sage hairline
   static const Color divider = line;
-  static const Color badgeGray = Color(0xFFCDE0CC);
-  static const Color success = Color(0xFF2F855A); // botanical emerald
-  static const Color warning = Color(0xFFD98A2B); // warm amber
-  static const Color danger = Color(0xFFD14D4D); // soft coral-red alert
+  static const Color badgeGray = Color(0xFFD3E3D2);
+  static const Color success = Color(0xFF2B7F55); // botanical emerald
+  static const Color warning = Color(0xFFD58729); // warm amber
+  static const Color danger = Color(0xFFCF4B4B); // soft coral-red alert
 
   // ---- Legacy aliases ----
   static const Color primaryPurple = plum;
@@ -31,76 +31,79 @@ class AppTheme {
   static const Color white = Color(0xFFFFFFFF);
   static const Color darkText = ink;
 
-  // ---- Gradients ----
-  /// Signature deep botanical forest-olive hero gradient (Shot 2 "Skin Hydration 90%" tone).
+  // ---- Calm Luxury Gradients ----
+  /// Serene luxury emerald-sage hero gradient (subtle sheen, calm contrast).
   static const LinearGradient heroGradient = LinearGradient(
-    colors: [Color(0xFF3C5739), Color(0xFF53724E), Color(0xFF6B8E64)],
+    colors: [Color(0xFF324F31), Color(0xFF476A45), Color(0xFF648B5F)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  /// Primary deep botanical button & focus capsule gradient.
+  /// Primary iOS 26 deep botanical focal capsule / CTA gradient.
   static const LinearGradient obsidianGradient = LinearGradient(
-    colors: [Color(0xFF354F32), Color(0xFF4D6D49)],
+    colors: [Color(0xFF2B462A), Color(0xFF436541)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  /// Airy sage-alabaster surface gradient.
+  /// Calm luxury porcelain-white + warm cream + mist-sage surface gradient.
   static const LinearGradient softGradient = LinearGradient(
-    colors: [Color(0xFFEAF3E8), Color(0xFFDDEBD9)],
+    colors: [Color(0xFFF8F9F4), Color(0xFFECF3E9), Color(0xFFE3EEE0)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient roseGradient = LinearGradient(
-    colors: [Color(0xFF5C7E56), Color(0xFF8AB581)],
+    colors: [Color(0xFF547850), Color(0xFF83AF7B)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  // ---- Radii & 3D Liquid Glass shadows ----
-  static const double radiusSm = 14;
-  static const double radiusMd = 20;
-  static const double radiusLg = 26;
+  // ---- Radii & iOS 26 "Matt Glass" Frosted Surfaces ----
+  static const double radiusSm = 16;
+  static const double radiusMd = 22;
+  static const double radiusLg = 28;
 
+  /// iOS 26 translucent "Matt Glass" card fill — lets the calm green-white-cream
+  /// gradient softly glow through while keeping dark typography razor-sharp.
   static const LinearGradient glassSurfaceGradient = LinearGradient(
-    colors: [Color(0xE8FFFFFF), Color(0xBDEDF5EB)],
+    colors: [Color(0xC2FFFFFF), Color(0x96F7F9F3), Color(0x8AE6F0E5)],
+    stops: [0.0, 0.55, 1.0],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient glassTintedGradient = LinearGradient(
-    colors: [Color(0xDDF4FAF3), Color(0xB8DDEBD9)],
+    colors: [Color(0xB8F9FBF7), Color(0x8CE1EDE0)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  /// Dual-layer 3D Liquid Glass elevation (contact shadow + ambient floating lift).
+  /// Calm layered 3D floating elevation (ambient botanical mist + soft contact lift).
   static List<BoxShadow> get softShadow => [
         BoxShadow(
-          color: const Color(0xFF1F351E).withValues(alpha: 0.08),
-          blurRadius: 18,
-          spreadRadius: -2,
-          offset: const Offset(0, 8),
+          color: const Color(0xFF1F381E).withValues(alpha: 0.065),
+          blurRadius: 24,
+          spreadRadius: -3,
+          offset: const Offset(0, 10),
         ),
         BoxShadow(
-          color: const Color(0xFF476343).withValues(alpha: 0.05),
-          blurRadius: 6,
+          color: const Color(0xFF476A45).withValues(alpha: 0.04),
+          blurRadius: 8,
           offset: const Offset(0, 2),
         ),
       ];
 
   static List<BoxShadow> get glowShadow => [
         BoxShadow(
-          color: const Color(0xFF283E26).withValues(alpha: 0.28),
-          blurRadius: 22,
-          spreadRadius: -2,
-          offset: const Offset(0, 10),
+          color: const Color(0xFF213720).withValues(alpha: 0.24),
+          blurRadius: 26,
+          spreadRadius: -3,
+          offset: const Offset(0, 12),
         ),
         BoxShadow(
-          color: const Color(0xFF6B8E64).withValues(alpha: 0.16),
-          blurRadius: 8,
+          color: const Color(0xFF648B5F).withValues(alpha: 0.14),
+          blurRadius: 10,
           offset: const Offset(0, 3),
         ),
       ];
@@ -112,7 +115,7 @@ class AppTheme {
         fontWeight: FontWeight.w700,
         color: color,
         height: 1.18,
-        letterSpacing: -0.4,
+        letterSpacing: -0.42,
       );
 
   static ThemeData get light {
@@ -134,7 +137,8 @@ class AppTheme {
         onSurface: ink,
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: cream,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         foregroundColor: ink,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -142,12 +146,12 @@ class AppTheme {
         titleTextStyle: GoogleFonts.plusJakartaSans(
           fontSize: 17,
           fontWeight: FontWeight.w700,
-          letterSpacing: -0.2,
+          letterSpacing: -0.25,
           color: ink,
         ),
       ),
       cardTheme: CardThemeData(
-        color: white,
+        color: Colors.white.withValues(alpha: 0.72),
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -156,11 +160,11 @@ class AppTheme {
       ),
       dividerTheme: const DividerThemeData(color: line, thickness: 1),
       chipTheme: ChipThemeData(
-        backgroundColor: sand,
+        backgroundColor: Colors.white.withValues(alpha: 0.62),
         selectedColor: obsidian,
-        side: BorderSide.none,
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.85)),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(999),
         ),
         labelStyle: GoogleFonts.plusJakartaSans(
           fontSize: 12.5,
@@ -175,7 +179,7 @@ class AppTheme {
           elevation: 0,
           minimumSize: const Size(double.infinity, 52),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(18),
           ),
           textStyle: GoogleFonts.plusJakartaSans(
             fontSize: 14.5,
@@ -186,11 +190,11 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: plum,
-          backgroundColor: white,
+          backgroundColor: Colors.white.withValues(alpha: 0.65),
           minimumSize: const Size(0, 48),
-          side: const BorderSide(color: line, width: 1.2),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.92), width: 1.3),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
           textStyle: GoogleFonts.plusJakartaSans(
             fontSize: 13.5,
@@ -206,7 +210,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.78),
+        fillColor: Colors.white.withValues(alpha: 0.66),
         hintStyle: GoogleFonts.plusJakartaSans(
           color: muted,
           fontSize: 13.5,
@@ -215,22 +219,22 @@ class AppTheme {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.9), width: 1.2),
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.92), width: 1.25),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.9), width: 1.2),
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.92), width: 1.25),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(color: plum, width: 1.4),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: deepForest,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         contentTextStyle: GoogleFonts.plusJakartaSans(color: white),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(color: plum),
@@ -238,7 +242,7 @@ class AppTheme {
   }
 }
 
-/// Visual identity for each skin type (harmonized with botanical sage green).
+/// Visual identity for each skin type (harmonized with calm botanical luxury sage).
 class SkinTypeStyle {
   final Color color;
   final Color tint;
@@ -262,8 +266,8 @@ class SkinTypeStyle {
     switch ((skinType ?? '').toLowerCase()) {
       case 'dry':
         return const SkinTypeStyle(
-          color: Color(0xFFC27B2B),
-          tint: Color(0xFFFAF0DC),
+          color: Color(0xFFB97628),
+          tint: Color(0xFFFAF1DF),
           icon: Icons.water_drop_outlined,
           en: 'Dry',
           ms: 'Kering',
@@ -274,8 +278,8 @@ class SkinTypeStyle {
         );
       case 'oily':
         return const SkinTypeStyle(
-          color: Color(0xFF2E7D87),
-          tint: Color(0xFFDDF1F3),
+          color: Color(0xFF2B7A82),
+          tint: Color(0xFFDFF1F2),
           icon: Icons.opacity,
           en: 'Oily',
           ms: 'Berminyak',
@@ -286,8 +290,8 @@ class SkinTypeStyle {
         );
       case 'normal':
         return const SkinTypeStyle(
-          color: Color(0xFF3E7B4E),
-          tint: Color(0xFFDCEEE0),
+          color: Color(0xFF39764A),
+          tint: Color(0xFFDFEFE2),
           icon: Icons.spa_outlined,
           en: 'Normal',
           ms: 'Normal',
@@ -298,8 +302,8 @@ class SkinTypeStyle {
         );
       case 'combination':
         return const SkinTypeStyle(
-          color: Color(0xFF476343),
-          tint: Color(0xFFE0ECE0),
+          color: Color(0xFF3E5E3B),
+          tint: Color(0xFFE3EFE2),
           icon: Icons.contrast,
           en: 'Combination',
           ms: 'Kombinasi',

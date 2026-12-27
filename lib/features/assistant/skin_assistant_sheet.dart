@@ -179,6 +179,41 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
     _scrollToBottom();
   }
 
+  /// Renders clean RichText supporting `**bold**` and `*italic*` spans inside
+  /// chat bubbles so users never see raw markdown asterisks.
+  Widget _buildFormattedChatText(String raw, TextStyle baseStyle) {
+    final spans = <TextSpan>[];
+    final pattern = RegExp(r'\*\*(.+?)\*\*|\*([^*]+?)\*');
+    int lastEnd = 0;
+    for (final m in pattern.allMatches(raw)) {
+      if (m.start > lastEnd) {
+        spans.add(TextSpan(text: raw.substring(lastEnd, m.start)));
+      }
+      if (m.group(1) != null) {
+        spans.add(
+          TextSpan(
+            text: m.group(1),
+            style: baseStyle.copyWith(fontWeight: FontWeight.w800),
+          ),
+        );
+      } else if (m.group(2) != null) {
+        spans.add(
+          TextSpan(
+            text: m.group(2),
+            style: baseStyle.copyWith(fontStyle: FontStyle.italic),
+          ),
+        );
+      }
+      lastEnd = m.end;
+    }
+    if (lastEnd < raw.length) {
+      spans.add(TextSpan(text: raw.substring(lastEnd)));
+    }
+    return RichText(
+      text: TextSpan(style: baseStyle, children: spans),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
@@ -334,9 +369,9 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
                                   : null,
                               boxShadow: AppTheme.softShadow,
                             ),
-                            child: Text(
+                            child: _buildFormattedChatText(
                               m.text,
-                              style: TextStyle(
+                              TextStyle(
                                 color: m.isUser ? Colors.white : AppTheme.ink,
                                 fontSize: 13.5,
                                 height: 1.46,

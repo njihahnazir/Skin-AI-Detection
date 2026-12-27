@@ -11,11 +11,12 @@ import '../../services/questionnaire_storage.dart';
 import '../../services/routine_storage.dart';
 import '../../services/scan_history_storage.dart';
 
-/// Interactive Daily AM / PM Skincare Routine Checklist & Monthly Calendar Tracker.
-/// - For new users (no Quiz & no AI Face Scan yet), starts honestly empty with
-///   basic ordered columns (Cleanser, Toner, Serum, Moisturiser, Sunscreen) so
-///   the user can add products they already own OR pick from 356 Watsons items!
-/// - For analysed users, auto-sequences matched Watsons MY products in exact AM/PM order.
+/// Interactive Daily AM / PM Skincare Routine Checklist & Monthly Calendar.
+/// - Ultra-clean Active-Only Checklist: shows ONLY the steps/products the user
+///   actually added (e.g. just Cleanser + Moisturiser = 2 clean cards!).
+/// - Unadded steps (Toner, Serum, Sunscreen, Makeup Remover) stay neatly tucked
+///   inside the `+ Add Product` sheet so the daily view is never cluttered.
+/// - Every active step offers 1-tap `Change` and 1-tap `Remove` (with Undo!).
 class RoutineCalendarScreen extends StatefulWidget {
   const RoutineCalendarScreen({super.key});
 
@@ -66,7 +67,7 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
         );
         await RoutineStorage.saveSteps(steps);
       } else {
-        // Honest New-User State: Empty basic columns (no assumed skin type!)
+        // Brand-new user: 0 active steps -> clean uncluttered checklist!
         steps = RoutineScheduler.emptyBasicBlueprint();
       }
     }
@@ -98,8 +99,8 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
         SnackBar(
           content: Text(
             context.tr(
-              'Complete the Skin Quiz or AI Face Scan first for personalised Watsons matches — or tap "+ Add product" on any step below!',
-              'Lengkapkan Kuiz Kulit atau Imbasan Muka AI dahulu untuk padanan Watsons automatik — atau tekan "+ Tambah produk" di bawah!',
+              'Take the Skin Quiz or AI Face Scan first for automatic matches — or tap "+ Add Product" below!',
+              'Jawab Kuiz Kulit atau Imbasan Muka AI dahulu untuk padanan automatik — atau tekan "+ Tambah Produk" di bawah!',
             ),
           ),
         ),
@@ -145,7 +146,150 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
     setState(() => _logs = updated);
   }
 
-  Future<void> _pickOrAddProductForStep(RoutineStepItem step) async {
+  Future<void> _removeStep(RoutineStepItem step) async {
+    HapticFeedback.lightImpact();
+    final previous = step;
+    final updated = _steps
+        .map((s) => s.id == step.id ? s.removeFromRoutine() : s)
+        .toList();
+    await RoutineStorage.saveSteps(updated);
+    if (!mounted) return;
+    setState(() => _steps = updated);
+
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          context.tr(
+            'Removed ${step.titleEn} from your routine.',
+            '${step.titleMs} dibuang daripada rutin anda.',
+          ),
+        ),
+        action: SnackBarAction(
+          label: context.tr('Undo', 'Batal'),
+          textColor: const Color(0xFFD8F3D0),
+          onPressed: () async {
+            final restored =
+                _steps.map((s) => s.id == previous.id ? previous : s).toList();
+            await RoutineStorage.saveSteps(restored);
+            if (mounted) setState(() => _steps = restored);
+          },
+        ),
+      ),
+    );
+  }
+
+  /// Opens the uncluttered "+ Add Product" picker listing ONLY steps that are
+  /// not yet active for the current AM/PM period (e.g. Toner, Serum, Sunscreen).
+  Future<void> _openAddStepPicker(List<RoutineStepItem> unaddedSteps) async {
+    if (unaddedSteps.isEmpty) return;
+    HapticFeedback.selectionClick();
+
+    final selectedSlot = await showModalBottomSheet<RoutineStepItem>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+        decoration: const BoxDecoration(
+          gradient: AppTheme.softGradient,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppTheme.line,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              _activePeriod == 'am'
+                  ? context.tr(
+                      'Add to Morning (AM) Routine',
+                      'Tambah ke Rutin Pagi (AM)',
+                    )
+                  : context.tr(
+                      'Add to Night (PM) Routine',
+                      'Tambah ke Rutin Malam (PM)',
+                    ),
+              style: AppTheme.display(18),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              context.tr(
+                'Choose a step to add — SkinAI automatically keeps your routine in the exact skincare order.',
+                'Pilih langkah untuk ditambah — SkinAI susun automatik mengikut turutan skincare yang betul.',
+              ),
+              style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+            ),
+            const SizedBox(height: 14),
+            ...unaddedSteps.map(
+              (slot) => SoftCard(
+                margin: const EdgeInsets.only(bottom: 9),
+                padding: const EdgeInsets.all(12),
+                onTap: () => Navigator.pop(ctx, slot),
+                child: Row(
+                  children: [
+                    ProductThumb(
+                      category: slot.slotType,
+                      size: 42,
+                      radius: 12,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr(slot.titleEn, slot.titleMs),
+                            style: const TextStyle(
+                              fontSize: 13.8,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            context.tr(slot.tipEn, slot.tipMs),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: AppTheme.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.add_circle_rounded,
+                      color: AppTheme.plum,
+                      size: 22,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (selectedSlot == null || !mounted) return;
+    await _pickOrChangeProductForStep(selectedSlot, isAddingNew: true);
+  }
+
+  Future<void> _pickOrChangeProductForStep(
+    RoutineStepItem step, {
+    bool isAddingNew = false,
+  }) async {
     final matchingPool = _catalog
         .where((p) => RoutineScheduler.inferSlotType(p) == step.slotType)
         .toList()
@@ -181,11 +325,11 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
             final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
 
             return Container(
-              height: MediaQuery.of(ctx).size.height * 0.78,
+              height: MediaQuery.of(ctx).size.height * 0.80,
               padding: EdgeInsets.fromLTRB(18, 12, 18, 16 + bottomInset),
               decoration: const BoxDecoration(
-                color: AppTheme.cream,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                gradient: AppTheme.softGradient,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -201,19 +345,35 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    context.tr(
-                      'Add Product · ${step.titleEn}',
-                      'Tambah Produk · ${step.titleMs}',
-                    ),
-                    style: AppTheme.display(17),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          isAddingNew
+                              ? context.tr(
+                                  'Add · ${step.titleEn}',
+                                  'Tambah · ${step.titleMs}',
+                                )
+                              : context.tr(
+                                  'Change · ${step.titleEn}',
+                                  'Tukar · ${step.titleMs}',
+                                ),
+                          style: AppTheme.display(17),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            Navigator.pop(ctx, step.asBasicActiveStep()),
+                        child: Text(
+                          context.tr('Basic Step Only', 'Langkah Asas'),
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 10),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: AppTheme.sand,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                  const SizedBox(height: 8),
+                  LiquidGlassBox(
+                    radius: 14,
                     padding: const EdgeInsets.all(4),
                     child: TabBar(
                       indicator: BoxDecoration(
@@ -342,7 +502,7 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                           ],
                         ),
 
-                        // TAB 2: USER'S OWN PRODUCT (CUSTOM / BASIC STEP)
+                        // TAB 2: USER'S OWN PRODUCT (CUSTOM)
                         SingleChildScrollView(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -351,8 +511,8 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                                 padding: const EdgeInsets.all(14),
                                 child: Text(
                                   context.tr(
-                                    'Already own a product not in our Watsons list? Type it below to track it in your daily ${step.titleEn} step — or keep this as a basic step!',
-                                    'Sudah ada produk sendiri di luar senarai Watsons kami? Taip di bawah untuk rekod dalam langkah ${step.titleMs} harian anda — atau kekalkan sebagai langkah asas sahaja!',
+                                    'Already own a product not in our Watsons list? Type it below to track it in your ${step.titleEn} step!',
+                                    'Ada produk sendiri di luar senarai Watsons? Taip di bawah untuk rekod dalam langkah ${step.titleMs} anda!',
                                   ),
                                   style: const TextStyle(
                                     fontSize: 12.2,
@@ -379,17 +539,14 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                                 textCapitalization: TextCapitalization.words,
                                 decoration: InputDecoration(
                                   hintText: context.tr(
-                                    'e.g. Aiken, Garnier, Aiken Vita-C...',
+                                    'e.g. Aiken, Garnier, Safi...',
                                     'cth. Aiken, Garnier, Safi...',
                                   ),
                                 ),
                               ),
                               const SizedBox(height: 14),
                               Text(
-                                context.tr(
-                                  'Product Name',
-                                  'Nama Produk',
-                                ),
+                                context.tr('Product Name', 'Nama Produk'),
                                 style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w800,
@@ -438,21 +595,27 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                                   );
                                 },
                               ),
-                              if (step.hasProduct) ...[
+                              if (!isAddingNew) ...[
                                 const SizedBox(height: 10),
                                 SizedBox(
                                   width: double.infinity,
                                   child: OutlinedButton.icon(
-                                    onPressed: () =>
-                                        Navigator.pop(ctx, step.clearProduct()),
+                                    onPressed: () => Navigator.pop(
+                                      ctx,
+                                      step.removeFromRoutine(),
+                                    ),
                                     icon: const Icon(
-                                      Icons.layers_clear_outlined,
+                                      Icons.delete_outline_rounded,
                                       size: 18,
+                                      color: AppTheme.danger,
                                     ),
                                     label: Text(
                                       context.tr(
-                                        'Use Basic Step Only (Clear Product)',
-                                        'Guna Langkah Asas Sahaja (Kosongkan)',
+                                        'Remove Step from Routine',
+                                        'Buang Langkah daripada Rutin',
+                                      ),
+                                      style: const TextStyle(
+                                        color: AppTheme.danger,
                                       ),
                                     ),
                                   ),
@@ -497,32 +660,45 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final amSteps = _steps.where((s) => s.period == 'am').toList()
+    final allAm = _steps.where((s) => s.period == 'am').toList()
       ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
-    final pmSteps = _steps.where((s) => s.period == 'pm').toList()
+    final allPm = _steps.where((s) => s.period == 'pm').toList()
       ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
-    final visibleSteps = _activePeriod == 'am' ? amSteps : pmSteps;
+
+    final activeAm = allAm.where((s) => s.isActive).toList();
+    final activePm = allPm.where((s) => s.isActive).toList();
+    final visibleActive = _activePeriod == 'am' ? activeAm : activePm;
+    final unaddedForPeriod = (_activePeriod == 'am' ? allAm : allPm)
+        .where((s) => !s.isActive)
+        .toList();
 
     final selectedKey = RoutineScheduler.dateKey(_selectedDate);
     final tickedIds = _logs[selectedKey] ?? const <String>[];
-    final amDone = amSteps.where((s) => tickedIds.contains(s.id)).length;
-    final pmDone = pmSteps.where((s) => tickedIds.contains(s.id)).length;
-    final totalSteps = _steps.isEmpty ? 10 : _steps.length;
-    final dayPercent = ((amDone + pmDone) / totalSteps * 100).clamp(0.0, 100.0);
+    final amDone = activeAm.where((s) => tickedIds.contains(s.id)).length;
+    final pmDone = activePm.where((s) => tickedIds.contains(s.id)).length;
+    final totalActive = activeAm.length + activePm.length;
+    final dayPercent = totalActive == 0
+        ? 0.0
+        : ((amDone + pmDone) / totalActive * 100).clamp(0.0, 100.0);
     final streak = RoutineScheduler.calculateGlowStreak(_logs);
 
     return Scaffold(
       backgroundColor: AppTheme.cream,
       appBar: AppBar(
         title: Text(
-          context.tr('AM / PM Routine Calendar', 'Kalendar Rutin Pagi & Malam'),
+          context.tr('AM / PM Routine', 'Rutin AM / PM'),
           style: AppTheme.display(18),
         ),
         actions: [
-          IconButton(
-            tooltip: context.tr('Auto-Match Routine', 'Susun Automatik'),
-            onPressed: _loading ? null : _regenerateAutoRoutine,
-            icon: const Icon(Icons.auto_awesome_rounded, color: AppTheme.plum),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: GlassCircleButton(
+              icon: Icons.auto_awesome_rounded,
+              iconColor: AppTheme.plum,
+              size: 36,
+              tooltip: context.tr('Auto-Match Routine', 'Susun Automatik'),
+              onTap: _loading ? null : _regenerateAutoRoutine,
+            ),
           ),
           const Padding(
             padding: EdgeInsets.only(right: 12),
@@ -534,7 +710,7 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(
-                padding: const EdgeInsets.fromLTRB(18, 10, 18, 40),
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 44),
                 children: [
                   // 1. GLOW STREAK & DAILY PROGRESS HERO CARD
                   FadeSlideIn(
@@ -584,10 +760,15 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
-                                  context.tr(
-                                    'AM $amDone/${amSteps.length} · PM $pmDone/${pmSteps.length} completed on $selectedKey',
-                                    'Pagi $amDone/${amSteps.length} · Malam $pmDone/${pmSteps.length} selesai ($selectedKey)',
-                                  ),
+                                  totalActive == 0
+                                      ? context.tr(
+                                          'No products added yet · Tap + Add Product below',
+                                          'Belum tambah produk · Tekan + Tambah Produk di bawah',
+                                        )
+                                      : context.tr(
+                                          'AM $amDone/${activeAm.length} · PM $pmDone/${activePm.length} done ($selectedKey)',
+                                          'Pagi $amDone/${activeAm.length} · Malam $pmDone/${activePm.length} selesai ($selectedKey)',
+                                        ),
                                   style: const TextStyle(
                                     color: Colors.white70,
                                     fontSize: 12,
@@ -618,56 +799,21 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                     ),
                   ),
 
-                  // NEW-USER HONEST HELPER BANNER
-                  if (!_hasSkinAnalysis) ...[
-                    const SizedBox(height: 12),
-                    SoftCard(
-                      padding: const EdgeInsets.all(13),
-                      border: Border.all(
-                        color: AppTheme.plum.withValues(alpha: 0.35),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.tips_and_updates_outlined,
-                            color: AppTheme.plum,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              context.tr(
-                                'No skin analysis yet — your routine starts clean with basic columns! Tick any step, tap "+ Add product" to add products you already own (or pick from Watsons), or complete the Skin Quiz / AI Face Scan for automatic matching.',
-                                'Belum ada analisis kulit — rutin bermula kosong dengan ruangan asas! Tanda langkah harian, tekan "+ Tambah produk" untuk masukkan produk milik anda sendiri (atau pilih Watsons), atau buat Kuiz / Imbasan Muka AI untuk padanan automatik.',
-                              ),
-                              style: const TextStyle(
-                                fontSize: 11.8,
-                                color: AppTheme.ink,
-                                height: 1.4,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-
                   const SizedBox(height: 16),
 
                   // 2. INTERACTIVE MONTHLY CALENDAR
                   FadeSlideIn(
                     index: 1,
-                    child: _buildCalendarCard(context, totalSteps),
+                    child: _buildCalendarCard(context, totalActive),
                   ),
 
                   const SizedBox(height: 16),
 
-                  // 3. MORNING (AM) / NIGHT (PM) LIQUID GLASS SEGMENTED TOGGLE
+                  // 3. MORNING (AM) / NIGHT (PM) iOS 26 LIQUID GLASS SEGMENTED TOGGLE
                   FadeSlideIn(
                     index: 2,
                     child: LiquidGlassBox(
-                      radius: 16,
+                      radius: 18,
                       padding: const EdgeInsets.all(5),
                       child: Row(
                         children: [
@@ -676,8 +822,8 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                               active: _activePeriod == 'am',
                               icon: Icons.wb_sunny_rounded,
                               label: context.tr(
-                                'Morning AM ($amDone/${amSteps.length})',
-                                'Pagi AM ($amDone/${amSteps.length})',
+                                'Morning AM ($amDone/${activeAm.length})',
+                                'Pagi AM ($amDone/${activeAm.length})',
                               ),
                               onTap: () => setState(() => _activePeriod = 'am'),
                             ),
@@ -688,8 +834,8 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                               active: _activePeriod == 'pm',
                               icon: Icons.nightlight_round,
                               label: context.tr(
-                                'Night PM ($pmDone/${pmSteps.length})',
-                                'Malam PM ($pmDone/${pmSteps.length})',
+                                'Night PM ($pmDone/${activePm.length})',
+                                'Malam PM ($pmDone/${activePm.length})',
                               ),
                               onTap: () => setState(() => _activePeriod = 'pm'),
                             ),
@@ -701,50 +847,184 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
 
                   const SizedBox(height: 14),
 
-                  // ORDER GUIDANCE CAPTION
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10, left: 4),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.format_list_numbered_rounded,
-                          size: 16,
-                          color: AppTheme.plum,
+                  // 4. ACTIVE-ONLY UNCLUTTERED CHECKLIST
+                  if (visibleActive.isEmpty)
+                    FadeSlideIn(
+                      index: 3,
+                      child: SoftCard(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 54,
+                              height: 54,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: AppTheme.softGradient,
+                              ),
+                              child: Icon(
+                                _activePeriod == 'am'
+                                    ? Icons.wb_sunny_outlined
+                                    : Icons.nightlight_outlined,
+                                color: AppTheme.plum,
+                                size: 26,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              _activePeriod == 'am'
+                                  ? context.tr(
+                                      'Your Morning Routine is Clean',
+                                      'Rutin Pagi Masih Kosong',
+                                    )
+                                  : context.tr(
+                                      'Your Night Routine is Clean',
+                                      'Rutin Malam Masih Kosong',
+                                    ),
+                              style: AppTheme.display(16.5),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              context.tr(
+                                'Add only the products you actually use (e.g. Cleanser + Moisturiser) so your daily checklist stays neat and clutter-free!',
+                                'Masukkan produk yang awak pakai sahaja (cth. Pencuci + Pelembap) supaya senarai semak harian kekal kemas dan tidak serabut!',
+                              ),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 12.4,
+                                color: AppTheme.muted,
+                                height: 1.45,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            GradientButton(
+                              height: 46,
+                              icon: Icons.add_rounded,
+                              label: context.tr(
+                                'Add Product to Routine',
+                                'Tambah Produk ke Rutin',
+                              ),
+                              onPressed: () =>
+                                  _openAddStepPicker(unaddedForPeriod),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            _activePeriod == 'am'
-                                ? context.tr(
-                                    'Follow exact Morning order (Step 1 → Step 5, finish with SPF 50+)',
-                                    'Ikut turutan Pagi yang tepat (Langkah 1 → 5, akhiri dengan SPF 50+)',
-                                  )
-                                : context.tr(
-                                    'Follow exact Night order (Step 1 → Step 5, cleanse & repair barrier)',
-                                    'Ikut turutan Malam yang tepat (Langkah 1 → 5, bersih & pulih barrier)',
-                                  ),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.plum,
+                      ),
+                    )
+                  else ...[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10, left: 4),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.format_list_numbered_rounded,
+                            size: 16,
+                            color: AppTheme.plum,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              _activePeriod == 'am'
+                                  ? context.tr(
+                                      'Morning order (${visibleActive.length} active step${visibleActive.length == 1 ? '' : 's'})',
+                                      'Turutan Pagi (${visibleActive.length} langkah aktif)',
+                                    )
+                                  : context.tr(
+                                      'Night order (${visibleActive.length} active step${visibleActive.length == 1 ? '' : 's'})',
+                                      'Turutan Malam (${visibleActive.length} langkah aktif)',
+                                    ),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.plum,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
+                    ...visibleActive.asMap().entries.map((entry) {
+                      final displayNum = entry.key + 1;
+                      final step = entry.value;
+                      final checked = tickedIds.contains(step.id);
+                      return FadeSlideIn(
+                        index: entry.key + 3,
+                        child: _buildChecklistCard(
+                          context,
+                          step,
+                          displayNum,
+                          checked,
+                        ),
+                      );
+                    }),
 
-                  // 4. ORDERED CHECKLIST CARDS (BASIC STEP + ADD / CHANGE PRODUCT)
-                  ...visibleSteps.asMap().entries.map((entry) {
-                    final step = entry.value;
-                    final checked = tickedIds.contains(step.id);
-                    return FadeSlideIn(
-                      index: entry.key + 3,
-                      child: _buildChecklistCard(context, step, checked),
-                    );
-                  }),
+                    // 5. UNCLUTTERED "+ ADD PRODUCT" TRIGGER FOR REMAINING SLOTS
+                    if (unaddedForPeriod.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      SoftCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 13,
+                        ),
+                        onTap: () => _openAddStepPicker(unaddedForPeriod),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                gradient: AppTheme.obsidianGradient,
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: const Icon(
+                                Icons.add_rounded,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    context.tr(
+                                      'Add Product',
+                                      'Tambah Produk',
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppTheme.ink,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    unaddedForPeriod
+                                        .map((s) =>
+                                            context.tr(s.titleEn, s.titleMs))
+                                        .join(' · '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11.4,
+                                      color: AppTheme.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              color: AppTheme.plum,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
 
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   if (_ageGroup == 'under_18')
                     SoftCard(
                       padding: const EdgeInsets.all(13),
@@ -914,7 +1194,8 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                           height: 6,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: doneCount >= totalDailySteps
+                            color: totalDailySteps > 0 &&
+                                    doneCount >= totalDailySteps
                                 ? (isSelected
                                     ? const Color(0xFFD8F3D0)
                                     : AppTheme.success)
@@ -949,7 +1230,7 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
         padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
         decoration: BoxDecoration(
           gradient: active ? AppTheme.obsidianGradient : null,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(13),
           boxShadow: active ? AppTheme.softShadow : null,
         ),
         child: Row(
@@ -982,6 +1263,7 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
   Widget _buildChecklistCard(
     BuildContext context,
     RoutineStepItem step,
+    int displayNum,
     bool checked,
   ) {
     return SoftCard(
@@ -1004,7 +1286,7 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
             margin: const EdgeInsets.only(top: 2),
             decoration: BoxDecoration(
               gradient: checked ? AppTheme.obsidianGradient : null,
-              color: checked ? null : Colors.white.withValues(alpha: 0.9),
+              color: checked ? null : Colors.white.withValues(alpha: 0.86),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: checked ? AppTheme.obsidian : AppTheme.line,
@@ -1015,7 +1297,7 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                 ? const Icon(Icons.check_rounded, color: Colors.white, size: 17)
                 : Center(
                     child: Text(
-                      '${step.orderIndex}',
+                      '$displayNum',
                       style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
@@ -1041,8 +1323,8 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                     Expanded(
                       child: Text(
                         context.tr(
-                          'STEP ${step.orderIndex} · ${step.titleEn.toUpperCase()}',
-                          'LANGKAH ${step.orderIndex} · ${step.titleMs.toUpperCase()}',
+                          'STEP $displayNum · ${step.titleEn.toUpperCase()}',
+                          'LANGKAH $displayNum · ${step.titleMs.toUpperCase()}',
                         ),
                         style: const TextStyle(
                           fontSize: 10,
@@ -1080,17 +1362,15 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                           ? step.productName!
                           : '${step.productBrand} ${step.productName}')
                       : context.tr(
-                          'Basic ${step.titleEn} (No product added yet)',
-                          'Asas ${step.titleMs} (Belum tambah produk)',
+                          'Basic ${step.titleEn}',
+                          'Asas ${step.titleMs}',
                         ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13.2,
                     fontWeight: FontWeight.w800,
-                    color: checked
-                        ? AppTheme.muted
-                        : (step.hasProduct ? AppTheme.ink : AppTheme.muted),
+                    color: checked ? AppTheme.muted : AppTheme.ink,
                     decoration: checked ? TextDecoration.lineThrough : null,
                   ),
                 ),
@@ -1103,48 +1383,76 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                     height: 1.32,
                   ),
                 ),
-                const SizedBox(height: 7),
-                GestureDetector(
-                  onTap: () => _pickOrAddProductForStep(step),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.plum.withValues(alpha: 0.09),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          step.hasProduct
-                              ? Icons.swap_horiz_rounded
-                              : Icons.add_circle_outline_rounded,
-                          size: 14,
-                          color: AppTheme.plum,
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    GestureDetector(
+                      onTap: () => _pickOrChangeProductForStep(step),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4.5,
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          step.hasProduct
-                              ? context.tr(
-                                  'Change / own product',
-                                  'Tukar / produk sendiri',
-                                )
-                              : context.tr(
-                                  'Add product (Watsons / Own)',
-                                  'Tambah produk (Watsons / Sendiri)',
-                                ),
-                          style: const TextStyle(
-                            fontSize: 11.2,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.plum,
-                          ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.plum.withValues(alpha: 0.09),
+                          borderRadius: BorderRadius.circular(9),
                         ),
-                      ],
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.swap_horiz_rounded,
+                              size: 14,
+                              color: AppTheme.plum,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              context.tr('Change', 'Tukar'),
+                              style: const TextStyle(
+                                fontSize: 11.2,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.plum,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                    GestureDetector(
+                      onTap: () => _removeStep(step),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.danger.withValues(alpha: 0.09),
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 14,
+                              color: AppTheme.danger,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              context.tr('Remove', 'Buang'),
+                              style: const TextStyle(
+                                fontSize: 11.2,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.danger,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/score_info_sheet.dart';
 import '../../models/product.dart';
 import '../../services/ingredient_analyzer.dart';
 import '../product/product_detail_screen.dart';
@@ -19,22 +20,54 @@ class CompareScreen extends StatelessWidget {
     this.sensitivity,
   });
 
-  /// Parses volume/weight in ml or g from e.g. '100ml', '50 g', '30ML'.
-  static double? _parseUnitAmount(String sizeText) {
+  /// Normalizes a product's primary comparison category so SkinAI enforces fair
+  /// apples-to-apples comparisons (e.g. Toner vs Toner, Cleanser vs Cleanser).
+  static String normalizeCompareCategory(Product p) {
+    final c = p.category.toLowerCase().trim();
+    if (c.contains('remover') || c.contains('micellar')) return 'Makeup Remover';
+    if (c.contains('cleanser') || c.contains('wash') || c.contains('foam')) {
+      return 'Cleanser';
+    }
+    if (c.contains('toner')) return 'Toner';
+    if (c.contains('sunscreen') || c.contains('spf') || c.contains('uv')) {
+      return 'Sunscreen';
+    }
+    if (c.contains('mask')) return 'Mask';
+    if (c.contains('serum') || c.contains('essence') || c.contains('ampoule')) {
+      return 'Serum';
+    }
+    if (c.contains('moistur') || c.contains('cream') || c.contains('gel') || c.contains('lotion')) {
+      return 'Moisturiser';
+    }
+    return p.category.isNotEmpty ? p.category : 'Skincare';
+  }
+
+  static bool sameCompareCategory(Product a, Product b) {
+    return normalizeCompareCategory(a) == normalizeCompareCategory(b);
+  }
+
+  /// Parses volume/weight in `ml` or `g` and preserves the exact unit so we
+  /// never display `/10ml` for gram products or sheet masks/wipes!
+  static ({double amount, String unit})? parseSizeUnit(String sizeText) {
     final match = RegExp(
       r'(\d+(?:\.\d+)?)\s*(ml|g)\b',
       caseSensitive: false,
     ).firstMatch(sizeText);
     if (match == null) return null;
     final val = double.tryParse(match.group(1) ?? '');
-    return (val != null && val > 0) ? val : null;
+    final unit = (match.group(2) ?? '').toLowerCase();
+    if (val == null || val <= 0 || (unit != 'ml' && unit != 'g')) return null;
+    return (amount: val, unit: unit);
   }
 
-  static double? _pricePer10Unit(Product p) {
+  static ({double costPer10, String unitLabel})? pricePer10Unit(Product p) {
     if (p.priceRM == null) return null;
-    final amt = _parseUnitAmount(p.productSize);
-    if (amt == null) return null;
-    return (p.priceRM! / amt) * 10;
+    final parsed = parseSizeUnit(p.productSize);
+    if (parsed == null) return null;
+    return (
+      costPer10: (p.priceRM! / parsed.amount) * 10,
+      unitLabel: '10${parsed.unit}',
+    );
   }
 
   @override
@@ -49,23 +82,39 @@ class CompareScreen extends StatelessWidget {
         )
         .toList();
     final conflicts = IngredientAnalyzer.detectConflicts(products);
+    final compareCat =
+        products.isNotEmpty ? normalizeCompareCategory(products.first) : '';
+    final allSameCategory = products.length >= 2 &&
+        products.every((p) => normalizeCompareCategory(p) == compareCat);
+
+    final hasProfile = skinType != null &&
+        skinType!.trim().isNotEmpty &&
+        skinType!.toLowerCase() != 'not sure';
 
     // Find winners
     int bestMatchIdx = 0;
     for (int i = 1; i < products.length; i++) {
-      final scoreI = products[i].matchPercent * 100 + reports[i].suitabilityScore;
-      final scoreBest = products[bestMatchIdx].matchPercent * 100 +
-          reports[bestMatchIdx].suitabilityScore;
+      final scoreI = (hasProfile ? products[i].matchPercent * 100 : 0) +
+          reports[i].suitabilityScore;
+      final scoreBest =
+          (hasProfile ? products[bestMatchIdx].matchPercent * 100 : 0) +
+              reports[bestMatchIdx].suitabilityScore;
       if (scoreI > scoreBest) bestMatchIdx = i;
     }
 
+    // Check if all products share comparable volume/weight unit (ml vs g)
+    final unitEntries = products.map(pricePer10Unit).toList();
+    final comparableUnits = unitEntries.every((u) => u != null) &&
+        unitEntries.map((u) => u!.unitLabel).toSet().length == 1;
+
     int? bestValueIdx;
-    double? lowestUnitCost;
+    double? lowestValueCost;
     for (int i = 0; i < products.length; i++) {
-      final unitCost = _pricePer10Unit(products[i]) ?? products[i].priceRM;
-      if (unitCost != null &&
-          (lowestUnitCost == null || unitCost < lowestUnitCost)) {
-        lowestUnitCost = unitCost;
+      final cost = comparableUnits
+          ? unitEntries[i]!.costPer10
+          : products[i].priceRM;
+      if (cost != null && (lowestValueCost == null || cost < lowestValueCost)) {
+        lowestValueCost = cost;
         bestValueIdx = i;
       }
     }
@@ -77,7 +126,7 @@ class CompareScreen extends StatelessWidget {
       }
     }
 
-    // Shared vs unique ingredients
+    // Shared ingredients
     final ingredientSets = products
         .map(
           (p) => p.ingredients
@@ -91,17 +140,13 @@ class CompareScreen extends StatelessWidget {
     if (ingredientSets.isNotEmpty) {
       sharedIngredients = Set<String>.from(ingredientSets.first);
       for (final s in ingredientSets.skip(1)) {
-        sharedIngredients = sharedIngredients.intersection(
-          s.map((e) => e.toLowerCase()).toSet(),
-        ).isEmpty
-            ? <String>{}
-            : sharedIngredients
-                .where(
-                  (item) => s.any(
-                    (other) => other.toLowerCase() == item.toLowerCase(),
-                  ),
-                )
-                .toSet();
+        sharedIngredients = sharedIngredients
+            .where(
+              (item) => s.any(
+                (other) => other.toLowerCase() == item.toLowerCase(),
+              ),
+            )
+            .toSet();
       }
     }
 
@@ -118,407 +163,475 @@ class CompareScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
-        children: [
-          // PRODUCT HEADER COLUMNS
-          FadeSlideIn(
-            index: 0,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: List.generate(products.length, (i) {
-                final p = products[i];
-                final isBest = i == bestMatchIdx;
-                return Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      left: i == 0 ? 0 : 5,
-                      right: i == products.length - 1 ? 0 : 5,
-                    ),
-                    child: SoftCard(
-                      padding: const EdgeInsets.all(12),
-                      border: isBest
-                          ? Border.all(color: AppTheme.plum, width: 1.6)
-                          : null,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ProductDetailScreen(
-                              product: p,
-                              skinType: skinType,
-                              sensitivity: sensitivity,
-                            ),
-                          ),
-                        );
-                      },
-                      child: Column(
-                        children: [
-                          if (isBest)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: TagChip(
-                                label: context.tr('Top Pick', 'Pilihan #1'),
-                                color: AppTheme.plum,
-                                filled: true,
+      body: VerdiktAuraBackdrop(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+          children: [
+            if (allSameCategory) ...[
+              Center(
+                child: TagChip(
+                  label: context.tr(
+                    'Same-Category Comparison · $compareCat',
+                    'Perbandingan Kategori Sama · $compareCat',
+                  ),
+                  color: AppTheme.plum,
+                  icon: Icons.compare_arrows_rounded,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
+            // PRODUCT HEADER COLUMNS
+            FadeSlideIn(
+              index: 0,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: List.generate(products.length, (i) {
+                  final p = products[i];
+                  final isBest = i == bestMatchIdx;
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        left: i == 0 ? 0 : 5,
+                        right: i == products.length - 1 ? 0 : 5,
+                      ),
+                      child: SoftCard(
+                        padding: const EdgeInsets.all(12),
+                        border: isBest
+                            ? Border.all(color: AppTheme.plum, width: 1.6)
+                            : null,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ProductDetailScreen(
+                                product: p,
+                                skinType: skinType,
+                                sensitivity: sensitivity,
                               ),
                             ),
-                          ProductThumb(category: p.category, imageUrl: p.imageUrl, size: 52),
-                          const SizedBox(height: 10),
-                          Text(
-                            p.brand.toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.roseDeep,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            p.name,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              height: 1.25,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ),
-          ),
-
-          const SizedBox(height: 18),
-
-          // SMART VERDICT CARD
-          FadeSlideIn(
-            index: 1,
-            child: SoftCard(
-              gradient: AppTheme.heroGradient,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.workspace_premium_rounded,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        context.tr('SkinAI Verdict', 'Kesimpulan SkinAI'),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _verdictLine(
-                    Icons.favorite_rounded,
-                    context.tr('Best Skin Match', 'Padanan Kulit Terbaik'),
-                    products[bestMatchIdx].name,
-                  ),
-                  if (bestValueIdx != null) ...[
-                    const SizedBox(height: 8),
-                    _verdictLine(
-                      Icons.savings_rounded,
-                      context.tr('Best Value', 'Paling Berbaloi'),
-                      products[bestValueIdx].name,
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  _verdictLine(
-                    Icons.verified_user_rounded,
-                    context.tr('Gentlest Formula', 'Formula Paling Lembut'),
-                    products[bestGentleIdx].name,
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // ACTIVE COMPATIBILITY / LAYERING SAFETY CARD
-          FadeSlideIn(
-            index: 2,
-            child: SoftCard(
-              color: conflicts.isEmpty
-                  ? const Color(0xFFF1FBF6)
-                  : const Color(0xFFFFF5EE),
-              border: Border.all(
-                color: conflicts.isEmpty
-                    ? AppTheme.success.withValues(alpha: 0.45)
-                    : AppTheme.warning.withValues(alpha: 0.6),
-                width: 1.4,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        conflicts.isEmpty
-                            ? Icons.verified_user_rounded
-                            : Icons.warning_amber_rounded,
-                        color: conflicts.isEmpty
-                            ? AppTheme.success
-                            : AppTheme.warning,
-                        size: 22,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          conflicts.isEmpty
-                              ? context.tr(
-                                  'Active Layering Compatibility: Safe',
-                                  'Keserasian Bahan Aktif: Selamat Digabung',
-                                )
-                              : context.tr(
-                                  'Active Layering Advisory (${conflicts.length})',
-                                  'Amaran Gabungan Bahan Aktif (${conflicts.length})',
-                                ),
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
-                            color: conflicts.isEmpty
-                                ? AppTheme.success
-                                : AppTheme.warning,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  if (conflicts.isEmpty)
-                    Text(
-                      context.tr(
-                        'No strong active-ingredient conflicts (such as Retinoid + AHA/BHA) were detected across these compared formulas.',
-                        'Tiada konflik bahan aktif kuat (seperti Retinoid + AHA/BHA) dikesan antara formula produk yang dibandingkan ini.',
-                      ),
-                      style: const TextStyle(
-                        fontSize: 12.8,
-                        color: AppTheme.ink,
-                        height: 1.45,
-                      ),
-                    )
-                  else
-                    ...conflicts.map(
-                      (c) => Padding(
-                        padding: const EdgeInsets.only(top: 6),
+                          );
+                        },
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            if (isBest)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: TagChip(
+                                  label: context.tr('Top Pick', 'Pilihan #1'),
+                                  color: AppTheme.plum,
+                                  filled: true,
+                                ),
+                              ),
+                            ProductThumb(
+                              category: p.category,
+                              imageUrl: p.imageUrl,
+                              size: 52,
+                            ),
+                            const SizedBox(height: 10),
                             Text(
-                              context.tr(c.titleEn, c.titleMs),
+                              p.brand.toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
                               style: const TextStyle(
-                                fontSize: 13.2,
+                                fontSize: 10,
                                 fontWeight: FontWeight.w800,
-                                color: AppTheme.ink,
+                                color: AppTheme.roseDeep,
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 4),
                             Text(
-                              context.tr(c.detailEn, c.detailMs),
+                              p.name,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
                               style: const TextStyle(
-                                fontSize: 12.5,
-                                color: AppTheme.muted,
-                                height: 1.4,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                height: 1.25,
                               ),
                             ),
                           ],
                         ),
                       ),
                     ),
-                ],
+                  );
+                }),
               ),
             ),
-          ),
 
-          const SizedBox(height: 20),
+            const SizedBox(height: 18),
 
-          // COMPARISON ROWS
-          FadeSlideIn(
-            index: 2,
-            child: SoftCard(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.tr(
-                      'Side-by-Side Specs',
-                      'Perbandingan Sebelah-Menyebelah',
+            // SMART VERDICT CARD
+            FadeSlideIn(
+              index: 1,
+              child: SoftCard(
+                gradient: AppTheme.heroGradient,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.workspace_premium_rounded,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          context.tr('SkinAI Verdict', 'Kesimpulan SkinAI'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
                     ),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                    const SizedBox(height: 12),
+                    _verdictLine(
+                      Icons.favorite_rounded,
+                      context.tr('Best Skin Match', 'Padanan Kulit Terbaik'),
+                      products[bestMatchIdx].name,
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  _compareRow(
-                    label: context.tr('Personal Match', 'Peratus Padanan'),
-                    values: products
-                        .map((p) => p.matchPercent > 0 ? '${p.matchPercent}%' : '—')
-                        .toList(),
-                    winnerIndex: bestMatchIdx,
-                  ),
-                  _compareRow(
-                    label: context.tr('Price (RM)', 'Harga (RM)'),
-                    values: products
-                        .map(
-                          (p) => p.priceRM != null
-                              ? 'RM ${p.priceRM!.toStringAsFixed(2)}'
-                              : 'TBA',
-                        )
-                        .toList(),
-                    winnerIndex: _lowestPriceIndex(products),
-                  ),
-                  _compareRow(
-                    label: context.tr('Size & Cost / 10ml', 'Saiz & Kos / 10ml'),
-                    values: products.map((p) {
-                      final per10 = _pricePer10Unit(p);
-                      final size = p.productSize.isEmpty ? '—' : p.productSize;
-                      if (per10 == null) return size;
-                      return '$size\n(RM ${per10.toStringAsFixed(2)}/10ml)';
-                    }).toList(),
-                    winnerIndex: bestValueIdx,
-                  ),
-                  _compareRow(
-                    label: context.tr(
-                      'Formula Suitability',
-                      'Skor Kesesuaian Ramuan',
+                    if (bestValueIdx != null) ...[
+                      const SizedBox(height: 8),
+                      _verdictLine(
+                        Icons.savings_rounded,
+                        comparableUnits
+                            ? context.tr(
+                                'Best Value (per ${unitEntries.first!.unitLabel})',
+                                'Paling Berbaloi (per ${unitEntries.first!.unitLabel})',
+                              )
+                            : context.tr('Best Value', 'Paling Berbaloi'),
+                        products[bestValueIdx].name,
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    _verdictLine(
+                      Icons.verified_user_rounded,
+                      context.tr('Gentlest Formula', 'Formula Paling Lembut'),
+                      products[bestGentleIdx].name,
                     ),
-                    values: reports
-                        .map((r) => '${r.suitabilityScore} / 100')
-                        .toList(),
-                    winnerIndex: bestGentleIdx,
-                  ),
-                  _compareRow(
-                    label: context.tr('Listed Skin Type', 'Jenis Kulit'),
-                    values: products
-                        .map(
-                          (p) => p.listedSkinType.isEmpty
-                              ? context.tr('All types', 'Semua jenis')
-                              : p.listedSkinType,
-                        )
-                        .toList(),
-                  ),
-                  _compareRow(
-                    label: context.tr('Hero Actives', 'Bahan Aktif Utama'),
-                    values: reports
-                        .map(
-                          (r) => r.keyActives.isEmpty
-                              ? context.tr('Basic care', 'Asas')
-                              : r.keyActives
-                                  .take(3)
-                                  .map((a) => a.displayName)
-                                  .join(', '),
-                        )
-                        .toList(),
-                  ),
-                  _compareRow(
-                    label: context.tr('Watch-Outs', 'Isu Sensitiviti'),
-                    values: reports
-                        .map(
-                          (r) => r.watchOuts.isEmpty
-                              ? context.tr('None (Clean)', 'Tiada (Bersih)')
-                              : '${r.watchOuts.length} (${r.watchOuts.map((w) => w.tag).toSet().join(', ')})',
-                        )
-                        .toList(),
-                    winnerIndex: _fewestWatchOutsIndex(reports),
-                  ),
-                  _compareRow(
-                    label: context.tr(
-                      'Total INCI & Verified',
-                      'Jumlah INCI & Disahkan',
-                    ),
-                    values: reports
-                        .map(
-                          (r) =>
-                              '${r.totalCount} INCI\n(${r.verifiedPercent.round()}% COSMILE)',
-                        )
-                        .toList(),
-                    isLast: true,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
 
-          const SizedBox(height: 18),
+            const SizedBox(height: 16),
 
-          // SHARED INGREDIENTS
-          FadeSlideIn(
-            index: 3,
-            child: SoftCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.tr(
-                      'Shared Ingredients (${sharedIngredients.length})',
-                      'Ramuan Sepunya (${sharedIngredients.length})',
-                    ),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    context.tr(
-                      'Ingredients found in every product you selected.',
-                      'Ramuan yang wujud dalam kesemua produk pilihan anda.',
-                    ),
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      color: AppTheme.muted,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (sharedIngredients.isEmpty)
-                    Text(
-                      context.tr(
-                        'No overlapping INCI ingredients detected.',
-                        'Tiada pertindihan ramuan INCI dikesan.',
-                      ),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppTheme.muted,
-                      ),
-                    )
-                  else
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: sharedIngredients
-                          .take(18)
-                          .map(
-                            (name) => TagChip(
-                              label: name,
-                              color: AppTheme.plumLight,
+            // ACTIVE COMPATIBILITY / SAFETY CARD
+            FadeSlideIn(
+              index: 2,
+              child: SoftCard(
+                color: conflicts.isEmpty
+                    ? const Color(0xD9F1FBF6)
+                    : const Color(0xE6FFF5EE),
+                border: Border.all(
+                  color: conflicts.isEmpty
+                      ? AppTheme.success.withValues(alpha: 0.45)
+                      : AppTheme.warning.withValues(alpha: 0.6),
+                  width: 1.4,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          conflicts.isEmpty
+                              ? Icons.verified_user_rounded
+                              : Icons.warning_amber_rounded,
+                          color: conflicts.isEmpty
+                              ? AppTheme.success
+                              : AppTheme.warning,
+                          size: 22,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            conflicts.isEmpty
+                                ? context.tr(
+                                    'Active Ingredient Safety: Clean',
+                                    'Keselamatan Bahan Aktif: Selamat',
+                                  )
+                                : context.tr(
+                                    'Active Advisory (${conflicts.length})',
+                                    'Amaran Bahan Aktif (${conflicts.length})',
+                                  ),
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              color: conflicts.isEmpty
+                                  ? AppTheme.success
+                                  : AppTheme.warning,
                             ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (conflicts.isEmpty)
+                      Text(
+                        context.tr(
+                          'No conflicting strong actives (such as Retinoid + AHA/BHA) were detected across these compared formulas.',
+                          'Tiada konflik bahan aktif kuat (seperti Retinoid + AHA/BHA) dikesan antara formula produk yang dibandingkan ini.',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 12.8,
+                          color: AppTheme.ink,
+                          height: 1.45,
+                        ),
+                      )
+                    else
+                      ...conflicts.map(
+                        (c) => Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.tr(c.titleEn, c.titleMs),
+                                style: const TextStyle(
+                                  fontSize: 13.2,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.ink,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                context.tr(c.detailEn, c.detailMs),
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: AppTheme.muted,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // COMPARISON ROWS
+            FadeSlideIn(
+              index: 2,
+              child: SoftCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            context.tr(
+                              'Side-by-Side Specs',
+                              'Perbandingan Sebelah-Menyebelah',
+                            ),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () => ScoreInfoSheet.show(
+                            context,
+                            matchPercent: products[bestMatchIdx].matchPercent,
+                            suitabilityScore:
+                                reports[bestGentleIdx].suitabilityScore,
+                            hasProfile: hasProfile,
+                          ),
+                          child: TagChip(
+                            label: context.tr('How scores work', 'Cara kira'),
+                            color: AppTheme.plum,
+                            icon: Icons.info_outline_rounded,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    _compareRow(
+                      label: context.tr('Personal Match', 'Peratus Padanan'),
+                      values: products
+                          .map((p) => (hasProfile && p.matchPercent > 0)
+                              ? '${p.matchPercent}%'
+                              : context.tr('Quiz needed', 'Jawab kuiz'))
+                          .toList(),
+                      winnerIndex: hasProfile ? bestMatchIdx : null,
+                      onInfoTap: () => ScoreInfoSheet.show(
+                        context,
+                        matchPercent: products[bestMatchIdx].matchPercent,
+                        suitabilityScore:
+                            reports[bestGentleIdx].suitabilityScore,
+                        hasProfile: hasProfile,
+                      ),
+                    ),
+                    _compareRow(
+                      label: context.tr('Price (RM)', 'Harga (RM)'),
+                      values: products
+                          .map(
+                            (p) => p.priceRM != null
+                                ? 'RM ${p.priceRM!.toStringAsFixed(2)}'
+                                : 'TBA',
+                          )
+                          .toList(),
+                      winnerIndex: _lowestPriceIndex(products),
+                    ),
+                    _compareRow(
+                      label: comparableUnits
+                          ? context.tr(
+                              'Size & Unit Value (/${unitEntries.first!.unitLabel})',
+                              'Saiz & Nilai Seunit (/${unitEntries.first!.unitLabel})',
+                            )
+                          : context.tr('Pack Size', 'Saiz Pek'),
+                      values: List.generate(products.length, (i) {
+                        final p = products[i];
+                        final size =
+                            p.productSize.isEmpty ? '—' : p.productSize;
+                        final u = unitEntries[i];
+                        if (u == null) return size;
+                        return '$size\n(RM ${u.costPer10.toStringAsFixed(2)}/${u.unitLabel})';
+                      }),
+                      winnerIndex: comparableUnits ? bestValueIdx : null,
+                    ),
+                    _compareRow(
+                      label: context.tr(
+                        'Formula Suitability',
+                        'Skor Kesesuaian Ramuan',
+                      ),
+                      values: reports
+                          .map((r) => '${r.suitabilityScore} / 100')
+                          .toList(),
+                      winnerIndex: bestGentleIdx,
+                      onInfoTap: () => ScoreInfoSheet.show(
+                        context,
+                        matchPercent: products[bestMatchIdx].matchPercent,
+                        suitabilityScore:
+                            reports[bestGentleIdx].suitabilityScore,
+                        hasProfile: hasProfile,
+                      ),
+                    ),
+                    _compareRow(
+                      label: context.tr('Listed Skin Type', 'Jenis Kulit'),
+                      values: products
+                          .map(
+                            (p) => p.listedSkinType.isEmpty
+                                ? context.tr('All types', 'Semua jenis')
+                                : p.listedSkinType,
                           )
                           .toList(),
                     ),
-                ],
+                    _compareRow(
+                      label: context.tr('Hero Actives', 'Bahan Aktif Utama'),
+                      values: reports
+                          .map(
+                            (r) => r.keyActives.isEmpty
+                                ? context.tr('Basic care', 'Asas')
+                                : r.keyActives
+                                    .take(3)
+                                    .map((a) => a.displayName)
+                                    .join(', '),
+                          )
+                          .toList(),
+                    ),
+                    _compareRow(
+                      label: context.tr('Watch-Outs', 'Isu Sensitiviti'),
+                      values: reports
+                          .map(
+                            (r) => r.watchOuts.isEmpty
+                                ? context.tr('None (Clean)', 'Tiada (Bersih)')
+                                : '${r.watchOuts.length} (${r.watchOuts.map((w) => w.tag).toSet().join(', ')})',
+                          )
+                          .toList(),
+                      winnerIndex: _fewestWatchOutsIndex(reports),
+                    ),
+                    _compareRow(
+                      label: context.tr(
+                        'Total INCI & Verified',
+                        'Jumlah INCI & Disahkan',
+                      ),
+                      values: reports
+                          .map(
+                            (r) =>
+                                '${r.totalCount} INCI\n(${r.verifiedPercent.round()}% COSMILE)',
+                          )
+                          .toList(),
+                      isLast: true,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+
+            const SizedBox(height: 18),
+
+            // SHARED INGREDIENTS
+            FadeSlideIn(
+              index: 3,
+              child: SoftCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr(
+                        'Shared Ingredients (${sharedIngredients.length})',
+                        'Ramuan Sepunya (${sharedIngredients.length})',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      context.tr(
+                        'Ingredients found in every product you selected.',
+                        'Ramuan yang wujud dalam kesemua produk pilihan anda.',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppTheme.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (sharedIngredients.isEmpty)
+                      Text(
+                        context.tr(
+                          'No overlapping INCI ingredients detected.',
+                          'Tiada pertindihan ramuan INCI dikesan.',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppTheme.muted,
+                        ),
+                      )
+                    else
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: sharedIngredients
+                            .take(18)
+                            .map(
+                              (name) => TagChip(
+                                label: name,
+                                color: AppTheme.plumLight,
+                              ),
+                            )
+                            .toList(),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -583,6 +696,7 @@ class CompareScreen extends StatelessWidget {
     required String label,
     required List<String> values,
     int? winnerIndex,
+    VoidCallback? onInfoTap,
     bool isLast = false,
   }) {
     return Padding(
@@ -590,14 +704,29 @@ class CompareScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label.toUpperCase(),
-            style: const TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.8,
-              color: AppTheme.muted,
-            ),
+          Row(
+            children: [
+              Text(
+                label.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.8,
+                  color: AppTheme.muted,
+                ),
+              ),
+              if (onInfoTap != null) ...[
+                const SizedBox(width: 5),
+                GestureDetector(
+                  onTap: onInfoTap,
+                  child: const Icon(
+                    Icons.info_outline_rounded,
+                    size: 14,
+                    color: AppTheme.plum,
+                  ),
+                ),
+              ],
+            ],
           ),
           const SizedBox(height: 6),
           Row(
@@ -613,14 +742,16 @@ class CompareScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: win
-                        ? AppTheme.success.withValues(alpha: 0.10)
-                        : AppTheme.cream,
-                    borderRadius: BorderRadius.circular(12),
+                        ? AppTheme.success.withValues(alpha: 0.11)
+                        : Colors.white.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(13),
                     border: win
                         ? Border.all(
-                            color: AppTheme.success.withValues(alpha: 0.35),
+                            color: AppTheme.success.withValues(alpha: 0.40),
                           )
-                        : null,
+                        : Border.all(
+                            color: Colors.white.withValues(alpha: 0.85),
+                          ),
                   ),
                   child: Text(
                     values[i],

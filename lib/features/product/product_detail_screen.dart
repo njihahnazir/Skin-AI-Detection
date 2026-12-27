@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/score_info_sheet.dart';
 import '../../models/product.dart';
 import '../../services/guest_profile_storage.dart';
 import '../../services/ingredient_analyzer.dart';
@@ -125,36 +126,42 @@ class ProductDetailScreen extends StatelessWidget {
       (r) => !r.startsWith('AI face scan:'),
     );
 
+    final hasProfile = skinType != null &&
+        skinType!.trim().isNotEmpty &&
+        skinType!.toLowerCase() != 'not sure';
+
     return Scaffold(
       backgroundColor: AppTheme.cream,
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            expandedHeight: 230,
-            pinned: true,
-            backgroundColor: AppTheme.cream,
-            actions: const [
-              Padding(
-                padding: EdgeInsets.only(right: 16),
-                child: LanguageToggle(),
-              ),
-            ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: Container(
-                decoration: const BoxDecoration(
-                  gradient: AppTheme.softGradient,
+      body: VerdiktAuraBackdrop(
+        child: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              expandedHeight: 230,
+              pinned: true,
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              actions: const [
+                Padding(
+                  padding: EdgeInsets.only(right: 16),
+                  child: LanguageToggle(),
                 ),
-                child: SafeArea(
+              ],
+              flexibleSpace: FlexibleSpaceBar(
+                background: SafeArea(
                   child: Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const SizedBox(height: 24),
-                        ProductThumb(
-                          category: product.category,
-                          imageUrl: product.imageUrl,
-                          size: 102,
-                          radius: 28,
+                        LiquidGlassBox(
+                          radius: 30,
+                          padding: const EdgeInsets.all(8),
+                          child: ProductThumb(
+                            category: product.category,
+                            imageUrl: product.imageUrl,
+                            size: 98,
+                            radius: 24,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         TagChip(
@@ -167,53 +174,123 @@ class ProductDetailScreen extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 120),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                // HEADER & PRICE
-                FadeSlideIn(
-                  index: 0,
-                  child: SoftCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    product.brand.toUpperCase(),
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 1.1,
-                                      color: AppTheme.roseDeep,
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate([
+                  // HEADER & PRICE
+                  FadeSlideIn(
+                    index: 0,
+                    child: SoftCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      product.brand.toUpperCase(),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 1.1,
+                                        color: AppTheme.roseDeep,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    product.name,
-                                    style: AppTheme.display(22),
-                                  ),
-                                ],
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      product.name,
+                                      style: AppTheme.display(22),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            if (product.matchPercent > 0) ...[
                               const SizedBox(width: 12),
-                              ScoreRing(
-                                percent: product.matchPercent.toDouble(),
-                                size: 66,
-                                stroke: 6.5,
-                                color: AppTheme.plum,
+                              GestureDetector(
+                                onTap: () => ScoreInfoSheet.show(
+                                  context,
+                                  matchPercent: product.matchPercent,
+                                  suitabilityScore: report.suitabilityScore,
+                                  reasons: product.recommendationReasons,
+                                  hasProfile: hasProfile,
+                                ),
+                                child: hasProfile && product.matchPercent > 0
+                                    ? Column(
+                                        children: [
+                                          ScoreRing(
+                                            percent:
+                                                product.matchPercent.toDouble(),
+                                            size: 68,
+                                            stroke: 6.5,
+                                            color: AppTheme.plum,
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                context.tr(
+                                                  'Skin Match',
+                                                  'Padanan Kulit',
+                                                ),
+                                                style: const TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: AppTheme.plum,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 3),
+                                              const Icon(
+                                                Icons.info_outline_rounded,
+                                                size: 12,
+                                                color: AppTheme.plum,
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      )
+                                    : Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.plum
+                                              .withValues(alpha: 0.09),
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                        ),
+                                        child: Column(
+                                          children: [
+                                            const Icon(
+                                              Icons.quiz_outlined,
+                                              size: 18,
+                                              color: AppTheme.plum,
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              context.tr(
+                                                'Take Quiz\nfor Match %',
+                                                'Jawab Kuiz\nuntuk %',
+                                              ),
+                                              textAlign: TextAlign.center,
+                                              style: const TextStyle(
+                                                fontSize: 9.8,
+                                                fontWeight: FontWeight.w800,
+                                                color: AppTheme.plum,
+                                                height: 1.2,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                               ),
                             ],
-                          ],
-                        ),
+                          ),
                         const SizedBox(height: 16),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
@@ -308,14 +385,33 @@ class ProductDetailScreen extends StatelessWidget {
                                 size: 20,
                               ),
                               const SizedBox(width: 8),
-                              Text(
-                                context.tr(
-                                  'Why It Matches Your Skin',
-                                  'Kenapa Produk Ini Sesuai',
+                              Expanded(
+                                child: Text(
+                                  context.tr(
+                                    'Why It Matches Your Skin',
+                                    'Kenapa Produk Ini Sesuai',
+                                  ),
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
+                              ),
+                              GestureDetector(
+                                onTap: () => ScoreInfoSheet.show(
+                                  context,
+                                  matchPercent: product.matchPercent,
+                                  suitabilityScore: report.suitabilityScore,
+                                  reasons: product.recommendationReasons,
+                                  hasProfile: hasProfile,
+                                ),
+                                child: TagChip(
+                                  label: context.tr(
+                                    'How % works',
+                                    'Cara kira %',
+                                  ),
+                                  color: AppTheme.plum,
+                                  icon: Icons.info_outline_rounded,
                                 ),
                               ),
                             ],
@@ -563,6 +659,7 @@ class ProductDetailScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(

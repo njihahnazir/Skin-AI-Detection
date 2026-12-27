@@ -140,32 +140,35 @@ class _FloatingNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).padding.bottom;
 
-    // Floating Apple iOS "Liquid Glass" capsule bottom dock with real frosted
-    // blur, crisp white specular rim, 3D float shadow & expanding forest capsule.
+    // Floating Apple iOS 26 "Matt Glass / Liquid Glass" capsule bottom dock:
+    // high-blur translucency, directional specular white rim, luminous inner
+    // sheen & glowing botanical active pill.
     return Padding(
       padding: EdgeInsets.fromLTRB(14, 0, 14, 12 + bottomInset),
       child: LiquidGlassBox(
         radius: 999,
-        blurSigma: 20,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        blurSigma: 26,
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
         gradient: LinearGradient(
           colors: [
-            Colors.white.withValues(alpha: 0.82),
-            const Color(0xFFE7F2E5).withValues(alpha: 0.72),
+            Colors.white.withValues(alpha: 0.72),
+            const Color(0xFFF5F6EE).withValues(alpha: 0.62),
+            const Color(0xFFE1EFE0).withValues(alpha: 0.56),
           ],
+          stops: const [0.0, 0.52, 1.0],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         shadows: [
           BoxShadow(
-            color: const Color(0xFF1F351E).withValues(alpha: 0.14),
-            blurRadius: 26,
-            spreadRadius: -3,
-            offset: const Offset(0, 12),
+            color: const Color(0xFF1F381E).withValues(alpha: 0.14),
+            blurRadius: 30,
+            spreadRadius: -4,
+            offset: const Offset(0, 14),
           ),
           BoxShadow(
-            color: Colors.white.withValues(alpha: 0.7),
-            blurRadius: 4,
+            color: Colors.white.withValues(alpha: 0.75),
+            blurRadius: 6,
             offset: const Offset(0, -1),
           ),
         ],
@@ -179,27 +182,27 @@ class _FloatingNavBar extends StatelessWidget {
               onTap: () => onSelect(i),
               behavior: HitTestBehavior.opaque,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
+                duration: const Duration(milliseconds: 240),
                 curve: Curves.easeOutCubic,
                 padding: EdgeInsets.symmetric(
                   horizontal: active ? 16 : 12,
-                  vertical: 9,
+                  vertical: 9.5,
                 ),
                 decoration: BoxDecoration(
                   gradient: active ? AppTheme.obsidianGradient : null,
                   borderRadius: BorderRadius.circular(999),
                   border: active
                       ? Border.all(
-                          color: Colors.white.withValues(alpha: 0.25),
-                          width: 1,
+                          color: Colors.white.withValues(alpha: 0.34),
+                          width: 1.1,
                         )
                       : null,
                   boxShadow: active
                       ? [
                           BoxShadow(
                             color: AppTheme.deepForest.withValues(alpha: 0.28),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
+                            blurRadius: 14,
+                            offset: const Offset(0, 5),
                           ),
                         ]
                       : null,

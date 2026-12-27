@@ -139,6 +139,40 @@ class DiscoverScreenState extends State<DiscoverScreen> {
       setState(() => _compareList.removeAt(existingIdx));
       return;
     }
+
+    // Enforce fair Same-Category Comparison (e.g. Toner vs Toner, Cleanser vs Cleanser)
+    if (_compareList.isNotEmpty &&
+        !CompareScreen.sameCompareCategory(_compareList.first, product)) {
+      final activeCat = CompareScreen.normalizeCompareCategory(_compareList.first);
+      final newCat = CompareScreen.normalizeCompareCategory(product);
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.tr(
+              'Compare same-category products only (currently: $activeCat). Switch to $newCat?',
+              'Bandingkan produk dalam kategori sama sahaja (semasa: $activeCat). Tukar ke $newCat?',
+            ),
+          ),
+          action: SnackBarAction(
+            label: context.tr('Switch', 'Tukar'),
+            textColor: const Color(0xFFD8F3D0),
+            onPressed: () {
+              setState(() {
+                _compareList
+                  ..clear()
+                  ..add(product);
+                if (_categories.contains(newCat)) {
+                  _selectedCategory = newCat;
+                }
+              });
+            },
+          ),
+        ),
+      );
+      return;
+    }
+
     if (_compareList.length >= 3) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -250,7 +284,8 @@ class DiscoverScreenState extends State<DiscoverScreen> {
           ),
         ],
       ),
-      body: FutureBuilder<_DiscoverData>(
+      body: VerdiktAuraBackdrop(
+        child: FutureBuilder<_DiscoverData>(
         future: _dataFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -845,84 +880,145 @@ class DiscoverScreenState extends State<DiscoverScreen> {
                 ),
               ),
 
-              // FLOATING COMPARE BAR
+              // FLOATING iOS 26 LIQUID GLASS COMPARE BAR (Same-Category Aware!)
               if (_compareList.isNotEmpty)
                 Positioned(
-                  left: 18,
-                  right: 18,
-                  bottom: 96,
-                  child: Container(
+                  left: 16,
+                  right: 16,
+                  bottom: 94,
+                  child: LiquidGlassBox(
+                    radius: 24,
+                    blurSigma: 24,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
-                      vertical: 12,
+                      vertical: 11,
                     ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.ink,
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: AppTheme.glowShadow,
+                    gradient: LinearGradient(
+                      colors: [
+                        AppTheme.deepForest.withValues(alpha: 0.90),
+                        AppTheme.obsidian.withValues(alpha: 0.88),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.compare_arrows_rounded,
-                          color: AppTheme.rose,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            context.tr(
-                              '${_compareList.length}/3 selected to compare',
-                              '${_compareList.length}/3 dipilih untuk banding',
+                    shadows: AppTheme.glowShadow,
+                    child: Builder(
+                      builder: (context) {
+                        final activeCat = CompareScreen.normalizeCompareCategory(
+                          _compareList.first,
+                        );
+                        final canFilter = _categories.contains(activeCat) &&
+                            _selectedCategory != activeCat;
+                        return Row(
+                          children: [
+                            const Icon(
+                              Icons.compare_arrows_rounded,
+                              color: AppTheme.peach,
+                              size: 20,
                             ),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () => setState(_compareList.clear),
-                          child: Text(
-                            context.tr('Clear', 'Padam'),
-                            style: const TextStyle(color: Colors.white70),
-                          ),
-                        ),
-                        ElevatedButton(
-                          onPressed: _compareList.length < 2
-                              ? null
-                              : () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => CompareScreen(
-                                        products: List.of(_compareList),
-                                        skinType: skinType,
-                                        sensitivity: sensitivity,
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    context.tr(
+                                      '$activeCat (${_compareList.length}/3)',
+                                      '$activeCat (${_compareList.length}/3)',
+                                    ),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  if (canFilter)
+                                    GestureDetector(
+                                      onTap: () => setState(
+                                        () => _selectedCategory = activeCat,
+                                      ),
+                                      child: Text(
+                                        context.tr(
+                                          'Tap to filter ${activeCat}s →',
+                                          'Tekan untuk tapis $activeCat →',
+                                        ),
+                                        style: const TextStyle(
+                                          color: Color(0xFFD8F3D0),
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
-                                  );
-                                },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.roseDeep,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(0, 40),
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                          ),
-                          child: Text(
-                            _compareList.length < 2
-                                ? context.tr('Pick 1 more', 'Pilih 1 lagi')
-                                : context.tr('Compare', 'Bandingkan'),
-                            style: const TextStyle(fontSize: 12.5),
-                          ),
-                        ),
-                      ],
+                                ],
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => setState(_compareList.clear),
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                minimumSize: Size.zero,
+                              ),
+                              child: Text(
+                                context.tr('Clear', 'Padam'),
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            ElevatedButton(
+                              onPressed: _compareList.length < 2
+                                  ? null
+                                  : () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => CompareScreen(
+                                            products: List.of(_compareList),
+                                            skinType: skinType,
+                                            sensitivity: sensitivity,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: AppTheme.deepForest,
+                                disabledBackgroundColor:
+                                    Colors.white.withValues(alpha: 0.22),
+                                disabledForegroundColor: Colors.white70,
+                                minimumSize: const Size(0, 38),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 13,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                              ),
+                              child: Text(
+                                _compareList.length < 2
+                                    ? context.tr('+1 more', '+1 lagi')
+                                    : context.tr('Compare', 'Banding'),
+                                style: const TextStyle(
+                                  fontSize: 12.2,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),
             ],
           );
         },
+      ),
       ),
     );
   }
