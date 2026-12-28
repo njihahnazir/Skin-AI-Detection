@@ -518,14 +518,14 @@ class HomeScreenState extends State<HomeScreen> {
                                 text: TextSpan(
                                   children: [
                                     TextSpan(
-                                      text: 'Skin ',
+                                      text: 'Skin',
                                       style: AppTheme.editorial(
                                         30,
                                         color: const Color(0xFF142117),
                                       ),
                                     ),
                                     TextSpan(
-                                      text: 'Atelier',
+                                      text: 'AI',
                                       style: AppTheme.editorial(
                                         30,
                                         color: const Color(0xFF254D2E),

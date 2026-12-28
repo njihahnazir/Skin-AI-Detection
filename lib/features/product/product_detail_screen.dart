@@ -15,12 +15,7 @@ import '../../services/scan_history_storage.dart';
 import '../ingredients/ingredient_analysis_screen.dart';
 import '../routine/routine_calendar_screen.dart';
 
-class ProductDetailScreen extends StatelessWidget {
-  static const Color _ink = Color(0xFF142117);
-  static const Color _muted = Color(0xFF4E6251);
-  static const Color _pine = Color(0xFF1C3A23);
-  static const Color _forest = Color(0xFF254D2E);
-
+class ProductDetailScreen extends StatefulWidget {
   final Product product;
   final String? skinType;
   final String? sensitivity;
@@ -31,6 +26,47 @@ class ProductDetailScreen extends StatelessWidget {
     this.skinType,
     this.sensitivity,
   });
+
+  @override
+  State<ProductDetailScreen> createState() => _ProductDetailScreenState();
+}
+
+class _ProductDetailScreenState extends State<ProductDetailScreen> {
+  static const Color _ink = Color(0xFF142117);
+  static const Color _muted = Color(0xFF4E6251);
+  static const Color _pine = Color(0xFF1C3A23);
+  static const Color _forest = Color(0xFF254D2E);
+
+  List<String> _avoidList = const [];
+  String? _ageGroup;
+
+  Product get product => widget.product;
+  String? get skinType => widget.skinType;
+  String? get sensitivity => widget.sensitivity;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSafetyContext();
+  }
+
+  Future<void> _loadSafetyContext() async {
+    final answers = await QuestionnaireStorage.loadAnswers();
+    final guest = await GuestProfileStorage.load();
+    if (!mounted) return;
+    final avoid = <String>[];
+    final raw = answers?['avoidIngredients'];
+    if (raw is List) {
+      for (final e in raw) {
+        final s = e.toString().trim();
+        if (s.isNotEmpty && s.toLowerCase() != 'none') avoid.add(s);
+      }
+    }
+    setState(() {
+      _avoidList = avoid;
+      _ageGroup = guest?.ageGroup;
+    });
+  }
 
   Future<void> _openWatsons(BuildContext context) async {
     if (product.sourceUrl.isEmpty) return;
@@ -118,7 +154,12 @@ class ProductDetailScreen extends StatelessWidget {
       product,
       skinType: skinType,
       sensitivity: sensitivity,
+      avoidList: _avoidList,
+      ageGroup: _ageGroup,
     );
+    final allergyHits = report.watchOuts
+        .where((w) => w.tag == 'Food allergy' || w.tag == 'Personal avoid')
+        .toList();
 
     final hasDiscount = product.priceRM != null &&
         product.regularPriceRM != null &&
@@ -433,6 +474,86 @@ class ProductDetailScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+
+                    // 1B. PERSONAL / FOOD ALLERGY CROSS-REACTIVITY ALERT
+                    if (allergyHits.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      FadeSlideIn(
+                        index: 1,
+                        child: LiquidGlassBox(
+                          radius: 24,
+                          blurSigma: 26,
+                          gradient: LinearGradient(
+                            colors: [
+                              AppTheme.danger.withValues(alpha: 0.14),
+                              Colors.white.withValues(alpha: 0.80),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          border: Border.all(
+                            color: AppTheme.danger.withValues(alpha: 0.42),
+                          ),
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.warning_amber_rounded,
+                                    color: AppTheme.danger,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      context.tr(
+                                        'Allergy Alert (${allergyHits.length} detected)',
+                                        'Amaran Alahan (${allergyHits.length} dikesan)',
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 14.2,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppTheme.danger,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              ...allergyHits.map(
+                                (w) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 7),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '• ${w.ingredientName}',
+                                        style: const TextStyle(
+                                          fontSize: 12.8,
+                                          fontWeight: FontWeight.w700,
+                                          color: _ink,
+                                        ),
+                                      ),
+                                      Text(
+                                        context.tr(w.reasonEn, w.reasonMs),
+                                        style: const TextStyle(
+                                          fontSize: 11.8,
+                                          color: _muted,
+                                          height: 1.36,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
 
                     // 2. WHY IT MATCHES YOU (FOCAL SMOKED-EMERALD GLASS)
                     if (product.recommendationReasons.isNotEmpty) ...[

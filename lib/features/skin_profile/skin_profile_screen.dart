@@ -86,6 +86,345 @@ class SkinProfileScreenState extends State<SkinProfileScreen> {
     );
   }
 
+  Future<void> _openEditAllergiesSheet(
+    BuildContext context,
+    Map<String, dynamic> answers,
+  ) async {
+    final initial = <String>{};
+    final raw = answers['avoidIngredients'];
+    if (raw is List) {
+      for (final e in raw) {
+        final s = e.toString().trim();
+        if (s.isNotEmpty && s.toLowerCase() != 'none') initial.add(s);
+      }
+    }
+    final customCtrl = TextEditingController();
+    final selected = Set<String>.from(initial);
+
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          void addCustom(String rawInput) {
+            final clean = rawInput.trim();
+            if (clean.length < 2) return;
+            setSheetState(() {
+              if (!selected.any((e) => e.toLowerCase() == clean.toLowerCase())) {
+                selected.add(clean);
+              }
+              customCtrl.clear();
+            });
+          }
+
+          final presetSet = <String>{
+            ...QuestionnaireData.avoidOptions,
+            ...QuestionnaireData.foodAllergyOptions.map((o) => o.value),
+          };
+          final customItems =
+              selected.where((e) => !presetSet.contains(e)).toList();
+
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(ctx).viewInsets.bottom,
+            ),
+            child: LiquidGlassBox(
+              radius: 30,
+              blurSigma: 32,
+              margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: _muted.withValues(alpha: 0.30),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      context.tr(
+                        'Food & Ingredient Allergies',
+                        'Alahan Makanan & Bahan Skincare',
+                      ),
+                      style: AppTheme.editorial(22, color: _ink),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      context.tr(
+                        'SkinAI automatically cross-checks cosmetic derivatives (e.g. Seafood → Fish DNA/PDRN & Marine Collagen; Nuts → Almond/Shea oil) across all recommendations, product pages, and bottle scans.',
+                        'SkinAI menyemak bahan terbitan kosmetik secara automatik (cth. Makanan Laut → DNA Ikan/PDRN & Kolagen Marin; Kacang → Minyak Badam/Shea) di semua cadangan, halaman produk, dan imbasan botol.',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 12.2,
+                        color: _muted,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      context.tr(
+                        'Food & Botanical Allergies',
+                        'Alahan Makanan & Tumbuhan',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 13.4,
+                        fontWeight: FontWeight.w700,
+                        color: _ink,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 7,
+                      children: QuestionnaireData.foodAllergyOptions.map((opt) {
+                        final active = selected.contains(opt.value);
+                        return Pressable(
+                          onTap: () {
+                            setSheetState(() {
+                              if (!selected.remove(opt.value)) {
+                                selected.add(opt.value);
+                              }
+                            });
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? AppTheme.danger
+                                  : Colors.white.withValues(alpha: 0.72),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: active
+                                    ? AppTheme.danger
+                                    : _pine.withValues(alpha: 0.16),
+                              ),
+                            ),
+                            child: Text(
+                              context.tr(opt.en, opt.ms),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: active ? Colors.white : _ink,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      context.tr(
+                        'Skincare Ingredients to Avoid',
+                        'Ramuan Skincare Ingin Dielakkan',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 13.4,
+                        fontWeight: FontWeight.w700,
+                        color: _ink,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 7,
+                      children: QuestionnaireData.avoidOptions.map((opt) {
+                        final active = selected.contains(opt);
+                        return Pressable(
+                          onTap: () {
+                            setSheetState(() {
+                              if (!selected.remove(opt)) {
+                                selected.add(opt);
+                              }
+                            });
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? _pine
+                                  : Colors.white.withValues(alpha: 0.72),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: active
+                                    ? _pine
+                                    : _pine.withValues(alpha: 0.16),
+                              ),
+                            ),
+                            child: Text(
+                              opt,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: active ? Colors.white : _ink,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: customCtrl,
+                            textInputAction: TextInputAction.done,
+                            onSubmitted: addCustom,
+                            style: const TextStyle(fontSize: 13, color: _ink),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              hintText: context.tr(
+                                'Add custom allergy (e.g. Niacinamide, Avocado)',
+                                'Tambah alahan khas (cth. Niacinamide, Avokado)',
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Pressable(
+                          onTap: () => addCustom(customCtrl.text),
+                          child: Container(
+                            height: 40,
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            decoration: BoxDecoration(
+                              color: _pine,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              context.tr('Add', 'Tambah'),
+                              style: const TextStyle(
+                                fontSize: 12.2,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (customItems.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: customItems
+                            .map(
+                              (item) => Container(
+                                padding: const EdgeInsets.fromLTRB(
+                                  10,
+                                  5,
+                                  6,
+                                  5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.danger.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      item,
+                                      style: const TextStyle(
+                                        fontSize: 11.8,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.danger,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    GestureDetector(
+                                      onTap: () => setSheetState(
+                                        () => selected.remove(item),
+                                      ),
+                                      child: const Icon(
+                                        Icons.close_rounded,
+                                        size: 14,
+                                        color: AppTheme.danger,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    Pressable(
+                      onTap: () => Navigator.pop(ctx, true),
+                      child: Container(
+                        height: 48,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: _pine,
+                          borderRadius: BorderRadius.circular(999),
+                          boxShadow: AppTheme.glowShadow,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          context.tr(
+                            'Save Allergy Profile',
+                            'Simpan Profil Alahan',
+                          ),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
+    customCtrl.dispose();
+    if (saved == true) {
+      final updated = Map<String, dynamic>.from(answers);
+      updated['avoidIngredients'] = selected.toList();
+      await QuestionnaireStorage.saveAnswers(updated);
+      if (!mounted) return;
+      _refreshProfile();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.tr(
+              'Allergy & avoid preferences updated.',
+              'Tetapan alahan & ramuan dielakkan telah dikemas kini.',
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
   Future<void> _confirmResetAllData() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -724,9 +1063,44 @@ class SkinProfileScreenState extends State<SkinProfileScreen> {
                       (answers['avoidIngredients'] as List).isNotEmpty)
                     _infoRow(
                       Icons.block_rounded,
-                      context.tr('Avoided Triggers', 'Ramuan Dielakkan'),
+                      context.tr(
+                        'Allergies & Avoided Triggers',
+                        'Alahan & Ramuan Dielakkan',
+                      ),
                       _translateValue(context, answers['avoidIngredients']),
+                    )
+                  else
+                    _infoRow(
+                      Icons.block_rounded,
+                      context.tr(
+                        'Allergies & Avoided Triggers',
+                        'Alahan & Ramuan Dielakkan',
+                      ),
+                      context.tr(
+                        'None set (tap below to add seafood, nut, or ingredient allergies)',
+                        'Tiada (tekan bawah untuk tambah alahan makanan laut, kacang, atau bahan)',
+                      ),
                     ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            _openEditAllergiesSheet(context, answers),
+                        icon: const Icon(
+                          Icons.health_and_safety_outlined,
+                          size: 17,
+                        ),
+                        label: Text(
+                          context.tr(
+                            'Edit Food & Ingredient Allergies',
+                            'Ubah Alahan Makanan & Bahan',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                   _infoRow(
                     Icons.wb_sunny_outlined,
                     context.tr('Outdoor Exposure', 'Pendedahan Cahaya Luar'),

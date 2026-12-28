@@ -403,6 +403,16 @@ class QuestionnaireData {
     'Essential oils',
   ];
 
+  static const List<({String value, String en, String ms})> foodAllergyOptions = [
+    (value: 'Seafood / Fish', en: 'Seafood / Fish', ms: 'Makanan Laut / Ikan'),
+    (value: 'Nuts / Tree Nuts', en: 'Nuts / Tree Nuts', ms: 'Kacang / Kekacang'),
+    (value: 'Bee / Honey', en: 'Bee / Honey', ms: 'Madu / Propolis'),
+    (value: 'Snail / Shellfish', en: 'Snail / Shellfish', ms: 'Siput / Kerang'),
+    (value: 'Soy / Legumes', en: 'Soy', ms: 'Soya'),
+    (value: 'Wheat / Oat / Gluten', en: 'Wheat / Oat', ms: 'Gandum / Oat'),
+    (value: 'Dairy / Milk', en: 'Dairy / Milk', ms: 'Tenusu / Susu'),
+  ];
+
   // ---- Weighted Skin-Type Inference Engine v2 (Approved skin_scoring_proposal.md) ----
 
   static SkinQuizAssessment assessSkinQuiz({

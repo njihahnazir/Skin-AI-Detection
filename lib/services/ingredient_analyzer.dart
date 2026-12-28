@@ -133,9 +133,227 @@ class _ActiveSpec {
   });
 }
 
+class FoodAllergyGroup {
+  final String id;
+  final String labelEn;
+  final String labelMs;
+  final List<String> userTriggers; // EN + BM keywords the user might pick or type
+  final List<String> inciDerivatives; // Cosmetic INCI terms derived from this food/plant
+  final String reasonEn;
+  final String reasonMs;
+
+  const FoodAllergyGroup({
+    required this.id,
+    required this.labelEn,
+    required this.labelMs,
+    required this.userTriggers,
+    required this.inciDerivatives,
+    required this.reasonEn,
+    required this.reasonMs,
+  });
+}
+
 /// Pure-Dart cosmetic ingredient decoder for Ingredient Analysis,
-/// Product Comparison, and RecommendationService v2.
+/// Product Comparison, Bottle Scanner, and RecommendationService v2.
 class IngredientAnalyzer {
+  /// Food & botanical cross-reactivity dictionary mapping user allergies
+  /// (EN & BM) to real cosmetic INCI derivatives (e.g., Seafood -> Salmon PDRN/Sodium DNA).
+  static const List<FoodAllergyGroup> foodAllergyGroups = [
+    FoodAllergyGroup(
+      id: 'seafood',
+      labelEn: 'Seafood / Fish',
+      labelMs: 'Makanan Laut / Ikan',
+      userTriggers: [
+        'seafood',
+        'fish',
+        'marine',
+        'salmon',
+        'ikan',
+        'udang',
+        'ketam',
+        'sotong',
+        'makanan laut',
+        'pdrn',
+      ],
+      inciDerivatives: [
+        'sodium dna',
+        'pdrn',
+        'salmon',
+        'fish collagen',
+        'marine collagen',
+        'hydrolyzed collagen',
+        'soluble collagen',
+        'caviar',
+        'chitosan',
+        'algae',
+        'kelp',
+        'laminaria',
+        'fucus',
+        'spirulina',
+        'seaweed',
+        'pearl',
+        'conchiolin',
+        'chondrus crispus',
+        'carrageenan',
+        'squalene',
+      ],
+      reasonEn:
+          'Marine or fish-derived cosmetic ingredient (e.g. salmon DNA/PDRN, marine collagen, or algae). Avoid if you have a seafood/fish allergy and verify with a doctor.',
+      reasonMs:
+          'Ramuan kosmetik terbitan ikan atau marin (cth. DNA salmon/PDRN, kolagen marin, atau rumpai laut). Elakkan jika anda alah makanan laut/ikan dan rujuk doktor.',
+    ),
+    FoodAllergyGroup(
+      id: 'nuts',
+      labelEn: 'Nuts / Tree Nuts',
+      labelMs: 'Kacang / Kekacang',
+      userTriggers: [
+        'nut',
+        'nuts',
+        'tree nut',
+        'peanut',
+        'almond',
+        'kacang',
+        'kekacang',
+        'badam',
+        'walnut',
+        'macadamia',
+        'shea',
+      ],
+      inciDerivatives: [
+        'prunus amygdalus',
+        'sweet almond',
+        'almond',
+        'arachis hypogaea',
+        'peanut',
+        'macadamia',
+        'butyrospermum parkii',
+        'shea butter',
+        'argania spinosa',
+        'argan',
+        'juglans regia',
+        'walnut',
+        'corylus avellana',
+        'hazelnut',
+        'bertholletia',
+        'pistacia',
+        'cocos nucifera',
+        'coconut',
+        'aleurites',
+        'calophyllum',
+      ],
+      reasonEn:
+          'Nut or tree-nut derived oil/butter (e.g. almond, peanut, macadamia, shea, or argan). Avoid if you have nut allergies and confirm with a doctor.',
+      reasonMs:
+          'Minyak atau mentega terbitan kekacang (cth. badam, kacang tanah, macadamia, shea, atau argan). Elakkan jika anda alah kacang dan rujuk doktor.',
+    ),
+    FoodAllergyGroup(
+      id: 'bee',
+      labelEn: 'Bee / Honey',
+      labelMs: 'Madu / Propolis',
+      userTriggers: [
+        'bee',
+        'honey',
+        'propolis',
+        'madu',
+        'lebah',
+        'beeswax',
+        'royal jelly',
+      ],
+      inciDerivatives: [
+        'propolis',
+        'honey',
+        'mel extract',
+        'cera alba',
+        'beeswax',
+        'royal jelly',
+        'bee venom',
+      ],
+      reasonEn:
+          'Bee-derived ingredient (propolis, honey, beeswax, or royal jelly) that can trigger bee/pollen allergies.',
+      reasonMs:
+          'Bahan terbitan lebah (propolis, madu, lilin lebah, atau royal jelly) yang boleh mencetuskan alahan lebah/madu.',
+    ),
+    FoodAllergyGroup(
+      id: 'snail',
+      labelEn: 'Snail / Shellfish',
+      labelMs: 'Siput / Kerang',
+      userTriggers: [
+        'snail',
+        'siput',
+        'shellfish',
+        'kerang',
+        'mollusk',
+        'mucin',
+        'dust mite',
+      ],
+      inciDerivatives: [
+        'snail secretion',
+        'snail mucin',
+        'helix aspersa',
+        'chitosan',
+        'glucosamine',
+      ],
+      reasonEn:
+          'Snail mucin / mollusk-derived ingredient that can cross-react with shellfish or dust-mite allergies.',
+      reasonMs:
+          'Bahan terbitan siput/moluska yang boleh bertindak balas silang dengan alahan kerang-kerangan atau hama debu.',
+    ),
+    FoodAllergyGroup(
+      id: 'soy',
+      labelEn: 'Soy / Legumes',
+      labelMs: 'Soya',
+      userTriggers: ['soy', 'soya', 'soybean', 'kacang soya', 'legume'],
+      inciDerivatives: [
+        'glycine soja',
+        'soybean',
+        'soy isoflavones',
+        'hydrolyzed soy',
+        'natto',
+      ],
+      reasonEn:
+          'Soybean-derived extract or oil. Avoid if you react to soy or legumes.',
+      reasonMs:
+          'Ekstrak atau minyak terbitan kacang soya. Elakkan jika anda alah kepada soya.',
+    ),
+    FoodAllergyGroup(
+      id: 'wheat',
+      labelEn: 'Wheat / Oat / Gluten',
+      labelMs: 'Gandum / Oat',
+      userTriggers: ['wheat', 'gluten', 'gandum', 'oat', 'barley'],
+      inciDerivatives: [
+        'triticum vulgare',
+        'wheat',
+        'avena sativa',
+        'oat',
+        'hordeum vulgare',
+        'barley',
+      ],
+      reasonEn:
+          'Grain-derived extract or protein (wheat, oat, or barley). Avoid if you have grain/gluten sensitivity.',
+      reasonMs:
+          'Ekstrak atau protein terbitan bijirin (gandum, oat, atau barli). Elakkan jika anda sensitif kepada gandum/oat.',
+    ),
+    FoodAllergyGroup(
+      id: 'dairy',
+      labelEn: 'Dairy / Milk',
+      labelMs: 'Tenusu / Susu',
+      userTriggers: ['dairy', 'milk', 'susu', 'tenusu', 'lactose', 'whey'],
+      inciDerivatives: [
+        'milk protein',
+        'goat milk',
+        'milk extract',
+        'whey',
+        'casein',
+        'yogurt',
+        'lactose',
+        'colostrum',
+      ],
+      reasonEn:
+          'Milk or dairy-derived protein/extract. Avoid if you have dairy allergies.',
+      reasonMs:
+          'Protein atau ekstrak terbitan susu/tenusu. Elakkan jika anda alah kepada tenusu.',
+    ),
+  ];
   static const List<String> _fattyAlcohols = [
     'cetyl alcohol',
     'stearyl alcohol',
@@ -749,14 +967,38 @@ class IngredientAnalyzer {
     final normalizedSkin = (skinType ?? '').toLowerCase();
     final isTeen = ageGroup == 'under_18';
 
-    // 0. Personal Allergy / Custom Avoid List check (highest priority — even catches
-    //    normally helpful actives like Niacinamide, Centella, or Snail if user avoids them!)
+    // 0. Personal Allergy & Food/Botanical Cross-Reactivity Check (highest priority)
     for (final rawAvoid in avoidList) {
       final avoid = rawAvoid.toLowerCase().trim();
       if (avoid.length < 3) continue;
       if (avoid == 'none' || avoid == 'no preference' || avoid == 'not sure') {
         continue;
       }
+
+      // 0a. Food / Botanical cross-reactivity mapping (e.g. Seafood -> Sodium DNA/PDRN, Nuts -> Almond/Shea)
+      for (final group in foodAllergyGroups) {
+        final userMatchesGroup =
+            avoid == group.labelEn.toLowerCase() ||
+            avoid == group.labelMs.toLowerCase() ||
+            group.userTriggers.any((t) => avoid.contains(t));
+        if (!userMatchesGroup) continue;
+        final hitDerivative = group.inciDerivatives.any(
+          (d) => lowerName.contains(d),
+        );
+        if (hitDerivative) {
+          return WatchOutHit(
+            tag: 'Food allergy',
+            categoryEn: 'Food / Botanical Allergy (${group.labelEn})',
+            categoryMs: 'Amaran Alahan Makanan (${group.labelMs})',
+            ingredientName: rawName,
+            reasonEn: group.reasonEn,
+            reasonMs: group.reasonMs,
+            severity: WatchOutSeverity.high,
+          );
+        }
+      }
+
+      // 0b. Direct skincare / custom chemical avoid check
       final hitGenericFragrance = (avoid.contains('fragrance') || avoid.contains('parfum')) &&
           (lowerName.contains('fragrance') || lowerName.contains('parfum'));
       final hitGenericAlcohol = avoid.contains('alcohol') && _isDryingAlcohol(lowerName);

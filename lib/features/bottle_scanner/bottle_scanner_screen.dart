@@ -15,6 +15,7 @@ import '../../services/product_data_service.dart';
 import '../../services/questionnaire_storage.dart';
 import '../../services/scan_history_storage.dart';
 import '../product/product_detail_screen.dart';
+import '../questionnaire/questionnaire_data.dart';
 
 /// Smart Dual-Mode Bottle Scanner (Web Tesseract.js + Android ML Kit OCR):
 /// - Locked behind ProfileUnlockGate until user completes their Skin Quiz so
@@ -167,8 +168,54 @@ class _BottleScannerScreenState extends State<BottleScannerScreen> {
       _avoidList = _avoidList.where((e) => e != item).toList();
     });
     await _saveAvoidList();
+    _rerunActiveAnalysis();
+  }
+
+  Future<void> _toggleFoodAllergy(String value) async {
+    HapticFeedback.selectionClick();
+    final exists = _avoidList.any((e) => e.toLowerCase() == value.toLowerCase());
+    setState(() {
+      if (exists) {
+        _avoidList =
+            _avoidList.where((e) => e.toLowerCase() != value.toLowerCase()).toList();
+      } else {
+        _avoidList = [..._avoidList, value];
+      }
+    });
+    await _saveAvoidList();
+    _rerunActiveAnalysis();
+  }
+
+  void _rerunActiveAnalysis() {
     if (_inciController.text.trim().isNotEmpty && _report != null) {
       _analyzeText(silent: true);
+    } else if (_matchOutcome?.mode == BottleScanMode.catalogueMatch &&
+        (_matchOutcome?.matchedProducts.isNotEmpty ?? false)) {
+      final top = _matchOutcome!.matchedProducts.first;
+      if (top.ingredients.isNotEmpty) {
+        final rep = IngredientAnalyzer.analyze(
+          top,
+          skinType: _skinType,
+          sensitivity: _sensitivity,
+          avoidList: _avoidList,
+          ageGroup: _guest?.ageGroup,
+        );
+        final hasHigh =
+            rep.watchOuts.any((w) => w.severity == WatchOutSeverity.high);
+        setState(() {
+          _report = rep;
+          _saferAlternatives = hasHigh
+              ? BottleMatchHelper.findSaferAlternatives(
+                  catalogue: _catalogue,
+                  skinType: _skinType,
+                  sensitivity: _sensitivity,
+                  avoidList: _avoidList,
+                  ageGroup: _guest?.ageGroup,
+                  preferredCategory: top.category,
+                )
+              : const [];
+        });
+      }
     }
   }
 
@@ -533,14 +580,53 @@ class _BottleScannerScreenState extends State<BottleScannerScreen> {
                 const SizedBox(height: 3),
                 Text(
                   context.tr(
-                    'Add any trigger (even common actives like Niacinamide or Snail) so SkinAI flags it immediately.',
-                    'Tambah bahan pencetus sendiri (walaupun bahan biasa seperti Niacinamide atau Snail) supaya SkinAI terus beri amaran.',
+                    'Tap a food/botanical allergy or add any trigger (e.g. Seafood → PDRN/Fish DNA, Nuts → Almond/Shea, Niacinamide).',
+                    'Tekan alahan makanan/tumbuhan atau tambah bahan pencetus (cth. Makanan Laut → DNA Ikan/PDRN, Kacang → Badam/Shea, Niacinamide).',
                   ),
                   style: const TextStyle(
                     fontSize: 11.4,
                     color: _mutedOlive,
                     height: 1.35,
                   ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: QuestionnaireData.foodAllergyOptions.map((opt) {
+                    final active = _avoidList.any(
+                      (e) => e.toLowerCase() == opt.value.toLowerCase(),
+                    );
+                    return Pressable(
+                      onTap: () => _toggleFoodAllergy(opt.value),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: active
+                              ? AppTheme.danger
+                              : Colors.white.withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: active
+                                ? AppTheme.danger
+                                : _pine.withValues(alpha: 0.14),
+                          ),
+                        ),
+                        child: Text(
+                          context.tr(opt.en, opt.ms),
+                          style: TextStyle(
+                            fontSize: 11.2,
+                            fontWeight: FontWeight.w700,
+                            color: active ? Colors.white : _inkDeep,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 ),
                 if (_avoidList.isNotEmpty) ...[
                   const SizedBox(height: 8),

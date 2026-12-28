@@ -742,4 +742,123 @@ void main() {
       expect((payload['vc'] as Map)['d'], 30);
     });
   });
+
+  group('SkinAI v4.6 — Food & Botanical Cross-Reactivity Allergy Engine', () {
+    test('Seafood / Fish allergy (EN & BM) flags Sodium DNA (PDRN) and Marine Collagen as high-risk', () {
+      final reportEn = IngredientAnalyzer.analyzeRawInciText(
+        'Ingredients: Water, Glycerin, Sodium DNA, Hydrolyzed Marine Collagen, Niacinamide',
+        skinType: 'Combination',
+        sensitivity: 'Never',
+        avoidList: const ['Seafood / Fish'],
+      );
+      expect(
+        reportEn.watchOuts.any(
+          (w) =>
+              w.tag == 'Food allergy' &&
+              w.severity == WatchOutSeverity.high &&
+              w.ingredientName.toLowerCase().contains('sodium dna'),
+        ),
+        isTrue,
+      );
+      expect(
+        reportEn.watchOuts.any(
+          (w) =>
+              w.tag == 'Food allergy' &&
+              w.ingredientName.toLowerCase().contains('marine collagen'),
+        ),
+        isTrue,
+      );
+
+      // Malay free-text trigger ("ikan" / "makanan laut") also triggers cross-reactivity
+      final reportBm = IngredientAnalyzer.analyzeRawInciText(
+        'Ingredients: Aqua, Sodium DNA, Glycerin',
+        skinType: 'Normal',
+        avoidList: const ['ikan'],
+      );
+      expect(
+        reportBm.watchOuts.any((w) => w.tag == 'Food allergy'),
+        isTrue,
+      );
+    });
+
+    test('Nuts / Tree Nuts allergy (EN & BM "kacang") flags Almond Oil and Shea Butter', () {
+      final report = IngredientAnalyzer.analyzeRawInciText(
+        'Ingredients: Aqua, Prunus Amygdalus Dulcis (Sweet Almond) Oil, Butyrospermum Parkii (Shea) Butter, Glycerin',
+        skinType: 'Dry',
+        avoidList: const ['kacang'],
+      );
+      expect(
+        report.watchOuts.where((w) => w.tag == 'Food allergy').length,
+        greaterThanOrEqualTo(2),
+      );
+    });
+
+    test('Bee / Honey allergy flags Propolis Extract as high-risk Food allergy', () {
+      final report = IngredientAnalyzer.analyzeRawInciText(
+        'Ingredients: Water, Propolis Extract, Panthenol, Glycerin',
+        skinType: 'Normal',
+        avoidList: const ['Bee / Honey'],
+      );
+      expect(
+        report.watchOuts.any(
+          (w) =>
+              w.tag == 'Food allergy' &&
+              w.severity == WatchOutSeverity.high &&
+              w.ingredientName.toLowerCase().contains('propolis'),
+        ),
+        isTrue,
+      );
+    });
+
+    test('RecommendationService demotes products containing cross-reactive food allergens', () {
+      const pdrnSerum = Product(
+        id: 'p_pdrn',
+        name: 'PDRN Pink Salmon Serum',
+        brand: 'TEST',
+        category: 'Serum',
+        categories: ['Serum'],
+        priceRM: 59.0,
+        price: '59.00',
+        sourceUrl: '',
+        listedSkinType: 'All skin types',
+        listedConcerns: 'Dullness',
+        description: 'Hydrating salmon PDRN serum.',
+        isFacialProduct: true,
+        ingredients: [
+          ProductIngredient(name: 'Water'),
+          ProductIngredient(name: 'Sodium DNA'),
+          ProductIngredient(name: 'Niacinamide'),
+        ],
+      );
+      const safeSerum = Product(
+        id: 'p_safe',
+        name: 'Gentle Niacinamide Serum',
+        brand: 'TEST',
+        category: 'Serum',
+        categories: ['Serum'],
+        priceRM: 59.0,
+        price: '59.00',
+        sourceUrl: '',
+        listedSkinType: 'All skin types',
+        listedConcerns: 'Dullness',
+        description: 'Hydrating plant-free niacinamide serum.',
+        isFacialProduct: true,
+        ingredients: [
+          ProductIngredient(name: 'Water'),
+          ProductIngredient(name: 'Glycerin'),
+          ProductIngredient(name: 'Niacinamide'),
+        ],
+      );
+
+      final ranked = RecommendationService.recommendProducts(
+        products: const [pdrnSerum, safeSerum],
+        answers: const {
+          'skinType': 'Normal',
+          'budget': 'Not sure',
+          'avoidIngredients': ['Seafood / Fish'],
+        },
+      );
+      expect(ranked.first.id, 'p_safe');
+    });
+  });
 }

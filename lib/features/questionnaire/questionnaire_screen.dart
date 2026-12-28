@@ -49,9 +49,30 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
   };
   final Set<String> _selectedCategories = {'Cleanser'};
   final Set<String> _avoidIngredients = {};
+  final TextEditingController _customAvoidCtrl = TextEditingController();
   String? _budget;
   String? _outdoorExposure;
   String? _sunscreenOutdoorUse;
+
+  @override
+  void dispose() {
+    _customAvoidCtrl.dispose();
+    super.dispose();
+  }
+
+  void _addCustomAvoid(String raw) {
+    final clean = raw.trim();
+    if (clean.length < 2) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (!_avoidIngredients.any(
+        (e) => e.toLowerCase() == clean.toLowerCase(),
+      )) {
+        _avoidIngredients.add(clean);
+      }
+      _customAvoidCtrl.clear();
+    });
+  }
 
   bool _isCurrentStepValid() {
     if (_currentStep < 8) {
@@ -933,6 +954,167 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                       },
                     );
                   }).toList(),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  context.tr(
+                    'Food & Botanical Allergies (optional)',
+                    'Alahan Makanan & Tumbuhan (pilihan)',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: _inkDark,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  context.tr(
+                    'SkinAI automatically flags cosmetic derivatives (e.g. Seafood → Fish DNA/PDRN & Marine Collagen; Nuts → Almond/Shea oil).',
+                    'SkinAI mengesan bahan terbitan secara automatik (cth. Makanan Laut → DNA Ikan/PDRN & Kolagen Marin; Kacang → Minyak Badam/Shea).',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 11.8,
+                    color: _mutedOlive,
+                    height: 1.38,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: QuestionnaireData.foodAllergyOptions.map((opt) {
+                    final selected = _avoidIngredients.contains(opt.value);
+                    return _glassOptionPill(
+                      label: context.tr(opt.en, opt.ms),
+                      selected: selected,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          if (!_avoidIngredients.remove(opt.value)) {
+                            _avoidIngredients.add(opt.value);
+                          }
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  context.tr(
+                    'Other specific allergy or ingredient (optional)',
+                    'Alahan atau bahan khusus lain (pilihan)',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 12.6,
+                    fontWeight: FontWeight.w700,
+                    color: _mutedOlive,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _customAvoidCtrl,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: _addCustomAvoid,
+                        style: const TextStyle(fontSize: 13, color: _inkDark),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          hintText: context.tr(
+                            'e.g. Niacinamide, Propolis, Avocado...',
+                            'cth. Niacinamide, Propolis, Avokado...',
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Pressable(
+                      onTap: () => _addCustomAvoid(_customAvoidCtrl.text),
+                      child: Container(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: _emeraldBtn,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          context.tr('Add', 'Tambah'),
+                          style: const TextStyle(
+                            fontSize: 12.4,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Builder(
+                  builder: (context) {
+                    final presetValues = <String>{
+                      ...QuestionnaireData.avoidOptions,
+                      ...QuestionnaireData.foodAllergyOptions
+                          .map((o) => o.value),
+                    };
+                    final customItems = _avoidIngredients
+                        .where((e) => !presetValues.contains(e))
+                        .toList();
+                    if (customItems.isEmpty) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: customItems
+                            .map(
+                              (item) => Container(
+                                padding: const EdgeInsets.fromLTRB(
+                                  10,
+                                  5,
+                                  6,
+                                  5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.danger.withValues(alpha: 0.11),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      item,
+                                      style: const TextStyle(
+                                        fontSize: 11.8,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.danger,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    GestureDetector(
+                                      onTap: () => setState(
+                                        () => _avoidIngredients.remove(item),
+                                      ),
+                                      child: const Icon(
+                                        Icons.close_rounded,
+                                        size: 14,
+                                        color: AppTheme.danger,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

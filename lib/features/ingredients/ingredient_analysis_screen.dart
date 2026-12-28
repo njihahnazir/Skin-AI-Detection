@@ -6,7 +6,9 @@ import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../models/product.dart';
+import '../../services/guest_profile_storage.dart';
 import '../../services/ingredient_analyzer.dart';
+import '../../services/questionnaire_storage.dart';
 
 class IngredientAnalysisScreen extends StatefulWidget {
   final Product product;
@@ -33,6 +35,32 @@ class _IngredientAnalysisScreenState extends State<IngredientAnalysisScreen> {
 
   String _filter = 'all'; // all | actives | watchouts | verified
   String _search = '';
+  List<String> _avoidList = const [];
+  String? _ageGroup;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSafetyContext();
+  }
+
+  Future<void> _loadSafetyContext() async {
+    final answers = await QuestionnaireStorage.loadAnswers();
+    final guest = await GuestProfileStorage.load();
+    if (!mounted) return;
+    final avoid = <String>[];
+    final raw = answers?['avoidIngredients'];
+    if (raw is List) {
+      for (final e in raw) {
+        final s = e.toString().trim();
+        if (s.isNotEmpty && s.toLowerCase() != 'none') avoid.add(s);
+      }
+    }
+    setState(() {
+      _avoidList = avoid;
+      _ageGroup = guest?.ageGroup;
+    });
+  }
 
   static const List<Color> _chartPalette = [
     Color(0xFF2D5134), // Deep botanical pine
@@ -69,6 +97,8 @@ class _IngredientAnalysisScreenState extends State<IngredientAnalysisScreen> {
       widget.product,
       skinType: widget.skinType,
       sensitivity: widget.sensitivity,
+      avoidList: _avoidList,
+      ageGroup: _ageGroup,
     );
 
     final skinStyle = SkinTypeStyle.of(widget.skinType);

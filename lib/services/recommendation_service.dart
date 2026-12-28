@@ -277,6 +277,12 @@ class RecommendationService {
           if (violated.isNotEmpty) {
             score -= 4 * violated.length;
           }
+          final allergyHits = report.watchOuts
+              .where((w) => w.tag == 'Food allergy' || w.tag == 'Personal avoid')
+              .length;
+          if (allergyHits > 0) {
+            score -= 8 * allergyHits;
+          }
         }
       }
 
