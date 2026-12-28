@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_theme.dart';
@@ -178,6 +179,42 @@ class CompareScreen extends StatelessWidget {
                       style: AppTheme.editorial(24, color: _inkDeep),
                     ),
                   ),
+                  GlassCircleButton(
+                    icon: Icons.ios_share_rounded,
+                    size: 36,
+                    tooltip: context.tr(
+                      'Copy comparison summary',
+                      'Salin ringkasan perbandingan',
+                    ),
+                    onTap: () async {
+                      final lines = <String>[
+                        'SkinAI Product Comparison ($compareCat)',
+                        'Top Pick: ${products[bestMatchIdx].brand} ${products[bestMatchIdx].name}',
+                        '',
+                        for (int i = 0; i < products.length; i++)
+                          '${i + 1}. ${products[i].brand} ${products[i].name} — ${products[i].priceRM != null ? "RM ${products[i].priceRM!.toStringAsFixed(2)}" : "TBA"} · Suitability ${reports[i].suitabilityScore}%',
+                        '',
+                        conflicts.isEmpty
+                            ? 'Active Layering: No conflicts detected.'
+                            : 'Active Layering Warning: ${conflicts.map((c) => c.titleEn).join(", ")}',
+                      ];
+                      await Clipboard.setData(
+                        ClipboardData(text: lines.join('\n')),
+                      );
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            context.tr(
+                              'Comparison summary copied to share.',
+                              'Ringkasan perbandingan disalin untuk dikongsi.',
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 6),
                   const LanguageToggle(),
                 ],
               ),

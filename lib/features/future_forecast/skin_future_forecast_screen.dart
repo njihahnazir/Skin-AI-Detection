@@ -6,23 +6,26 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/profile_unlock_gate.dart';
 import '../../models/product.dart';
 import '../../services/guest_profile_storage.dart';
 import '../../services/product_data_service.dart';
 import '../../services/questionnaire_storage.dart';
 import '../../services/recommendation_service.dart';
+import '../../services/scan_history_storage.dart';
 import '../../services/skin_future_simulator.dart';
 import '../product/product_detail_screen.dart';
 
-/// Interactive "5-Year Future Skin Forecast" Screen.
-/// Renders a real on-device cosmetic projection of the user's snapped selfie
-/// with a draggable Before (Today) vs After (+5 Years) split curtain slider,
-/// timeline milestones (6M / 2Y / 5Y), and Routine vs No-SPF comparison.
+/// Interactive "Routine Impact Preview (5-Year Visual Illustration)" Screen.
+/// Locked behind ProfileUnlockGate until user completes Quiz + Face Scan.
+/// Clearly framed as a non-clinical visual illustration (not an accuracy metric).
 class SkinFutureForecastScreen extends StatefulWidget {
   final Uint8List? initialImageBytes;
   final String skinType;
   final double? confidence;
   final VoidCallback? onExploreProducts;
+  final VoidCallback? onStartQuiz;
+  final VoidCallback? onStartScan;
 
   const SkinFutureForecastScreen({
     super.key,
@@ -30,6 +33,8 @@ class SkinFutureForecastScreen extends StatefulWidget {
     required this.skinType,
     this.confidence,
     this.onExploreProducts,
+    this.onStartQuiz,
+    this.onStartScan,
   });
 
   @override
@@ -53,6 +58,9 @@ class _SkinFutureForecastScreenState extends State<SkinFutureForecastScreen> {
   List<Product> _starterPicks = const [];
   GuestProfile? _guest;
   Map<String, dynamic>? _answers;
+  bool _checkingGate = true;
+  bool _quizDone = false;
+  bool _scanDone = false;
 
   static const Color _pine = Color(0xFF1C3A23);
   static const Color _inkDeep = Color(0xFF142117);
@@ -71,6 +79,7 @@ class _SkinFutureForecastScreenState extends State<SkinFutureForecastScreen> {
   Future<void> _loadExtras() async {
     final guest = await GuestProfileStorage.load();
     final answers = await QuestionnaireStorage.loadAnswers();
+    final scans = await ScanHistoryStorage().getScans();
     final products = await ProductDataService().loadProducts();
 
     final ranked = RecommendationService.recommendProducts(
@@ -89,6 +98,9 @@ class _SkinFutureForecastScreenState extends State<SkinFutureForecastScreen> {
     setState(() {
       _guest = guest;
       _answers = answers;
+      _quizDone = answers != null;
+      _scanDone = scans.isNotEmpty || _sourceBytes != null;
+      _checkingGate = false;
       _starterPicks = ranked.take(2).toList();
     });
   }
@@ -166,93 +178,167 @@ class _SkinFutureForecastScreenState extends State<SkinFutureForecastScreen> {
     final style = SkinTypeStyle.of(widget.skinType);
     final isTeen = _guest?.isTeenOrChild == true;
 
+    final isUnlocked = _quizDone && _scanDone;
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: VerdiktAuraBackdrop(
         child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 40),
-            children: [
-              // FROSTED EDITORIAL HEADER
-              Row(
-                children: [
-                  GlassCircleButton(
-                    icon: Icons.arrow_back_ios_new_rounded,
-                    size: 38,
-                    onTap: () => Navigator.maybePop(context),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      context.tr('5-Year Forecast', 'Ramalan 5 Tahun'),
-                      style: AppTheme.editorial(24, color: _inkDeep),
-                    ),
-                  ),
-                  const LanguageToggle(),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // FOCAL EMERALD FORECAST HERO
-              FadeSlideIn(
-                index: 0,
-                child: LiquidGlassBox(
-                  radius: 28,
-                  blurSigma: 30,
-                  gradient: AppTheme.emeraldGlassGradient,
-                  darkSurface: true,
-                  shadows: AppTheme.glowShadow,
-                  padding: const EdgeInsets.all(20),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.auto_fix_high_rounded,
-                          color: Colors.white,
-                          size: 23,
-                        ),
+          child: !_checkingGate && !isUnlocked
+              ? Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
+                      child: Row(
+                        children: [
+                          GlassCircleButton(
+                            icon: Icons.arrow_back_ios_new_rounded,
+                            size: 38,
+                            onTap: () => Navigator.maybePop(context),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              context.tr('Routine Preview', 'Pratonton Rutin'),
+                              style: AppTheme.editorial(24, color: _inkDeep),
+                            ),
+                          ),
+                          const LanguageToggle(),
+                        ],
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
+                    ),
+                    Expanded(
+                      child: ProfileUnlockGate(
+                        icon: Icons.auto_fix_high_rounded,
+                        titleEn: '5-Year Routine Impact Preview',
+                        titleMs: 'Pratonton Kesan Rutin 5 Tahun',
+                        previewEn:
+                            'See a visual illustration comparing consistent daily skincare & SPF against skipping protection over 5 years — personalised using your face photo and skin profile.',
+                        previewMs:
+                            'Lihat ilustrasi visual membandingkan penjagaan harian & SPF yang konsisten berbanding mengabaikannya dalam 5 tahun — disesuaikan dengan wajah dan profil kulit anda.',
+                        highlights: const [
+                          (
+                            en: 'Interactive Before / After slider across +6 months, +2 years, and +5 years',
+                            ms: 'Gelangsar Sebelum / Selepas interaktif bagi +6 bulan, +2 tahun, dan +5 tahun',
+                          ),
+                          (
+                            en: 'Compares Consistent Routine vs. Skipping Daily SPF',
+                            ms: 'Membandingkan Rutin Konsisten lawan Mengabaikan SPF Harian',
+                          ),
+                          (
+                            en: '100% on-device visual illustration (never uploads your selfie)',
+                            ms: 'Ilustrasi visual 100% dalam peranti (swafoto tidak pernah dimuat naik)',
+                          ),
+                        ],
+                        quizDone: _quizDone,
+                        scanDone: _scanDone,
+                        requireFaceScan: true,
+                        onStartQuiz: widget.onStartQuiz,
+                        onStartScan: widget.onStartScan,
+                      ),
+                    ),
+                  ],
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 40),
+                  children: [
+                    // FROSTED EDITORIAL HEADER
+                    Row(
+                      children: [
+                        GlassCircleButton(
+                          icon: Icons.arrow_back_ios_new_rounded,
+                          size: 38,
+                          onTap: () => Navigator.maybePop(context),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            context.tr('Routine Preview', 'Pratonton Rutin'),
+                            style: AppTheme.editorial(24, color: _inkDeep),
+                          ),
+                        ),
+                        const LanguageToggle(),
+                      ],
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // FOCAL EMERALD ROUTINE PREVIEW HERO (NON-CLINICAL SAFE WORDING)
+                    FadeSlideIn(
+                      index: 0,
+                      child: LiquidGlassBox(
+                        radius: 28,
+                        blurSigma: 30,
+                        gradient: AppTheme.emeraldGlassGradient,
+                        darkSurface: true,
+                        shadows: AppTheme.glowShadow,
+                        padding: const EdgeInsets.all(20),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              context.tr(
-                                'On-device projection',
-                                'Unjuran pada peranti',
-                              ),
-                              style: const TextStyle(
-                                color: Color(0xFFE5DAC0),
-                                fontSize: 11.8,
-                                fontWeight: FontWeight.w600,
-                              ),
+                            Row(
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.16),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.auto_fix_high_rounded,
+                                    color: Colors.white,
+                                    size: 22,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        context.tr(
+                                          'Visual illustration only · Non-clinical',
+                                          'Ilustrasi visual sahaja · Bukan klinikal',
+                                        ),
+                                        style: const TextStyle(
+                                          color: Color(0xFFE5DAC0),
+                                          fontSize: 11.4,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        context.tr(
+                                          '5-Year Routine Impact',
+                                          'Kesan Rutin 5 Tahun',
+                                        ),
+                                        style: AppTheme.editorial(
+                                          20,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 10),
                             Text(
                               context.tr(
-                                'See how daily care shapes your skin over 5 years',
-                                'Lihat kesan penjagaan harian pada kulit dalam 5 tahun',
+                                'If you stay consistent with the right skincare routine for your skin, this visual preview illustrates how healthier, calmer skin could look over 5 years — compared with skipping daily care & SPF.',
+                                'Jika anda konsisten menggunakan rutin yang sesuai dengan kulit anda, pratonton visual ini menggambarkan bagaimana kulit yang lebih sekata dan terjaga boleh kelihatan dalam 5 tahun — berbanding jika mengabaikan penjagaan harian & SPF.',
                               ),
-                              style: AppTheme.editorial(
-                                19,
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.84),
+                                fontSize: 12.2,
+                                height: 1.44,
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
+                    ),
 
               const SizedBox(height: 16),
 

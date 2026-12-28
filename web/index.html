@@ -19,14 +19,16 @@
   <title>SkinAI — AI Skincare Studio</title>
   <link rel="manifest" href="manifest.json">
 
-  <!-- On-Device ONNX Runtime Web for iPhone, iPad, Android & Laptop Browsers -->
+  <!-- On-Device ONNX Runtime Web & Tesseract.js Web OCR for iPhone, iPad, Android & Laptop -->
   <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
   <script src="skinai_onnx_web.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="skinai_ocr_web.js"></script>
 </head>
 <body>
   <script>
     (function() {
-      var targetVer = '4.4.0';
+      var targetVer = '4.5.0';
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then(function(regs) {
           var hadOld = regs.length > 0;
@@ -46,6 +48,6 @@
       }
     })();
   </script>
-  <script src="flutter_bootstrap.js?v=440" async></script>
+  <script src="flutter_bootstrap.js?v=450" async></script>
 </body>
 </html>

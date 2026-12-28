@@ -477,6 +477,7 @@ class IngredientAnalyzer {
         skinType: skinType,
         sensitivity: sensitivity,
         ageGroup: ageGroup,
+        avoidList: avoidList,
       );
       if (watchOut != null) {
         watchOuts.add(watchOut);
@@ -741,11 +742,56 @@ class IngredientAnalyzer {
     String? skinType,
     String? sensitivity,
     String? ageGroup,
+    List<String> avoidList = const [],
   }) {
     final isSensitive =
         sensitivity == 'Often' || sensitivity == 'Sometimes';
     final normalizedSkin = (skinType ?? '').toLowerCase();
     final isTeen = ageGroup == 'under_18';
+
+    // 0. Personal Allergy / Custom Avoid List check (highest priority — even catches
+    //    normally helpful actives like Niacinamide, Centella, or Snail if user avoids them!)
+    for (final rawAvoid in avoidList) {
+      final avoid = rawAvoid.toLowerCase().trim();
+      if (avoid.length < 3) continue;
+      if (avoid == 'none' || avoid == 'no preference' || avoid == 'not sure') {
+        continue;
+      }
+      final hitGenericFragrance = (avoid.contains('fragrance') || avoid.contains('parfum')) &&
+          (lowerName.contains('fragrance') || lowerName.contains('parfum'));
+      final hitGenericAlcohol = avoid.contains('alcohol') && _isDryingAlcohol(lowerName);
+      final hitGenericEssential =
+          avoid.contains('essential') && _essentialOilTerms.any(lowerName.contains);
+      final hitGenericParaben = avoid.contains('paraben') && lowerName.contains('paraben');
+      final hitGenericSilicone = avoid.contains('silicone') &&
+          (lowerName.contains('dimethicone') ||
+              lowerName.contains('cyclopentasiloxane') ||
+              lowerName.contains('siloxane'));
+      final hitGenericSulfate = avoid.contains('sulfate') &&
+          (lowerName.contains('sodium lauryl sulfate') ||
+              lowerName.contains('sodium laureth sulfate'));
+      final hitDirect = lowerName.contains(avoid);
+
+      if (hitDirect ||
+          hitGenericFragrance ||
+          hitGenericAlcohol ||
+          hitGenericEssential ||
+          hitGenericParaben ||
+          hitGenericSilicone ||
+          hitGenericSulfate) {
+        return WatchOutHit(
+          tag: 'Personal avoid',
+          categoryEn: 'Personal Avoid Alert: ${rawAvoid.trim()}',
+          categoryMs: 'Amaran Alergi / Elak Peribadi: ${rawAvoid.trim()}',
+          ingredientName: rawName,
+          reasonEn:
+              'Matches "$rawAvoid" on your personal avoid/allergy list. Skip this product or consult a dermatologist.',
+          reasonMs:
+              'Sepadan dengan "$rawAvoid" dalam senarai alergi/elak peribadi anda. Elakkan produk ini.',
+          severity: WatchOutSeverity.high,
+        );
+      }
+    }
 
     // Age-safe guardrail for teens / children (<18): block harsh Retinoids & flag strong acids.
     if (isTeen &&

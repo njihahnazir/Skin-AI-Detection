@@ -12,6 +12,8 @@ export 'skin_type_prediction.dart';
 
 class FaceScanService {
   static const String _modelAsset = 'assets/models/skinai_skin_type_v2.onnx';
+  static const String _concernsModelAsset =
+      'assets/models/skinai_skin_concerns_v1.onnx';
 
   static const List<String> _classNames = [
     'Combination',
@@ -34,6 +36,8 @@ class FaceScanService {
 
   final OnnxRuntime _ort = OnnxRuntime();
   OrtSession? _session;
+  OrtSession? _concernsSession;
+  bool _concernsModelChecked = false;
 
   bool get isWebEngine => false;
 
@@ -185,11 +189,57 @@ class FaceScanService {
     return input;
   }
 
+  Future<VisualSkinCues?> _tryPredictConcernsOnnx(Float32List imageData) async {
+    if (!_concernsModelChecked) {
+      _concernsModelChecked = true;
+      try {
+        _concernsSession =
+            await _ort.createSessionFromAsset(_concernsModelAsset);
+      } catch (_) {
+        _concernsSession = null;
+      }
+    }
+    final session = _concernsSession;
+    if (session == null) return null;
+
+    final inputTensor = await OrtValue.fromList(imageData, [1, 3, 224, 224]);
+    Map<String, OrtValue>? outputs;
+    try {
+      outputs = await session.run({'input': inputTensor});
+      final outTensor = outputs['probabilities'] ?? outputs.values.first;
+      final raw = (await outTensor.asFlattenedList())
+          .map((v) => (v as num).toDouble())
+          .toList();
+      // Expected class order from train_skin_concerns_colab.ipynb:
+      // [0: Clear, 1: Acne, 2: Redness, 3: DarkSpots]
+      if (raw.length >= 4) {
+        return VisualSkinCues(
+          blemishScore: (raw[1] * 100).round().clamp(0, 100),
+          rednessScore: (raw[2] * 100).round().clamp(0, 100),
+          darkSpotScore: (raw[3] * 100).round().clamp(0, 100),
+          isTrainedModel: true,
+        );
+      }
+      return null;
+    } catch (_) {
+      return null;
+    } finally {
+      await inputTensor.dispose();
+      if (outputs != null) {
+        for (final t in outputs.values) {
+          await t.dispose();
+        }
+      }
+    }
+  }
+
   Future<SkinTypePrediction> predictSkinType(String imagePath) async {
     final session = await _getSession();
     final croppedBytes = await File(imagePath).readAsBytes();
     final imageData = await _prepareImage(imagePath);
-    final visualCues = await VisualSkinCueAnalyzer.analyze(croppedBytes);
+    final onnxConcerns = await _tryPredictConcernsOnnx(imageData);
+    final visualCues =
+        onnxConcerns ?? await VisualSkinCueAnalyzer.analyze(croppedBytes);
     final inputTensor = await OrtValue.fromList(imageData, [1, 3, 224, 224]);
     Map<String, OrtValue>? outputs;
 

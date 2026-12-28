@@ -10,11 +10,13 @@ class VisualSkinCues {
   final int rednessScore; // 0..100
   final int blemishScore; // 0..100
   final int darkSpotScore; // 0..100
+  final bool isTrainedModel;
 
   const VisualSkinCues({
     required this.rednessScore,
     required this.blemishScore,
     required this.darkSpotScore,
+    this.isTrainedModel = false,
   });
 
   static String levelEn(int score) {
@@ -42,6 +44,7 @@ class VisualSkinCues {
         'rednessScore': rednessScore,
         'blemishScore': blemishScore,
         'darkSpotScore': darkSpotScore,
+        if (isTrainedModel) 'isTrainedModel': true,
       };
 
   factory VisualSkinCues.fromJson(Map<String, dynamic> json) => VisualSkinCues(
@@ -49,6 +52,7 @@ class VisualSkinCues {
         blemishScore: (json['blemishScore'] as num?)?.round().clamp(0, 100) ?? 0,
         darkSpotScore:
             (json['darkSpotScore'] as num?)?.round().clamp(0, 100) ?? 0,
+        isTrainedModel: json['isTrainedModel'] == true,
       );
 }
 

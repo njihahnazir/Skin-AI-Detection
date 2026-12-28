@@ -198,6 +198,16 @@ function render() {
         <div class="chips">${payload.cn.map(c => `<span class="chip">${c}</span>`).join('')}</div>
       </div>` : ''}
 
+    ${(payload.vc) ? `
+      <div class="card">
+        <h2>${isMs ? 'Petunjuk Visual Imbasan (Bukan Diagnosis)' : 'Supporting Visual Cues (Non-Medical)'}</h2>
+        <div class="chips">
+          <span class="chip">${isMs ? 'Kemerahan' : 'Redness'}: ${payload.vc.r}%</span>
+          <span class="chip">${isMs ? 'Jerawat / Cela' : 'Acne / Blemish'}: ${payload.vc.b}%</span>
+          <span class="chip">${isMs ? 'Bintik Gelap' : 'Dark Spots'}: ${payload.vc.d}%</span>
+        </div>
+      </div>` : ''}
+
     <div class="card">
       <h2>${isMs ? 'Cadangan Rutin AM / PM Anda' : 'Your Personalised AM / PM Routine'}</h2>
       ${steps.map(s => `<div class="routine-step"><span class="step-tag">${s.t}</span><span>${isMs ? s.ms : s.en}</span></div>`).join('')}

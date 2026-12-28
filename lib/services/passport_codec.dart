@@ -72,6 +72,12 @@ class PassportCodec {
       if (activeScan != null) 'ai': activeScan.skinType,
       if (activeScan != null)
         'ac': double.parse(activeScan.confidence.toStringAsFixed(1)),
+      if (activeScan?.visualCues != null)
+        'vc': {
+          'r': activeScan!.visualCues!.rednessScore,
+          'b': activeScan.visualCues!.blemishScore,
+          'd': activeScan.visualCues!.darkSpotScore,
+        },
       'sens': sens,
       'cn': concerns,
       'top': picks,

@@ -74,7 +74,9 @@ class DiscoverScreenState extends State<DiscoverScreen> {
   }
 
   Future<_DiscoverData> _fetchData() async {
-    final products = await ProductDataService().loadProducts();
+    final catalogService = ProductDataService();
+    final products = await catalogService.loadProducts();
+    final catalogueInfo = await catalogService.getActiveCatalogueInfo();
     final answers = await QuestionnaireStorage.loadAnswers();
 
     final scanStorage = ScanHistoryStorage();
@@ -118,6 +120,7 @@ class DiscoverScreenState extends State<DiscoverScreen> {
         hasQuestionnaire: false,
         selectedScan: selectedScan,
         answers: null,
+        retailerName: catalogueInfo.retailerName,
       );
     }
 
@@ -135,6 +138,7 @@ class DiscoverScreenState extends State<DiscoverScreen> {
       hasQuestionnaire: true,
       selectedScan: selectedScan,
       answers: answers,
+      retailerName: catalogueInfo.retailerName,
     );
   }
 
@@ -275,7 +279,11 @@ class DiscoverScreenState extends State<DiscoverScreen> {
     }
   }
 
-  Widget _buildHeader(BuildContext context, {int? totalCount}) {
+  Widget _buildHeader(
+    BuildContext context, {
+    int? totalCount,
+    String retailerName = 'Watsons Malaysia',
+  }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -291,8 +299,8 @@ class DiscoverScreenState extends State<DiscoverScreen> {
                 const SizedBox(height: 2),
                 Text(
                   context.tr(
-                    '$totalCount Watsons Malaysia products',
-                    '$totalCount produk Watsons Malaysia',
+                    '$totalCount $retailerName products',
+                    '$totalCount produk $retailerName',
                   ),
                   style: const TextStyle(
                     fontSize: 12.2,
@@ -597,6 +605,7 @@ class DiscoverScreenState extends State<DiscoverScreen> {
                         _buildHeader(
                           context,
                           totalCount: data.allScoredProducts.length,
+                          retailerName: data.retailerName,
                         ),
 
                         const SizedBox(height: 14),
@@ -1094,8 +1103,8 @@ class DiscoverScreenState extends State<DiscoverScreen> {
                             SectionHeader(
                               title: useFull
                                   ? context.tr(
-                                      'Watsons catalogue (${listProducts.length})',
-                                      'Katalog Watsons (${listProducts.length})',
+                                      '${data.retailerName} (${listProducts.length})',
+                                      'Katalog ${data.retailerName} (${listProducts.length})',
                                     )
                                   : context.tr(
                                       'More tailored picks (${listProducts.length})',
@@ -1399,6 +1408,7 @@ class _DiscoverData {
   final bool hasQuestionnaire;
   final ScanRecord? selectedScan;
   final Map<String, dynamic>? answers;
+  final String retailerName;
 
   const _DiscoverData({
     required this.allScoredProducts,
@@ -1406,6 +1416,7 @@ class _DiscoverData {
     required this.hasQuestionnaire,
     required this.selectedScan,
     required this.answers,
+    this.retailerName = 'Watsons Malaysia',
   });
 }
 

@@ -196,6 +196,8 @@ class HomeScreenState extends State<HomeScreen> {
           skinType: skinType,
           confidence: scan?.confidence,
           onExploreProducts: widget.onDiscoverTap,
+          onStartQuiz: widget.onQuestionnaireTap,
+          onStartScan: widget.onScanTap,
         ),
       ),
     );
@@ -463,15 +465,24 @@ class HomeScreenState extends State<HomeScreen> {
               )
             : null;
 
+        final quizDone = quizSkinType != null;
+        final scanDone = (data?.totalScans ?? 0) > 0;
         final activeCount = data?.activeRoutineCount ?? 0;
         final doneToday = data?.doneTodayCount ?? 0;
         final slotNames = data?.activeSlotNames ?? const <String>[];
-        final routinePill = activeCount > 0
-            ? '$doneToday / $activeCount'
-            : context.tr('Add', 'Tambah');
-        final routineSub = slotNames.isNotEmpty
-            ? slotNames.take(3).join(' · ')
-            : context.tr('Tap to add what you use', 'Tekan untuk tambah produk');
+        final routinePill = !quizDone
+            ? context.tr('Locked', 'Kunci')
+            : (activeCount > 0
+                ? '$doneToday / $activeCount'
+                : context.tr('Add', 'Tambah'));
+        final routineSub = !quizDone
+            ? context.tr(
+                'Complete skin quiz to unlock',
+                'Lengkapkan kuiz kulit untuk buka',
+              )
+            : (slotNames.isNotEmpty
+                ? slotNames.take(3).join(' · ')
+                : context.tr('Tap to add what you use', 'Tekan untuk tambah produk'));
 
         return VerdiktAuraBackdrop(
           child: RefreshIndicator(
@@ -681,7 +692,10 @@ class HomeScreenState extends State<HomeScreen> {
                             await Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => const RoutineCalendarScreen(),
+                                builder: (_) => RoutineCalendarScreen(
+                                  onStartQuiz: widget.onQuestionnaireTap,
+                                  onStartScan: widget.onScanTap,
+                                ),
                               ),
                             );
                             if (mounted) await refresh();
@@ -754,13 +768,26 @@ class HomeScreenState extends State<HomeScreen> {
                                         .withValues(alpha: 0.11),
                                     borderRadius: BorderRadius.circular(999),
                                   ),
-                                  child: Text(
-                                    routinePill,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF254D2E),
-                                    ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (!quizDone) ...[
+                                        const Icon(
+                                          Icons.lock_outline_rounded,
+                                          size: 12.5,
+                                          color: Color(0xFF254D2E),
+                                        ),
+                                        const SizedBox(width: 4),
+                                      ],
+                                      Text(
+                                        routinePill,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF254D2E),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -775,7 +802,8 @@ class HomeScreenState extends State<HomeScreen> {
                             Expanded(
                               child: _buildQuietControlTile(
                                 icon: Icons.auto_fix_high_rounded,
-                                label: context.tr('5-Yr View', 'Ramalan 5 Thn'),
+                                label: context.tr('Routine View', 'Pratonton'),
+                                locked: !(quizDone && scanDone),
                                 onTap: () => _openFutureForecast(data),
                               ),
                             ),
@@ -804,12 +832,15 @@ class HomeScreenState extends State<HomeScreen> {
                               child: _buildQuietControlTile(
                                 icon: Icons.document_scanner_rounded,
                                 label: context.tr('Label OCR', 'Imbas Botol'),
+                                locked: !quizDone,
                                 onTap: () {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (_) =>
-                                          const BottleScannerScreen(),
+                                      builder: (_) => BottleScannerScreen(
+                                        onStartQuiz: widget.onQuestionnaireTap,
+                                        onStartScan: widget.onScanTap,
+                                      ),
                                     ),
                                   );
                                 },
@@ -1164,6 +1195,7 @@ class HomeScreenState extends State<HomeScreen> {
     required IconData icon,
     required String label,
     required VoidCallback onTap,
+    bool locked = false,
   }) {
     return Pressable(
       onTap: onTap,
@@ -1171,35 +1203,50 @@ class HomeScreenState extends State<HomeScreen> {
         radius: 22,
         blurSigma: 26,
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.62),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.88),
+            if (locked)
+              Positioned(
+                top: 0,
+                right: 2,
+                child: Icon(
+                  Icons.lock_outline_rounded,
+                  size: 13,
+                  color: const Color(0xFF4E6251).withValues(alpha: 0.78),
                 ),
               ),
-              child: Icon(
-                icon,
-                size: 17,
-                color: const Color(0xFF1F3E26),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF142117),
-              ),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.62),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.88),
+                    ),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 17,
+                    color: const Color(0xFF1F3E26),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF142117),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

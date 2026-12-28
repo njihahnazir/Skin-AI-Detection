@@ -42,7 +42,13 @@ class FaceScanService {
       if (v is num) probs[k] = v.toDouble();
     });
 
-    final visualCues = await VisualSkinCueAnalyzer.analyze(imageBytes);
+    VisualSkinCues visualCues;
+    final rawCues = decoded['concernsCues'];
+    if (rawCues is Map) {
+      visualCues = VisualSkinCues.fromJson(Map<String, dynamic>.from(rawCues));
+    } else {
+      visualCues = await VisualSkinCueAnalyzer.analyze(imageBytes);
+    }
 
     final prediction = SkinTypePrediction(
       skinType: decoded['skinType']?.toString() ?? 'Combination',

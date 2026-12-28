@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:skinai_app/features/compare/compare_screen.dart';
 import 'package:skinai_app/features/questionnaire/questionnaire_data.dart';
 import 'package:skinai_app/models/product.dart';
+import 'package:skinai_app/services/bottle_match_helper.dart';
 import 'package:skinai_app/services/guest_profile_storage.dart';
 import 'package:skinai_app/services/ingredient_analyzer.dart';
 import 'package:skinai_app/services/passport_codec.dart';
@@ -665,6 +666,80 @@ void main() {
       await ProductDataService.useWatsonsDefault();
       final restored = await service.loadProducts();
       expect(restored.length, greaterThanOrEqualTo(350));
+    });
+  });
+
+  group('SkinAI v4.5 — Smart Bottle Scanner, Personal Allergies & Passport Visual Cues', () {
+    test('BottleMatchHelper matches front-of-bottle brand/name against catalogue', () async {
+      SharedPreferences.setMockInitialValues({});
+      final products = await ProductDataService().loadProducts();
+      final outcome = BottleMatchHelper.classifyAndMatch(
+        'SIMPLE Kind to Skin Soothing Facial Toner 200ml',
+        products,
+      );
+      expect(outcome.mode, BottleScanMode.catalogueMatch);
+      expect(outcome.matchedProducts, isNotEmpty);
+      expect(outcome.matchedProducts.first.brand.toUpperCase(), contains('SIMPLE'));
+    });
+
+    test('BottleMatchHelper detects outside-catalogue front label and guides user to back INCI', () async {
+      SharedPreferences.setMockInitialValues({});
+      final products = await ProductDataService().loadProducts();
+      final outcome = BottleMatchHelper.classifyAndMatch(
+        'DRUNK ELEPHANT Protini Polypeptide Cream 50ml',
+        products,
+      );
+      expect(outcome.mode, BottleScanMode.outsideCatalogueFront);
+    });
+
+    test('BottleMatchHelper detects back-of-bottle INCI list for ANY bottle worldwide', () async {
+      SharedPreferences.setMockInitialValues({});
+      final products = await ProductDataService().loadProducts();
+      final outcome = BottleMatchHelper.classifyAndMatch(
+        'Ingredients: Aqua, Glycerin, Butylene Glycol, Niacinamide, Ceramide NP, Panthenol, Phenoxyethanol.',
+        products,
+      );
+      expect(outcome.mode, BottleScanMode.inciList);
+    });
+
+    test('IngredientAnalyzer flags custom personal allergen even for normally helpful actives like Niacinamide', () {
+      final report = IngredientAnalyzer.analyzeRawInciText(
+        'Ingredients: Water, Glycerin, Niacinamide, Panthenol, Ceramide NP',
+        skinType: 'Combination',
+        sensitivity: 'Never',
+        avoidList: const ['Niacinamide'],
+      );
+      expect(
+        report.watchOuts.any(
+          (w) =>
+              w.tag == 'Personal avoid' &&
+              w.severity == WatchOutSeverity.high &&
+              w.ingredientName.toLowerCase().contains('niacinamide'),
+        ),
+        isTrue,
+      );
+    });
+
+    test('PassportCodec includes optional vc visual cues when activeScan has visualCues', () {
+      final scan = ScanRecord(
+        imagePath: 'face.jpg',
+        skinType: 'Oily',
+        confidence: 91.2,
+        scannedAt: DateTime(2026, 12, 28),
+        visualCues: const VisualSkinCues(
+          rednessScore: 48,
+          blemishScore: 55,
+          darkSpotScore: 30,
+        ),
+      );
+      final payload = PassportCodec.buildPayload(
+        activeScan: scan,
+        answers: const {'skinType': 'Oily', 'sensitivity': 'Sometimes'},
+      );
+      expect(payload['vc'], isA<Map>());
+      expect((payload['vc'] as Map)['r'], 48);
+      expect((payload['vc'] as Map)['b'], 55);
+      expect((payload['vc'] as Map)['d'], 30);
     });
   });
 }

@@ -6,6 +6,30 @@
   const MEAN = [0.485, 0.456, 0.406];
   const STD = [0.229, 0.224, 0.225];
   let sessionPromise = null;
+  let concernsSessionPromise = null;
+  let concernsUnavailable = false;
+
+  async function getConcernsSession() {
+    if (concernsUnavailable || !window.ort) return null;
+    if (!concernsSessionPromise) {
+      const url = 'assets/assets/models/skinai_skin_concerns_v1.onnx';
+      concernsSessionPromise = fetch(url, { method: 'HEAD' })
+        .then(r => {
+          if (!r.ok) {
+            concernsUnavailable = true;
+            return null;
+          }
+          return window.ort.InferenceSession.create(url, {
+            executionProviders: ['wasm'],
+          });
+        })
+        .catch(() => {
+          concernsUnavailable = true;
+          return null;
+        });
+    }
+    return await concernsSessionPromise;
+  }
 
   async function getSession() {
     if (!window.ort) {
@@ -77,11 +101,31 @@
 
       const previewDataUrl = canvas.toDataURL('image/jpeg', 0.80);
 
+      // Optional 2nd trained CNN model for Acne / Redness / Dark Spots
+      let concernsCues = null;
+      try {
+        const cSession = await getConcernsSession();
+        if (cSession) {
+          const cOut = await cSession.run({ input: inputTensor });
+          const cTensor = cOut['probabilities'] || Object.values(cOut)[0];
+          const cRaw = Array.from(cTensor.data);
+          if (cRaw.length >= 4) {
+            concernsCues = {
+              blemishScore: Math.round(cRaw[1] * 100),
+              rednessScore: Math.round(cRaw[2] * 100),
+              darkSpotScore: Math.round(cRaw[3] * 100),
+              isTrainedModel: true,
+            };
+          }
+        }
+      } catch (_) {}
+
       return JSON.stringify({
         skinType: CLASS_NAMES[bestIdx],
         confidence: Number((raw[bestIdx] * 100).toFixed(2)),
         probabilities: probabilities,
         previewDataUrl: previewDataUrl,
+        concernsCues: concernsCues,
       });
     } catch (err) {
       return JSON.stringify({

@@ -1090,7 +1090,7 @@ class _FaceScanScreenState extends State<FaceScanScreen>
 
                 const SizedBox(height: 8),
 
-                // 5-YEAR FORECAST TILE
+                // ROUTINE PREVIEW TILE (VISUAL ILLUSTRATION ONLY)
                 Pressable(
                   onTap: () {
                     Navigator.push(
@@ -1101,6 +1101,7 @@ class _FaceScanScreenState extends State<FaceScanScreen>
                           skinType: pred.skinType,
                           confidence: pred.confidence,
                           onExploreProducts: widget.onNextDiscoverTap,
+                          onStartQuiz: widget.onNextQuizTap,
                         ),
                       ),
                     );
@@ -1136,8 +1137,8 @@ class _FaceScanScreenState extends State<FaceScanScreen>
                             children: [
                               Text(
                                 context.tr(
-                                  '5-Year Skin Forecast',
-                                  'Ramalan Kulit 5 Tahun',
+                                  '5-Year Routine Preview',
+                                  'Pratonton Rutin 5 Tahun',
                                 ),
                                 style: const TextStyle(
                                   color: Colors.white,
@@ -1148,8 +1149,8 @@ class _FaceScanScreenState extends State<FaceScanScreen>
                               const SizedBox(height: 2),
                               Text(
                                 context.tr(
-                                  'Preview projected texture and tone on your selfie',
-                                  'Lihat unjuran tekstur dan tona pada swafoto anda',
+                                  'Visual illustration comparing consistent care vs no SPF',
+                                  'Ilustrasi visual rutin konsisten lawan tanpa SPF',
                                 ),
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.78),
@@ -1342,10 +1343,15 @@ class _FaceScanScreenState extends State<FaceScanScreen>
             color: const Color(0xFF5D6A4E),
           ),
           Text(
-            context.tr(
-              'Supporting visual estimate only; not a medical diagnosis.',
-              'Anggaran visual sokongan sahaja; bukan diagnosis perubatan.',
-            ),
+            cues.isTrainedModel
+                ? context.tr(
+                    'Predicted by on-device Skin Concerns CNN · Supporting info, not a medical diagnosis.',
+                    'Diramal oleh model CNN Masalah Kulit dalam peranti · Info sokongan, bukan diagnosis perubatan.',
+                  )
+                : context.tr(
+                    'Supporting visual surface estimate only; not a medical diagnosis.',
+                    'Anggaran visual permukaan sokongan sahaja; bukan diagnosis perubatan.',
+                  ),
             style: const TextStyle(
               fontSize: 11.2,
               fontStyle: FontStyle.italic,

@@ -4,19 +4,28 @@ import 'package:flutter/services.dart';
 import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/profile_unlock_gate.dart';
 import '../../models/product.dart';
 import '../../services/guest_profile_storage.dart';
+import '../../services/ingredient_analyzer.dart';
 import '../../services/product_data_service.dart';
 import '../../services/questionnaire_storage.dart';
 import '../../services/routine_storage.dart';
 import '../../services/scan_history_storage.dart';
 
 /// Interactive Daily AM / PM Skincare Routine Checklist & Monthly Calendar.
-/// - Active-Only Checklist: displays only the steps/products the user added.
-/// - Unadded steps stay tucked inside the "+ Add Product" sheet.
-/// - Every active step offers 1-tap Change and 1-tap Remove (with Undo).
+/// - Profile-First Unlock Gate: prompts new users to complete Skin Quiz first.
+/// - Live Safety & Layering Conflict Checker: flags products that irritate the
+///   user's skin/age/allergies + 1-tap Swap to safer match.
 class RoutineCalendarScreen extends StatefulWidget {
-  const RoutineCalendarScreen({super.key});
+  final VoidCallback? onStartQuiz;
+  final VoidCallback? onStartScan;
+
+  const RoutineCalendarScreen({
+    super.key,
+    this.onStartQuiz,
+    this.onStartScan,
+  });
 
   @override
   State<RoutineCalendarScreen> createState() => _RoutineCalendarScreenState();
@@ -40,7 +49,11 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
   Map<String, List<String>> _logs = const {};
   List<Product> _catalog = const [];
   bool _hasSkinAnalysis = false;
+  bool _quizDone = false;
+  bool _scanDone = false;
   String? _skinTypeLabel;
+  String? _sensitivity;
+  List<String> _avoidList = const [];
   String? _ageGroup;
   bool _loading = true;
 
@@ -76,13 +89,26 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
     }
     final logs = await RoutineStorage.loadLogs();
 
+    final avoid = <String>[];
+    final rawAvoid = answers?['avoidIngredients'];
+    if (rawAvoid is List) {
+      for (final e in rawAvoid) {
+        final s = e.toString().trim();
+        if (s.isNotEmpty && s.toLowerCase() != 'none') avoid.add(s);
+      }
+    }
+
     if (!mounted) return;
     setState(() {
       _catalog = products;
       _steps = steps!;
       _logs = logs;
       _hasSkinAnalysis = hasAnalysis;
+      _quizDone = answers != null;
+      _scanDone = scans.isNotEmpty;
       _ageGroup = guest?.ageGroup;
+      _sensitivity = answers?['sensitivity']?.toString();
+      _avoidList = avoid;
       _skinTypeLabel = hasAnalysis
           ? (answers?['skinType']?.toString() ?? latestScan?.skinType)
           : null;
@@ -795,7 +821,36 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
               Expanded(
                 child: _loading
                     ? const Center(child: CircularProgressIndicator())
-                    : ListView(
+                    : !_quizDone
+                        ? ProfileUnlockGate(
+                            icon: Icons.calendar_month_rounded,
+                            titleEn: 'Daily AM / PM Routine',
+                            titleMs: 'Rutin Harian AM / PM',
+                            previewEn:
+                                'Arrange your morning and night steps in the right order, log daily consistency, and get automatic ingredient conflict alerts before applying.',
+                            previewMs:
+                                'Susun langkah pagi dan malam ikut turutan tepat, rekod konsistensi harian, dan terima amaran konflik bahan automatik sebelum memakainya.',
+                            highlights: const [
+                              (
+                                en: 'Warns if a chosen product contains triggers for your skin or age (<18)',
+                                ms: 'Beri amaran jika produk pilihan mengandungi pencetus kulit atau umur (<18)',
+                              ),
+                              (
+                                en: 'Detects risky active layering such as Retinol + AHA/BHA in the same session',
+                                ms: 'Mengesan konflik gabungan bahan aktif seperti Retinol + AHA/BHA dalam sesi sama',
+                              ),
+                              (
+                                en: 'Tracks AM & PM completion streaks on an interactive monthly calendar',
+                                ms: 'Menjejak rekod rutin Pagi & Malam pada kalendar bulanan interaktif',
+                              ),
+                            ],
+                            quizDone: _quizDone,
+                            scanDone: _scanDone,
+                            requireFaceScan: false,
+                            onStartQuiz: widget.onStartQuiz,
+                            onStartScan: widget.onStartScan,
+                          )
+                        : ListView(
                         padding: const EdgeInsets.fromLTRB(18, 6, 18, 44),
                         children: [
                           // 1. SMOKED-EMERALD CRYSTAL STREAK HERO
@@ -1081,6 +1136,7 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                                 ],
                               ),
                             ),
+                            ..._buildPeriodConflictBanner(context, visibleActive),
                             ...visibleActive.asMap().entries.map((entry) {
                               final displayNum = entry.key + 1;
                               final step = entry.value;
@@ -1422,12 +1478,112 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
     );
   }
 
+  Product? _findCatalogueProduct(RoutineStepItem step) {
+    if (step.productId == null || step.isCustomProduct) return null;
+    for (final p in _catalog) {
+      if (p.id == step.productId) return p;
+    }
+    return null;
+  }
+
+  List<Widget> _buildPeriodConflictBanner(
+    BuildContext context,
+    List<RoutineStepItem> visibleActive,
+  ) {
+    final periodProducts = <Product>[];
+    for (final s in visibleActive) {
+      final p = _findCatalogueProduct(s);
+      if (p != null) periodProducts.add(p);
+    }
+    final conflicts = IngredientAnalyzer.detectConflicts(periodProducts);
+    if (conflicts.isEmpty) return const [];
+
+    return [
+      LiquidGlassBox(
+        radius: 22,
+        blurSigma: 24,
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        border: Border.all(color: AppTheme.danger.withValues(alpha: 0.48)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  color: AppTheme.danger,
+                  size: 19,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    context.tr(
+                      'Active layering conflict in this routine',
+                      'Konflik gabungan bahan aktif dalam rutin ini',
+                    ),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.danger,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ...conflicts.map(
+              (c) => Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '• ${context.tr(c.titleEn, c.titleMs)}: ${context.tr(c.detailEn, c.detailMs)}',
+                  style: const TextStyle(
+                    fontSize: 11.8,
+                    color: _ink,
+                    height: 1.38,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
   Widget _buildChecklistCard(
     BuildContext context,
     RoutineStepItem step,
     int displayNum,
     bool checked,
   ) {
+    final matchedProd = _findCatalogueProduct(step);
+    WatchOutHit? primaryWarning;
+    String? amSunWarning;
+    if (matchedProd != null && matchedProd.ingredients.isNotEmpty) {
+      final rep = IngredientAnalyzer.analyze(
+        matchedProd,
+        skinType: _skinTypeLabel,
+        sensitivity: _sensitivity,
+        avoidList: _avoidList,
+        ageGroup: _ageGroup,
+      );
+      final highs =
+          rep.watchOuts.where((w) => w.severity == WatchOutSeverity.high);
+      primaryWarning = highs.isNotEmpty
+          ? highs.first
+          : (rep.watchOuts.isNotEmpty && _sensitivity == 'Often'
+              ? rep.watchOuts.first
+              : null);
+      if (step.period == 'am' &&
+          rep.keyActives.any((a) => a.id == 'retinoid')) {
+        amSunWarning = context.tr(
+          'Contains Retinoid — best moved to Night (PM) routine; always apply SPF 50+ in the morning.',
+          'Mengandungi Retinoid — lebih sesuai untuk rutin Malam (PM); wajib pakai SPF 50+ pada waktu pagi.',
+        );
+      }
+    }
+
     return Pressable(
       onTap: () => _toggleStep(step.id),
       child: LiquidGlassBox(
@@ -1553,6 +1709,64 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                       height: 1.35,
                     ),
                   ),
+                  if (primaryWarning != null || amSunWarning != null) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: (primaryWarning?.severity == WatchOutSeverity.high
+                                ? AppTheme.danger
+                                : AppTheme.warning)
+                            .withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: (primaryWarning?.severity ==
+                                      WatchOutSeverity.high
+                                  ? AppTheme.danger
+                                  : AppTheme.warning)
+                              .withValues(alpha: 0.30),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            primaryWarning != null
+                                ? context.tr(
+                                    'Not ideal for your skin: ${primaryWarning.ingredientName} (${primaryWarning.categoryEn})',
+                                    'Kurang sesuai untuk kulit anda: ${primaryWarning.ingredientName} (${primaryWarning.categoryMs})',
+                                  )
+                                : context.tr(
+                                    'Timing advisory',
+                                    'Nasihat waktu penggunaan',
+                                  ),
+                            style: TextStyle(
+                              fontSize: 11.4,
+                              fontWeight: FontWeight.w800,
+                              color: primaryWarning?.severity ==
+                                      WatchOutSeverity.high
+                                  ? AppTheme.danger
+                                  : AppTheme.warning,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            primaryWarning != null
+                                ? context.tr(
+                                    primaryWarning.reasonEn,
+                                    primaryWarning.reasonMs,
+                                  )
+                                : amSunWarning!,
+                            style: const TextStyle(
+                              fontSize: 11.2,
+                              color: _ink,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 9),
                   Wrap(
                     spacing: 8,
@@ -1566,24 +1780,35 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: _pine.withValues(alpha: 0.09),
+                            color: primaryWarning != null
+                                ? _pine
+                                : _pine.withValues(alpha: 0.09),
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.swap_horiz_rounded,
                                 size: 14,
-                                color: _pine,
+                                color: primaryWarning != null
+                                    ? Colors.white
+                                    : _pine,
                               ),
                               const SizedBox(width: 4),
                               Text(
-                                context.tr('Change', 'Tukar'),
-                                style: const TextStyle(
+                                primaryWarning != null
+                                    ? context.tr(
+                                        'Swap to safer match',
+                                        'Tukar ke pilihan selamat',
+                                      )
+                                    : context.tr('Change', 'Tukar'),
+                                style: TextStyle(
                                   fontSize: 11.4,
                                   fontWeight: FontWeight.w700,
-                                  color: _pine,
+                                  color: primaryWarning != null
+                                      ? Colors.white
+                                      : _pine,
                                 ),
                               ),
                             ],
