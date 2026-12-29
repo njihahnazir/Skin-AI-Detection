@@ -193,7 +193,7 @@ class SkinFutureSimulator {
       }
     }
 
-    // 3. Render "+5 Years With SkinAI Routine" (Smooth, Radiant, Bright, −5 Yrs Look)
+    // 3. Render "+5 Years With Skin Atelier Routine" (Smooth, Radiant, Bright, −5 Yrs Look)
     //    AND "+5 Years Without Routine / No SPF" (Duller, rougher texture preview)
     final st = req.skinType.toLowerCase();
     final glowBoost = st == 'dry' ? 1.15 : (st == 'oily' ? 1.11 : 1.13);

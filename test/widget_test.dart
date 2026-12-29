@@ -6,7 +6,7 @@ import 'package:skinai_app/app/skinai_app.dart';
 import 'package:skinai_app/core/l10n/app_language.dart';
 
 void main() {
-  testWidgets('SkinAI launches onboarding on fresh install', (
+  testWidgets('Skin Atelier launches onboarding on fresh install', (
     WidgetTester tester,
   ) async {
     GoogleFonts.config.allowRuntimeFetching = false;
@@ -18,7 +18,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text('SkinAI'), findsOneWidget);
+    expect(find.text('Skin Atelier'), findsOneWidget);
     expect(find.text('Meet your skin'), findsOneWidget);
   });
 }

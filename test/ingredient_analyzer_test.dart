@@ -8,7 +8,7 @@ void main() {
       const product = Product(
         id: 'T1',
         name: 'Barrier Calming Serum',
-        brand: 'SkinAI Lab',
+        brand: 'Skin Atelier Lab',
         category: 'Serum',
         sourceUrl: '',
         ingredients: [
@@ -57,7 +57,7 @@ void main() {
       const product = Product(
         id: 'T2',
         name: 'Astringent Splash',
-        brand: 'SkinAI Lab',
+        brand: 'Skin Atelier Lab',
         category: 'Toner',
         sourceUrl: '',
         ingredients: [

@@ -928,8 +928,8 @@ class _BottleScannerScreenState extends State<BottleScannerScreen> {
                   const SizedBox(height: 6),
                   Text(
                     context.tr(
-                      'We read the front label, but this product isn\'t listed in our ${_catalogue.length}-item catalogue yet. Flip the bottle and snap the back "Ingredients:" list so SkinAI can still check every ingredient for your skin.',
-                      'Kami berjaya membaca label depan, tetapi produk ini belum tersenarai dalam katalog ${_catalogue.length} produk kami. Pusingkan botol dan imbas senarai "Ingredients:" di belakang supaya SkinAI tetap dapat menyemak setiap ramuan untuk kulit anda.',
+                      'We read the front label, but this product isn\'t listed in our ${_catalogue.length}-item catalogue yet. Flip the bottle and snap the back "Ingredients:" list so Skin Atelier can still check every ingredient for your skin.',
+                      'Kami berjaya membaca label depan, tetapi produk ini belum tersenarai dalam katalog ${_catalogue.length} produk kami. Pusingkan botol dan imbas senarai "Ingredients:" di belakang supaya Skin Atelier tetap dapat menyemak setiap ramuan untuk kulit anda.',
                     ),
                     style: const TextStyle(
                       fontSize: 12.4,

@@ -18,10 +18,10 @@ class SkinAiApp extends StatelessWidget {
     return LanguageScope(
       controller: language,
       child: MaterialApp(
-        title: 'SkinAI',
+        title: 'Skin Atelier',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        // On desktop/wide browsers, present SkinAI inside a crisp iPhone-style
+        // On desktop/wide browsers, present Skin Atelier inside a crisp iPhone-style
         // rounded bezel over a calm luxury botanical green & silk-cream backdrop!
         builder: (context, child) {
           if (child == null) return const SizedBox.shrink();

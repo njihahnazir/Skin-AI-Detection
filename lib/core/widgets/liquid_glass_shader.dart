@@ -2,7 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 
-/// Runtime engine for SkinAI v4.0's Apple iOS 26 Liquid Glass shader.
+/// Runtime engine for Skin Atelier v4.0's Apple iOS 26 Liquid Glass shader.
 ///
 /// - On **Android / iOS (Impeller GPU)**: compiles and runs `shaders/liquid_glass.frag`
 ///   inside `BackdropFilter` via `ui.ImageFilter.shader(...)` for genuine curved-edge

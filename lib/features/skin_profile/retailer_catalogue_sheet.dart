@@ -198,8 +198,8 @@ class _RetailerCatalogueSheetState extends State<RetailerCatalogueSheet> {
                     const SizedBox(height: 8),
                     Text(
                       context.tr(
-                        'SkinAI is catalogue-driven. Retailers or local skincare brands can swap in their own product JSON without rebuilding the recommendation or INCI engine.',
-                        'SkinAI dipacu katalog. Mana-mana peruncit atau jenama lokal boleh memuat masuk katalog produk JSON sendiri tanpa membina semula enjin AI atau analisis INCI.',
+                        'Skin Atelier is catalogue-driven. Retailers or local skincare brands can swap in their own product JSON without rebuilding the recommendation or INCI engine.',
+                        'Skin Atelier dipacu katalog. Mana-mana peruncit atau jenama lokal boleh memuat masuk katalog produk JSON sendiri tanpa membina semula enjin AI atau analisis INCI.',
                       ),
                       style: const TextStyle(
                         fontSize: 12.6,

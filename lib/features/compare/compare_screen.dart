@@ -25,7 +25,7 @@ class CompareScreen extends StatelessWidget {
   static const Color _inkDeep = Color(0xFF142117);
   static const Color _mutedOlive = Color(0xFF4E6251);
 
-  /// Normalizes a product's primary comparison category so SkinAI enforces fair
+  /// Normalizes a product's primary comparison category so Skin Atelier enforces fair
   /// apples-to-apples comparisons (e.g. Toner vs Toner, Cleanser vs Cleanser).
   static String normalizeCompareCategory(Product p) {
     final c = p.category.toLowerCase().trim();
@@ -188,7 +188,7 @@ class CompareScreen extends StatelessWidget {
                     ),
                     onTap: () async {
                       final lines = <String>[
-                        'SkinAI Product Comparison ($compareCat)',
+                        'Skin Atelier Product Comparison ($compareCat)',
                         'Top Pick: ${products[bestMatchIdx].brand} ${products[bestMatchIdx].name}',
                         '',
                         for (int i = 0; i < products.length; i++)

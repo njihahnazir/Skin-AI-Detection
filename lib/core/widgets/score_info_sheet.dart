@@ -87,8 +87,8 @@ class ScoreInfoSheet extends StatelessWidget {
                   children: [
                     Text(
                       context.tr(
-                        'How SkinAI Calculates Scores',
-                        'Cara SkinAI Mengira Skor',
+                        'How Skin Atelier Calculates Scores',
+                        'Cara Skin Atelier Mengira Skor',
                       ),
                       style: AppTheme.display(18),
                     ),

@@ -135,8 +135,8 @@ class PdpaPrivacySheet extends StatelessWidget {
                         '2. Statistik Penyelidikan Tanpa Nama (Pilihan / Opt-In)',
                       ),
                       body: context.tr(
-                        'ONLY if you actively tick the opt-in consent box, SkinAI sends an anonymous statistical count to our UTeM academic Supabase database:\n• Fields shared: Age Group (e.g. 18-25), Skin Type (e.g. Oily), Confidence %, Sensitivity level, Skin Concerns, and Platform.\n• NEVER shared: Name, face photo, email, phone number, or device ID.\n• Because the record cannot identify any person, your identity remains 100% private. You may opt out anytime in Profile.',
-                        'HANYA jika anda sendiri menanda kotak persetujuan (Opt-In), SkinAI akan menghantar rekod statistik tanpa nama ke pangkalan data akademik Supabase kami:\n• Data yang dikongsi: Kumpulan Umur (cth. 18-25), Jenis Kulit (cth. Berminyak), Peratus Keyakinan, Tahap Sensitiviti, Fokus Kulit dan Platform.\n• TIDAK PERNAH dikongsi: Nama, gambar muka, emel, nombor telefon atau ID peranti.\n• Rekod ini tidak dapat mengenal pasti identiti individu. Anda boleh mematikan persetujuan ini bila-bila masa di halaman Profil.',
+                        'ONLY if you actively tick the opt-in consent box, Skin Atelier sends an anonymous statistical count to our UTeM academic Supabase database:\n• Fields shared: Age Group (e.g. 18-25), Skin Type (e.g. Oily), Confidence %, Sensitivity level, Skin Concerns, and Platform.\n• NEVER shared: Name, face photo, email, phone number, or device ID.\n• Because the record cannot identify any person, your identity remains 100% private. You may opt out anytime in Profile.',
+                        'HANYA jika anda sendiri menanda kotak persetujuan (Opt-In), Skin Atelier akan menghantar rekod statistik tanpa nama ke pangkalan data akademik Supabase kami:\n• Data yang dikongsi: Kumpulan Umur (cth. 18-25), Jenis Kulit (cth. Berminyak), Peratus Keyakinan, Tahap Sensitiviti, Fokus Kulit dan Platform.\n• TIDAK PERNAH dikongsi: Nama, gambar muka, emel, nombor telefon atau ID peranti.\n• Rekod ini tidak dapat mengenal pasti identiti individu. Anda boleh mematikan persetujuan ini bila-bila masa di halaman Profil.',
                       ),
                     ),
                     _policyCard(
@@ -147,8 +147,8 @@ class PdpaPrivacySheet extends StatelessWidget {
                         '3. Penafian Pendidikan (Bukan Perubatan)',
                       ),
                       body: context.tr(
-                        'SkinAI is an academic skincare recommendation and ingredient education system (UTeM FAIX Workshop II). It does NOT provide medical diagnosis, clinical dermatology treatment, or prescriptions. Always consult a licensed doctor or dermatologist for medical skin conditions, burns, allergies, or severe acne.',
-                        'SkinAI ialah sistem akademik cadangan produk skincare dan pendidikan ramuan INCI (UTeM FAIX Workshop II). Ia BUKAN diagnosis perubatan, rawatan klinikal atau preskripsi doktor. Sila rujuk doktor atau pakar kulit bertauliah bagi penyakit kulit, melecur, alahan atau jerawat kronik.',
+                        'Skin Atelier is an academic skincare recommendation and ingredient education system (UTeM FAIX Workshop II). It does NOT provide medical diagnosis, clinical dermatology treatment, or prescriptions. Always consult a licensed doctor or dermatologist for medical skin conditions, burns, allergies, or severe acne.',
+                        'Skin Atelier ialah sistem akademik cadangan produk skincare dan pendidikan ramuan INCI (UTeM FAIX Workshop II). Ia BUKAN diagnosis perubatan, rawatan klinikal atau preskripsi doktor. Sila rujuk doktor atau pakar kulit bertauliah bagi penyakit kulit, melecur, alahan atau jerawat kronik.',
                       ),
                     ),
                     _policyCard(

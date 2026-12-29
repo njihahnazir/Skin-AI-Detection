@@ -361,8 +361,8 @@ class _GuestSetupSheetState extends State<GuestSetupSheet> {
                               Expanded(
                                 child: Text(
                                   context.tr(
-                                    'Optional (PDPA 2010): Help improve SkinAI by sharing anonymous skin-type & age-range stats (zero name, zero face photo uploaded).',
-                                    'Pilihan (PDPA 2010): Bantu tambah baik SkinAI dengan kongsi statistik jenis kulit & umur tanpa nama (tiada nama atau gambar muka dihantar).',
+                                    'Optional (PDPA 2010): Help improve Skin Atelier by sharing anonymous skin-type & age-range stats (zero name, zero face photo uploaded).',
+                                    'Pilihan (PDPA 2010): Bantu tambah baik Skin Atelier dengan kongsi statistik jenis kulit & umur tanpa nama (tiada nama atau gambar muka dihantar).',
                                   ),
                                   style: const TextStyle(
                                     fontSize: 11.8,
@@ -439,8 +439,8 @@ class _GuestSetupSheetState extends State<GuestSetupSheet> {
                                 children: [
                                   Text(
                                     context.tr(
-                                      'Continue to SkinAI',
-                                      'Teruskan ke SkinAI',
+                                      'Continue to Skin Atelier',
+                                      'Teruskan ke Skin Atelier',
                                     ),
                                     style: const TextStyle(
                                       color: Colors.white,

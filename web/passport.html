@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SkinAI — Digital Skin Passport</title>
+<title>Skin Atelier — Digital Skin Passport</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -92,7 +92,7 @@
 <body>
 <div class="wrap">
   <div class="topbar">
-    <div class="brand">SkinAI</div>
+    <div class="brand">Skin Atelier</div>
     <button class="lang-btn" id="langBtn">BM / EN</button>
   </div>
   <div id="content"></div>
@@ -129,7 +129,7 @@ const payload = decodePayload();
 function render() {
   const el = document.getElementById('content');
   if (!payload) {
-    el.innerHTML = '<div class="card"><h2>Invalid Passport Link</h2><p>Please scan the QR code again from SkinAI.</p></div>';
+    el.innerHTML = '<div class="card"><h2>Invalid Passport Link</h2><p>Please scan the QR code again from Skin Atelier.</p></div>';
     return;
   }
   const ageMap = {
@@ -154,9 +154,9 @@ function render() {
       <div class="prompt-card">
         <h2>✨ ${isMs ? 'Analisis Kulit Anda Dahulu!' : 'Complete Your Skin Analysis First!'}</h2>
         <p>${isMs
-          ? 'Pasport ini buat masa ini hanya mengandungi Nama dan Kumpulan Umur anda. Buka aplikasi SkinAI dan buat <b>Kuiz Kulit 2 Minit</b> atau <b>Imbasan Muka AI</b> dahulu supaya kami dapat mengenali jenis kulit sebenar anda dan mengisi cadangan rutin serta produk Watsons Malaysia anda!'
-          : 'This passport currently holds only your Name and Age Group. Open SkinAI and complete the <b>2-Min Skin Quiz</b> or <b>AI Face Scan</b> first so we can identify your real skin type and populate your personalised routine and Watsons Malaysia matches!'}</p>
-        <a class="cta" href="./">${isMs ? '✨ Mula Analisis Kulit di SkinAI' : '✨ Start Skin Analysis in SkinAI'}</a>
+          ? 'Pasport ini buat masa ini hanya mengandungi Nama dan Kumpulan Umur anda. Buka aplikasi Skin Atelier dan buat <b>Kuiz Kulit 2 Minit</b> atau <b>Imbasan Muka AI</b> dahulu supaya kami dapat mengenali jenis kulit sebenar anda dan mengisi cadangan rutin serta produk Watsons Malaysia anda!'
+          : 'This passport currently holds only your Name and Age Group. Open Skin Atelier and complete the <b>2-Min Skin Quiz</b> or <b>AI Face Scan</b> first so we can identify your real skin type and populate your personalised routine and Watsons Malaysia matches!'}</p>
+        <a class="cta" href="./">${isMs ? '✨ Mula Analisis Kulit di Skin Atelier' : '✨ Start Skin Analysis in Skin Atelier'}</a>
       </div>
 
       <div class="privacy">
@@ -236,7 +236,7 @@ function render() {
         : 'This report is decoded directly from your QR link inside your browser. Zero selfies and zero personal data are stored on any server. Bookmark this page to review your skincare plan anytime!'}
     </div>
 
-    <a class="cta" href="./">${isMs ? '✨ Buka Aplikasi Web SkinAI Penuh' : '✨ Open Full SkinAI Web App'}</a>
+    <a class="cta" href="./">${isMs ? '✨ Buka Aplikasi Web Skin Atelier Penuh' : '✨ Open Full Skin Atelier Web App'}</a>
   `;
 }
 

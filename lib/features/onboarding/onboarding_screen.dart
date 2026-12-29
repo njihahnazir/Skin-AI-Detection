@@ -88,11 +88,21 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 padding: const EdgeInsets.fromLTRB(20, 12, 16, 0),
                 child: Row(
                   children: [
-                    Text(
-                      'SkinAI',
-                      style: AppTheme.editorial(24, color: const Color(0xFF142117)),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Skin Atelier',
+                          maxLines: 1,
+                          style: AppTheme.editorial(
+                            24,
+                            color: const Color(0xFF142117),
+                          ),
+                        ),
+                      ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 8),
                     const LanguageToggle(),
                     const SizedBox(width: 4),
                     TextButton(

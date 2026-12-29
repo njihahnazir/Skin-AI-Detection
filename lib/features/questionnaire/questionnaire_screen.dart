@@ -970,8 +970,8 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                 const SizedBox(height: 4),
                 Text(
                   context.tr(
-                    'SkinAI automatically flags cosmetic derivatives (e.g. Seafood → Fish DNA/PDRN & Marine Collagen; Nuts → Almond/Shea oil).',
-                    'SkinAI mengesan bahan terbitan secara automatik (cth. Makanan Laut → DNA Ikan/PDRN & Kolagen Marin; Kacang → Minyak Badam/Shea).',
+                    'Skin Atelier automatically flags cosmetic derivatives (e.g. Seafood → Fish DNA/PDRN & Marine Collagen; Nuts → Almond/Shea oil).',
+                    'Skin Atelier mengesan bahan terbitan secara automatik (cth. Makanan Laut → DNA Ikan/PDRN & Kolagen Marin; Kacang → Minyak Badam/Shea).',
                   ),
                   style: const TextStyle(
                     fontSize: 11.8,

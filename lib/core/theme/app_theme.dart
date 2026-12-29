@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// SkinAI v3.9 Design System — Calm Luxury Botanical Green · Porcelain White · Warm Cream
+/// Skin Atelier v3.9 Design System — Calm Luxury Botanical Green · Porcelain White · Warm Cream
 /// paired with Apple iOS 26 "Matt Glass / Liquid Glass" frosted depth & specular rims.
 class AppTheme {
   // ---- Core calm luxury palette (legacy names retained for full compatibility) ----

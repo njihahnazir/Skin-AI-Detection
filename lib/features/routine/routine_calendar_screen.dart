@@ -255,8 +255,8 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
               const SizedBox(height: 4),
               Text(
                 context.tr(
-                  'Choose a step to add. SkinAI keeps your routine in proper application order.',
-                  'Pilih langkah untuk ditambah. SkinAI susun mengikut turutan sapuan yang betul.',
+                  'Choose a step to add. Skin Atelier keeps your routine in proper application order.',
+                  'Pilih langkah untuk ditambah. Skin Atelier susun mengikut turutan sapuan yang betul.',
                 ),
                 style: const TextStyle(fontSize: 12.2, color: _muted),
               ),

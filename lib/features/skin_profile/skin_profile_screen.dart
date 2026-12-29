@@ -160,8 +160,8 @@ class SkinProfileScreenState extends State<SkinProfileScreen> {
                     const SizedBox(height: 6),
                     Text(
                       context.tr(
-                        'SkinAI automatically cross-checks cosmetic derivatives (e.g. Seafood → Fish DNA/PDRN & Marine Collagen; Nuts → Almond/Shea oil) across all recommendations, product pages, and bottle scans.',
-                        'SkinAI menyemak bahan terbitan kosmetik secara automatik (cth. Makanan Laut → DNA Ikan/PDRN & Kolagen Marin; Kacang → Minyak Badam/Shea) di semua cadangan, halaman produk, dan imbasan botol.',
+                        'Skin Atelier automatically cross-checks cosmetic derivatives (e.g. Seafood → Fish DNA/PDRN & Marine Collagen; Nuts → Almond/Shea oil) across all recommendations, product pages, and bottle scans.',
+                        'Skin Atelier menyemak bahan terbitan kosmetik secara automatik (cth. Makanan Laut → DNA Ikan/PDRN & Kolagen Marin; Kacang → Minyak Badam/Shea) di semua cadangan, halaman produk, dan imbasan botol.',
                       ),
                       style: const TextStyle(
                         fontSize: 12.2,
@@ -1572,8 +1572,8 @@ class SkinProfileScreenState extends State<SkinProfileScreen> {
           const Divider(height: 22),
           Text(
             context.tr(
-              'SkinAI · Workshop II Academic System\nAI-based skincare product recommendation with ingredient analysis and comparison.',
-              'SkinAI · Sistem Akademik Workshop II\nCadangan produk penjagaan kulit berasaskan AI dengan analisis ramuan dan perbandingan.',
+              'Skin Atelier · Workshop II Academic System\nAI-based skincare product recommendation with ingredient analysis and comparison.',
+              'Skin Atelier · Sistem Akademik Workshop II\nCadangan produk penjagaan kulit berasaskan AI dengan analisis ramuan dan perbandingan.',
             ),
             style: const TextStyle(
               fontSize: 11.4,

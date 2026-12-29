@@ -1,12 +1,12 @@
-# SkinAI – AI-Based Skincare Product Recommendation System
+# Skin Atelier – AI-Based Skincare Product Recommendation System
 
-**SkinAI** is an AI-powered mobile application developed to help users understand their skin type and discover suitable skincare products through facial image analysis, personalised questionnaires and product recommendations.
+**Skin Atelier** is an AI-powered mobile application developed to help users understand their skin type and discover suitable skincare products through facial image analysis, personalised questionnaires and product recommendations.
 
 The application combines machine learning and skincare product information to support more informed skincare decisions.
 
 ## Project Overview
 
-SkinAI integrates an AI-based skin type classification model with a personalised skincare recommendation system. Users can perform facial scans, complete a skincare questionnaire and explore products based on their skin profiles and preferences.
+Skin Atelier integrates an AI-based skin type classification model with a personalised skincare recommendation system. Users can perform facial scans, complete a skincare questionnaire and explore products based on their skin profiles and preferences.
 
 ## Key Features
 
@@ -20,7 +20,7 @@ SkinAI integrates an AI-based skin type classification model with a personalised
 
 ## AI Model Information
 
-SkinAI uses a Convolutional Neural Network (CNN) trained using PyTorch for four-class skin type classification.
+Skin Atelier uses a Convolutional Neural Network (CNN) trained using PyTorch for four-class skin type classification.
 
 | Classification | Description |
 |---|---|
@@ -79,13 +79,13 @@ The skincare product catalogue contains product information sourced from Watsons
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/minn14312/SkinAI.git
+git clone https://github.com/njihahnazir/Skin-AI-Detection.git
 ```
 
 ### 2. Navigate to the Project Directory
 
 ```bash
-cd SkinAI
+cd Skin-AI-Detection
 ```
 
 ### 3. Install Dependencies
@@ -133,7 +133,7 @@ skinai_app/
 
 ## Project Information
 
-**Project Name:** SkinAI
+**Project Name:** Skin Atelier
 
 **Project Title:** AI-Based Skincare Product Recommendation System with Ingredient Analysis and Product Comparison
 
@@ -141,7 +141,7 @@ skinai_app/
 
 **Platform:** Android Mobile Application
 
-**Repository:** https://github.com/minn14312/SkinAI
+**Repository:** https://github.com/njihahnazir/Skin-AI-Detection
 
 ---
 

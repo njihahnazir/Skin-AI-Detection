@@ -108,7 +108,7 @@ class _ConversationContext {
   bool get hasContext => topic != null || skinType != null;
 }
 
-/// SkinAI Multi-Turn Bilingual Conversational Skincare Advisor:
+/// Skin Atelier Multi-Turn Bilingual Conversational Skincare Advisor:
 /// - Backed by a curated 36-topic Bilingual Skincare Knowledge Base JSON dataset
 ///   (`assets/data/skinai_knowledge_base_v1.json`) + 356 Watsons MY products.
 /// - Auto-detects Bahasa Melayu / Manglish vs English per message.
@@ -206,13 +206,13 @@ class SkinAssistantService {
       titleEn: 'Alcohol, Fragrance & INCI Safety Myths',
       titleMs: 'Fakta Alkohol, Pewangi & Keselamatan Ramuan INCI',
       answerEn:
-          'SkinAI separates 2 types of alcohol in INCI labels:\n• **Fatty Alcohols** (Cetyl / Cetearyl / Stearyl Alcohol): SAFE & moisturising.\n• **Drying Alcohols** (Alcohol Denat. / Ethanol): can feel drying on sensitive skin.\n• **Fragrance / Parfum:** Common trigger for reactive skin.',
+          'Skin Atelier separates 2 types of alcohol in INCI labels:\n• **Fatty Alcohols** (Cetyl / Cetearyl / Stearyl Alcohol): SAFE & moisturising.\n• **Drying Alcohols** (Alcohol Denat. / Ethanol): can feel drying on sensitive skin.\n• **Fragrance / Parfum:** Common trigger for reactive skin.',
       answerMs:
-          'SkinAI membezakan 2 jenis alkohol dalam label INCI:\n• **Alkohol Lemak** (Cetyl / Cetearyl / Stearyl Alcohol): SELAMAT & melembapkan.\n• **Alkohol Pengering** (Alcohol Denat. / Ethanol): boleh mengeringkan kulit sensitif.\n• **Pewangi (Fragrance / Parfum):** Punca biasa iritasi kulit sensitif.',
+          'Skin Atelier membezakan 2 jenis alkohol dalam label INCI:\n• **Alkohol Lemak** (Cetyl / Cetearyl / Stearyl Alcohol): SELAMAT & melembapkan.\n• **Alkohol Pengering** (Alcohol Denat. / Ethanol): boleh mengeringkan kulit sensitif.\n• **Pewangi (Fragrance / Parfum):** Punca biasa iritasi kulit sensitif.',
       nextStepEn:
-          'Tap Ingredient Analysis on any Watsons product or use Bottle Label OCR in SkinAI to check labels automatically.',
+          'Tap Ingredient Analysis on any Watsons product or use Bottle Label OCR in Skin Atelier to check labels automatically.',
       nextStepMs:
-          'Tekan Analisis Ramuan pada produk Watsons atau guna Imbas Botol INCI dalam SkinAI untuk semakan automatik.',
+          'Tekan Analisis Ramuan pada produk Watsons atau guna Imbas Botol INCI dalam Skin Atelier untuk semakan automatik.',
       whyEn: 'Understanding chemical families avoids unnecessary fear while protecting sensitive skin.',
       whyMs: 'Memahami kumpulan bahan sebenar membantu memilih produk dengan lebih bijak.',
       chipsEn: ['How to care for sensitive skin?'],
@@ -320,7 +320,7 @@ class SkinAssistantService {
       }).join('\n');
 
       final systemInstruction = '''
-You are SkinAI Skincare Advisor, a friendly, intelligent, empathetic AI skincare assistant inside the SkinAI app (UTeM FAIX Workshop II Innovation project).
+You are Skin Atelier Skincare Advisor, a friendly, intelligent, empathetic AI skincare assistant inside the Skin Atelier app (UTeM FAIX Workshop II Innovation project).
 Match the user's language naturally (Bahasa Melayu if they write BM/Manglish, English if they write English; default ${isMalay ? 'Bahasa Melayu' : 'English'}).
 Only discuss skincare, skin types, INCI ingredients, routines, and Watsons Malaysia products. Politely decline unrelated topics or medical diagnoses.
 USER: $nickname ($ageGroup), Skin: $skinType, Sensitivity: $sensitivity, Concerns: $concerns, Budget: $budget.
@@ -727,8 +727,8 @@ $catalogContext
       return AssistantReply(
         isGuardrailRefusal: true,
         text: replyMalay
-            ? 'Maaf ya, soalan itu berada di luar skop SkinAI 😊 Saya hanya boleh membantu tentang analisis kulit, ramuan skincare (INCI), rutin harian dan cadangan produk Watsons Malaysia. Ada apa-apa tentang kulit yang awak ingin tanya?'
-            : 'I\'m sorry, I can\'t help with that topic since it\'s outside SkinAI\'s skincare focus 😊 I specialize in skin types, INCI ingredients, skincare routines, and Watsons Malaysia product matches. Is there anything about your skin I can help with today?',
+            ? 'Maaf ya, soalan itu berada di luar skop Skin Atelier 😊 Saya hanya boleh membantu tentang analisis kulit, ramuan skincare (INCI), rutin harian dan cadangan produk Watsons Malaysia. Ada apa-apa tentang kulit yang awak ingin tanya?'
+            : 'I\'m sorry, I can\'t help with that topic since it\'s outside Skin Atelier\'s skincare focus 😊 I specialize in skin types, INCI ingredients, skincare routines, and Watsons Malaysia product matches. Is there anything about your skin I can help with today?',
         followUpChips: replyMalay
             ? ['Cara jaga kulit berminyak', 'Boleh campur Retinol & AHA?', 'Bina rutin AM/PM']
             : ['How to care for oily skin', 'Can I mix Retinol & AHA?', 'Build my AM/PM routine'],
@@ -740,8 +740,8 @@ $catalogContext
       return AssistantReply(
         isGuardrailRefusal: true,
         text: replyMalay
-            ? 'Maaf, SkinAI ialah penasihat skincare bukan perubatan dan tidak boleh mendiagnosis penyakit kulit, alahan teruk, keselamatan kehamilan atau memberi ubat preskripsi. Sila berjumpa doktor atau dermatologis bertauliah untuk rawatan selamat.'
-            : 'I\'m sorry — SkinAI is a non-medical skincare advisor and cannot diagnose medical skin conditions, severe allergic reactions, pregnancy safety, or prescribe medication. Please consult a certified doctor or dermatologist.',
+            ? 'Maaf, Skin Atelier ialah penasihat skincare bukan perubatan dan tidak boleh mendiagnosis penyakit kulit, alahan teruk, keselamatan kehamilan atau memberi ubat preskripsi. Sila berjumpa doktor atau dermatologis bertauliah untuk rawatan selamat.'
+            : 'I\'m sorry — Skin Atelier is a non-medical skincare advisor and cannot diagnose medical skin conditions, severe allergic reactions, pregnancy safety, or prescribe medication. Please consult a certified doctor or dermatologist.',
         followUpChips: replyMalay
             ? ['Pelembap untuk kulit sensitif', 'Apa fungsi Ceramide?']
             : ['Gentle moisturiser for sensitive skin', 'What do Ceramides do?'],
@@ -771,8 +771,8 @@ $catalogContext
           : '';
       return AssistantReply(
         text: replyMalay
-            ? 'Hai$name! 👋 Saya Penasihat Skincare SkinAI. Awak boleh berbual panjang dengan saya — tanya cara jaga kulit (berminyak, kering, jerawat, kusam), semak ramuan INCI, tanya langkah seterusnya, atau cari produk Watsons ikut bajet RM. Nak sembang tentang apa hari ini?'
-            : 'Hi$name! 👋 I\'m your SkinAI Skincare Advisor. Feel free to have a full conversation with me — ask how to care for oily, dry, acne-prone, or dull skin, check INCI ingredients, ask follow-up questions, or find Watsons MY picks within your RM budget!',
+            ? 'Hai$name! 👋 Saya Penasihat Skincare Skin Atelier. Awak boleh berbual panjang dengan saya — tanya cara jaga kulit (berminyak, kering, jerawat, kusam), semak ramuan INCI, tanya langkah seterusnya, atau cari produk Watsons ikut bajet RM. Nak sembang tentang apa hari ini?'
+            : 'Hi$name! 👋 I\'m your Skin Atelier Skincare Advisor. Feel free to have a full conversation with me — ask how to care for oily, dry, acne-prone, or dull skin, check INCI ingredients, ask follow-up questions, or find Watsons MY picks within your RM budget!',
         followUpChips: replyMalay
             ? ['Cara jaga kulit berminyak', 'Muka saya kemerahan', 'Bina rutin AM/PM']
             : ['How to care for oily skin', 'My face feels red', 'Build my AM/PM routine'],
@@ -795,8 +795,8 @@ $catalogContext
         lower.contains('awak boleh buat apa')) {
       return AssistantReply(
         text: replyMalay
-            ? 'Saya Penasihat Skincare AI dalam aplikasi SkinAI! Saya disokong oleh **36 topik pangkalan pengetahuan skincare dwibahasa** serta **${products.where((p) => p.isFacialProduct).length} produk Watsons Malaysia** — saya boleh terangkan cara jaga kulit, sambung perbualan susulan, semak ramuan INCI dan bina rutin AM/PM awak!'
-            : 'I\'m the AI Skincare Advisor inside SkinAI! Powered by a **36-topic curated Skincare Knowledge Base** plus **${products.where((p) => p.isFacialProduct).length} verified Watsons Malaysia products** — I can explain skincare routines, remember follow-up questions, decode INCI ingredients, and match products to your RM budget!',
+            ? 'Saya Penasihat Skincare AI dalam aplikasi Skin Atelier! Saya disokong oleh **36 topik pangkalan pengetahuan skincare dwibahasa** serta **${products.where((p) => p.isFacialProduct).length} produk Watsons Malaysia** — saya boleh terangkan cara jaga kulit, sambung perbualan susulan, semak ramuan INCI dan bina rutin AM/PM awak!'
+            : 'I\'m the AI Skincare Advisor inside Skin Atelier! Powered by a **36-topic curated Skincare Knowledge Base** plus **${products.where((p) => p.isFacialProduct).length} verified Watsons Malaysia products** — I can explain skincare routines, remember follow-up questions, decode INCI ingredients, and match products to your RM budget!',
         followUpChips: replyMalay
             ? ['Cara jaga kulit berminyak', 'Bina rutin AM/PM saya']
             : ['How to care for oily skin', 'Build my AM/PM routine'],
@@ -1015,8 +1015,8 @@ $catalogContext
         lower.contains('80%')) {
       return AssistantReply(
         text: replyMalay
-            ? 'SkinAI mematuhi **PDPA 2010 Malaysia**: swafoto muka dan nama TIDAK pernah dimuat naik ke pelayan awan (100% diproses pada peranti). Jika pengguna memilih *Opt-In*, hanya statistik tanpa nama (kumpulan umur & jenis kulit) direkodkan secara selamat. Model CNN kami mencapai ketepatan ujian 87.01% dengan pintu keselamatan ≥80%!'
-            : 'SkinAI follows **Malaysia PDPA 2010**: facial selfies and personal names NEVER leave your device (100% on-device AI). Only if a user explicitly opts in are anonymous aggregate stats (age range & skin type) logged safely. Our CNN reaches 87.01% test accuracy with an ≥80% confidence gate!',
+            ? 'Skin Atelier mematuhi **PDPA 2010 Malaysia**: swafoto muka dan nama TIDAK pernah dimuat naik ke pelayan awan (100% diproses pada peranti). Jika pengguna memilih *Opt-In*, hanya statistik tanpa nama (kumpulan umur & jenis kulit) direkodkan secara selamat. Model CNN kami mencapai ketepatan ujian 87.01% dengan pintu keselamatan ≥80%!'
+            : 'Skin Atelier follows **Malaysia PDPA 2010**: facial selfies and personal names NEVER leave your device (100% on-device AI). Only if a user explicitly opts in are anonymous aggregate stats (age range & skin type) logged safely. Our CNN reaches 87.01% test accuracy with an ≥80% confidence gate!',
         followUpChips: replyMalay
             ? ['Cadangkan produk untuk saya', 'Bina rutin AM/PM saya']
             : ['Recommend for my skin', 'Build my AM/PM routine'],
@@ -1047,8 +1047,8 @@ $catalogContext
       }
       return AssistantReply(
         text: replyMalay
-            ? 'Panduan ringkas gabungan bahan aktif:\n• Selamat digabung: Niacinamide + Hyaluronic Acid / Ceramide / BHA / Centella.\n• Asingkan Pagi & Malam: Vitamin C (Pagi) + Retinol (Malam).\n• Selang malam: Jangan tindih Retinol dengan AHA/BHA kuat.\nTip: Gunakan skrin Compare dalam SkinAI untuk semakan konflik automatik bagi 2–3 produk!'
-            : 'Quick active layering guide:\n• Great together: Niacinamide + Hyaluronic Acid / Ceramides / BHA / Centella.\n• Split AM/PM: Vitamin C in the morning, Retinol at night.\n• Alternate nights: Don\'t stack Retinol + strong AHA/BHA together.\nTip: Compare 2–3 products in SkinAI Compare for automatic conflict checks!',
+            ? 'Panduan ringkas gabungan bahan aktif:\n• Selamat digabung: Niacinamide + Hyaluronic Acid / Ceramide / BHA / Centella.\n• Asingkan Pagi & Malam: Vitamin C (Pagi) + Retinol (Malam).\n• Selang malam: Jangan tindih Retinol dengan AHA/BHA kuat.\nTip: Gunakan skrin Compare dalam Skin Atelier untuk semakan konflik automatik bagi 2–3 produk!'
+            : 'Quick active layering guide:\n• Great together: Niacinamide + Hyaluronic Acid / Ceramides / BHA / Centella.\n• Split AM/PM: Vitamin C in the morning, Retinol at night.\n• Alternate nights: Don\'t stack Retinol + strong AHA/BHA together.\nTip: Compare 2–3 products in Skin Atelier Compare for automatic conflict checks!',
       );
     }
 
@@ -1165,8 +1165,8 @@ $catalogContext
     return AssistantReply(
       isGuardrailRefusal: true,
       text: replyMalay
-          ? 'Maaf ya, soalan itu berada di luar skop SkinAI 😊 Saya hanya boleh menjawab tentang penjagaan kulit, jenis kulit, ramuan INCI, rutin harian dan produk Watsons Malaysia. Cuba tanya saya tentang kulit atau produk skincare!'
-          : 'I\'m sorry, that topic is outside SkinAI\'s skincare scope 😊 I can only help with skin analysis, INCI ingredients, skincare routines, and our verified Watsons Malaysia catalogue. Ask me anything about your skin!',
+          ? 'Maaf ya, soalan itu berada di luar skop Skin Atelier 😊 Saya hanya boleh menjawab tentang penjagaan kulit, jenis kulit, ramuan INCI, rutin harian dan produk Watsons Malaysia. Cuba tanya saya tentang kulit atau produk skincare!'
+          : 'I\'m sorry, that topic is outside Skin Atelier\'s skincare scope 😊 I can only help with skin analysis, INCI ingredients, skincare routines, and our verified Watsons Malaysia catalogue. Ask me anything about your skin!',
       followUpChips: replyMalay
           ? ['Cara jaga kulit berminyak', 'Boleh campur Retinol & AHA?', 'Bina rutin AM/PM']
           : ['How to care for oily skin', 'Can I mix Retinol & AHA?', 'Build my AM/PM routine'],

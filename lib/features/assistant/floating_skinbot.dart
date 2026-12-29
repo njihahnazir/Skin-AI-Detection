@@ -12,7 +12,7 @@ enum _BotMood { happy, wink, curious, excited, dragging }
 
 /// Reusable 3D Botanical Chibi Robot avatar widget (also used in the chatbot
 /// header!) modeled faithfully after the user's 3D waving robot reference,
-/// harmonised with SkinAI's luxury botanical emerald visor & glowing mint eyes.
+/// harmonised with Skin Atelier's luxury botanical emerald visor & glowing mint eyes.
 class SkinBotAvatar extends StatelessWidget {
   final double size;
   final double wavePhase;
@@ -49,7 +49,7 @@ class SkinBotAvatar extends StatelessWidget {
 
 /// Expressive, animated, freely DRAGGABLE 3D Botanical AI robot mascot ("SkinBot").
 /// Users can drag it anywhere on screen and it stays where they drop it;
-/// tapping opens the SkinAI Skincare Advisor chat!
+/// tapping opens the Skin Atelier Skincare Advisor chat!
 class FloatingSkinBot extends StatefulWidget {
   const FloatingSkinBot({super.key});
 
@@ -298,7 +298,7 @@ class _FloatingSkinBotState extends State<FloatingSkinBot>
 /// - Floating teardrop torso with curved sage-emerald chest shield & pine belt
 /// - Left resting flipper + animated waving right flipper arm
 /// - Deep glossy dark-emerald glass visor with curved top-right specular reflection
-/// - Luminous glowing mint-emerald happy curved eyes (`^  ^`) harmonised with SkinAI!
+/// - Luminous glowing mint-emerald happy curved eyes (`^  ^`) harmonised with Skin Atelier!
 class _SkinBot3DPainter extends CustomPainter {
   final _BotMood mood;
   final bool isBlinking;
@@ -528,7 +528,7 @@ class _SkinBot3DPainter extends CustomPainter {
     );
     canvas.restore();
 
-    // 9. GLOWING LUMINOUS MINT-EMERALD EYES (harmonised with SkinAI!)
+    // 9. GLOWING LUMINOUS MINT-EMERALD EYES (harmonised with Skin Atelier!)
     const eyeGlowColor = Color(0xFF6EF59A);
     const eyeCoreColor = Color(0xFFECFFF2);
 

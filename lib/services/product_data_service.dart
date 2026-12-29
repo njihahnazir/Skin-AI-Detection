@@ -215,14 +215,14 @@ class ProductDataService {
 
     if (decoded is! Map) {
       throw const FormatException(
-        'The SkinAI product catalogue root must be a JSON object.',
+        'The Skin Atelier product catalogue root must be a JSON object.',
       );
     }
 
     final rawProducts = decoded['products'];
     if (rawProducts is! List) {
       throw const FormatException(
-        'The SkinAI catalogue does not contain a products list.',
+        'The Skin Atelier catalogue does not contain a products list.',
       );
     }
 

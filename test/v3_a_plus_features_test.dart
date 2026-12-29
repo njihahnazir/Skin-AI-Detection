@@ -415,7 +415,7 @@ void main() {
     });
   });
 
-  group('SkinAI v3.9 — Same-Category Product Comparison & Unit-Aware Cost', () {
+  group('Skin Atelier v3.9 — Same-Category Product Comparison & Unit-Aware Cost', () {
     Product makeItem(String id, String cat, String size, double? rm) => Product(
           id: id,
           name: 'Item $id',
@@ -464,7 +464,7 @@ void main() {
     });
   });
 
-  group('SkinAI v3.8 — Multi-Turn BM/Manglish Chatbot, Honest QR & PDPA Supabase', () {
+  group('Skin Atelier v3.8 — Multi-Turn BM/Manglish Chatbot, Honest QR & PDPA Supabase', () {
     test('multi-turn BM/Manglish conversation explains oily care FIRST and remembers "pstu sya kna buat apa"', () async {
       await SkinAssistantService.ensureKnowledgeBaseLoaded();
       final products = await ProductDataService().loadProducts();
@@ -540,7 +540,7 @@ void main() {
     });
   });
 
-  group('SkinAI v4.4 — Proposal 100% (Module 1b Visual Cues & Module 2b Replaceable Catalogue)', () {
+  group('Skin Atelier v4.4 — Proposal 100% (Module 1b Visual Cues & Module 2b Replaceable Catalogue)', () {
     test('VisualSkinCueAnalyzer distinguishes calm even skin from flushed redness & dark spots', () {
       // 1. Calm even warm-beige face image
       final calm = img.Image(width: 120, height: 120);
@@ -669,7 +669,7 @@ void main() {
     });
   });
 
-  group('SkinAI v4.5 — Smart Bottle Scanner, Personal Allergies & Passport Visual Cues', () {
+  group('Skin Atelier v4.5 — Smart Bottle Scanner, Personal Allergies & Passport Visual Cues', () {
     test('BottleMatchHelper matches front-of-bottle brand/name against catalogue', () async {
       SharedPreferences.setMockInitialValues({});
       final products = await ProductDataService().loadProducts();
@@ -743,7 +743,7 @@ void main() {
     });
   });
 
-  group('SkinAI v4.6 — Food & Botanical Cross-Reactivity Allergy Engine', () {
+  group('Skin Atelier v4.6 — Food & Botanical Cross-Reactivity Allergy Engine', () {
     test('Seafood / Fish allergy (EN & BM) flags Sodium DNA (PDRN) and Marine Collagen as high-risk', () {
       final reportEn = IngredientAnalyzer.analyzeRawInciText(
         'Ingredients: Water, Glycerin, Sodium DNA, Hydrolyzed Marine Collagen, Niacinamide',

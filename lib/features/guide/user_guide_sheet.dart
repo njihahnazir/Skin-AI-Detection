@@ -6,7 +6,7 @@ import '../../core/widgets/app_widgets.dart';
 import '../../core/widgets/liquid_glass_shader.dart';
 
 /// Interactive bilingual User Guideline sheet explaining the exact
-/// 4-step SkinAI flow ("What to tap next?") plus bonus AI tools.
+/// 4-step Skin Atelier flow ("What to tap next?") plus bonus AI tools.
 class UserGuideSheet extends StatelessWidget {
   final bool step1Done;
   final bool step2Done;
@@ -108,8 +108,8 @@ class UserGuideSheet extends StatelessWidget {
                           children: [
                             Text(
                               context.tr(
-                                'How to Use SkinAI',
-                                'Panduan Penggunaan SkinAI',
+                                'How to Use Skin Atelier',
+                                'Panduan Penggunaan Skin Atelier',
                               ),
                               style: AppTheme.editorial(23, color: _inkDark),
                             ),
@@ -267,7 +267,7 @@ class UserGuideSheet extends StatelessWidget {
                             const SizedBox(height: 8),
                             Text(
                               context.tr(
-                                '• Bottle OCR Scan: Point your camera at any skincare bottle INCI label for a quick safety check.\n• SkinAI Advisor Chat: Ask about skin concerns, RM budget, active layering, or routines anytime.\n• Reset Icon (top bar): Clears the current visitor session in one tap for booth demos.',
+                                '• Bottle OCR Scan: Point your camera at any skincare bottle INCI label for a quick safety check.\n• Skin Atelier Advisor Chat: Ask about skin concerns, RM budget, active layering, or routines anytime.\n• Reset Icon (top bar): Clears the current visitor session in one tap for booth demos.',
                                 '• Imbas Botol INCI (OCR): Halakan kamera ke label ramuan botol sebenar untuk semakan keselamatan segera.\n• Penasihat Skincare AI: Tanya cadangan produk, bajet RM, gabungan bahan aktif, atau rutin bila-bila masa.\n• Ikon Mod Kiosk (bar atas): Set semula pelawat semasa dalam satu klik ketika pameran.',
                               ),
                               style: const TextStyle(

@@ -6,7 +6,7 @@ import 'app_widgets.dart';
 
 /// Frosted Anti-Slop Liquid Glass "Profile-First Unlock Gate" shown when a new
 /// user opens an advanced personalised tool (Bottle Scanner, Routine Calendar,
-/// or 5-Year Routine Preview) before SkinAI knows their skin profile.
+/// or 5-Year Routine Preview) before Skin Atelier knows their skin profile.
 class ProfileUnlockGate extends StatelessWidget {
   final IconData icon;
   final String titleEn;
@@ -137,8 +137,8 @@ class ProfileUnlockGate extends StatelessWidget {
             children: [
               Text(
                 context.tr(
-                  'What unlocks once SkinAI knows your skin',
-                  'Apa yang terbuka selepas SkinAI kenali kulit anda',
+                  'What unlocks once Skin Atelier knows your skin',
+                  'Apa yang terbuka selepas Skin Atelier kenali kulit anda',
                 ),
                 style: const TextStyle(
                   fontSize: 14.2,
@@ -203,8 +203,8 @@ class ProfileUnlockGate extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 context.tr(
-                  'SkinAI needs your skin type, sensitivity, and triggers before checking products or building routines.',
-                  'SkinAI perlu tahu jenis kulit, sensitiviti, dan bahan pencetus anda sebelum menyemak produk atau membina rutin.',
+                  'Skin Atelier needs your skin type, sensitivity, and triggers before checking products or building routines.',
+                  'Skin Atelier perlu tahu jenis kulit, sensitiviti, dan bahan pencetus anda sebelum menyemak produk atau membina rutin.',
                 ),
                 style: const TextStyle(
                   fontSize: 12.2,

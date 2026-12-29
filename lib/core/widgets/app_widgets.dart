@@ -503,7 +503,7 @@ class _BotanicalBokehPainter extends CustomPainter {
   bool shouldRepaint(covariant _BotanicalBokehPainter old) => false;
 }
 
-/// Minimalist Verdikt-style bracketed `[S]` SkinAI monogram emblem.
+/// Minimalist Verdikt-style bracketed `[S]` Skin Atelier monogram emblem.
 class VerdiktBracketMark extends StatelessWidget {
   final double size;
   final Color color;

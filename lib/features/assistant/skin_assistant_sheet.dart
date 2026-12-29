@@ -28,7 +28,7 @@ class _ChatMsg {
 }
 
 /// Interactive Guardrailed Bilingual Multi-Turn AI Skincare Advisor Bottom Sheet.
-/// Powered by SkinAI's curated 36-topic Skincare Knowledge Base + 356 Watsons MY
+/// Powered by Skin Atelier's curated 36-topic Skincare Knowledge Base + 356 Watsons MY
 /// product catalogue & INCI safety engine (zero developer API setup needed).
 class SkinAssistantSheet extends StatefulWidget {
   const SkinAssistantSheet({super.key});
@@ -104,8 +104,8 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
         _ChatMsg(
           isUser: false,
           text: isMalay
-              ? 'Hai$name. Saya Penasihat Skincare SkinAI. Anda boleh bertanya tentang penjagaan kulit (berminyak, kering, jerawat, kusam), semak ramuan INCI, susunan rutin, atau cadangan produk Watsons Malaysia mengikut bajet RM.'
-              : 'Hi$name. I am your SkinAI Skincare Advisor. Ask me about daily care for oily, dry, acne-prone, or sensitive skin, INCI ingredients, routine order, or Watsons Malaysia picks within your RM budget.',
+              ? 'Hai$name. Saya Penasihat Skincare Skin Atelier. Anda boleh bertanya tentang penjagaan kulit (berminyak, kering, jerawat, kusam), semak ramuan INCI, susunan rutin, atau cadangan produk Watsons Malaysia mengikut bajet RM.'
+              : 'Hi$name. I am your Skin Atelier Skincare Advisor. Ask me about daily care for oily, dry, acne-prone, or sensitive skin, INCI ingredients, routine order, or Watsons Malaysia picks within your RM budget.',
           chips: isMalay
               ? [
                   'Cara jaga kulit berminyak',
@@ -284,8 +284,8 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
                         children: [
                           Text(
                             context.tr(
-                              'SkinAI Advisor',
-                              'Penasihat SkinAI',
+                              'Skin Atelier Advisor',
+                              'Penasihat Skin Atelier',
                             ),
                             style: AppTheme.editorial(21, color: _inkDark),
                           ),
