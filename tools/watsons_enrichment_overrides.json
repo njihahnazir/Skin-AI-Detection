@@ -1,0 +1,152 @@
+{
+  "version": "1.0",
+  "verified_date": "2026-12-30",
+  "description": "Verified official INCI lists and description corrections for the 24 zero-ingredient products and 1 mismatched description found in Dataset_Product_Watsons_CLEAN_FINAL.xlsx.",
+  "overrides": [
+    {
+      "brand": "SKINTIFIC",
+      "name": "SKINTIFIC Damask Rose Brightening Whipped Cream Cleanser 120g",
+      "source": "Watsons MY / Alpro Pharmacy MY",
+      "fullIngredients": "Aqua, Glycerin, Palmitic Acid, Stearic Acid, Myristic Acid, Potassium Hydroxide, PEG-8, Lauric Acid, Niacinamide, Potassium Cocoate, Sodium Cocoyl Glycinate, Glyceryl Hydroxystearate, Sodium Methyl Lauroyl Taurate, Hydroxystearic Acid, Phenoxyethanol, Sodium Chloride, PEG-6, Rosa Damascena Flower Water, Vitis Vinifera Seed Extract, Collagen, Beta-Glucan, PPG-24-Glycereth-24, Polyquaternium-7, PEG/PPG-25/30 Copolymer, Butylene Glycol, Propylene Glycol, Lauryl Hydroxysultaine, Polyquaternium-43, Castoryl Maleate, Disodium EDTA, 1,2-Hexanediol, Polysorbate 80, Hydroxyacetophenone, Ethylhexylglycerin, Caprylyl Glycol, Caprylhydroxamic Acid, CI 19140, CI 77266, CI 42090, Parfum"
+    },
+    {
+      "brand": "SKINTIFIC",
+      "name": "SKINTIFIC Sensitive Soothe Cleanser 120ml",
+      "source": "INCIDecoder / Alpro Pharmacy MY",
+      "fullIngredients": "Aqua, Sodium Cocoyl Glycinate, Sodium Lauroamphoacetate, Acrylates/Steareth-20 Methacrylate Crosspolymer, Potassium Laureth Phosphate, Cocamidopropyl Betaine, Sodium Cocoyl Amino Acids, Sodium Chloride, Phenoxyethanol, Glycerin, Sodium Citrate, Polyquaternium-7, Hydroxyacetophenone, Citric Acid, Glyceryl Glucoside, Bisabolol, Betaine, Ethylhexylglycerin, Dipotassium Glycyrrhizate, Sodium Methyltaurate, Sodium Sarcosinate, Disodium EDTA, Sodium Benzoate"
+    },
+    {
+      "brand": "SKINTIFIC",
+      "name": "SKINTIFIC Radiance Booster Serum Spray 100ml",
+      "source": "Watsons MY",
+      "fullIngredients": "Bifida Ferment Filtrate, Lactobacillus Ferment, Isododecane, Butylene Glycol, Diphenylsiloxy Phenyl Trimethicone, Glycerin, Squalane, PEG/PPG/Polybutylene Glycol-8/5/3 Glycerin, Niacinamide, Centella Asiatica Leaf Extract, Olea Europaea Leaf Extract, Polyglycerin-10, Aqua, 1,2-Hexanediol, Thermus Thermophilus Ferment, Ectoin, Panthenol, Hydroxyacetophenone, Sodium Chloride, Sodium Hyaluronate, Hippophae Rhamnoides Fruit Oil, Aroma, Hexylene Glycol, Saccharide Isomerate, Caprylhydroxamic Acid, Citric Acid, Sodium Citrate"
+    },
+    {
+      "brand": "Simple",
+      "name": "Kind to Skin Cleansing Facial Wipes 7's",
+      "source": "Simple Official / INCIDecoder",
+      "fullIngredients": "Aqua, Cetearyl Isononanoate, Benzoic Acid, Ceteareth-12, Ceteareth-20, Cetearyl Alcohol, Citric Acid, Dehydroacetic Acid, Disodium EDTA, Glycerin, Glyceryl Stearate, Panthenol, Pantolactone, Phenoxyethanol, Sodium Citrate, Tocopheryl Acetate"
+    },
+    {
+      "brand": "Simple",
+      "name": "Micellar Cleansing Water 200ml",
+      "source": "Simple Official / INCIDecoder",
+      "fullIngredients": "Aqua, Hexylene Glycol, Glycerin, Niacinamide, Panthenol, Chamomilla Recutita Flower Extract, PEG-6 Caprylic/Capric Glycerides, Pantolactone, Cetrimonium Chloride, Tetrasodium EDTA, Citric Acid, Potassium Chloride, Sodium Ascorbyl Phosphate, Sodium Chloride, Phenoxyethanol"
+    },
+    {
+      "brand": "Simple",
+      "name": "Micellar Cleansing Wipes 25's",
+      "source": "Simple Official / Unilever",
+      "fullIngredients": "Aqua, Cetearyl Isononanoate, Benzoic Acid, Ceteareth-12, Ceteareth-20, Cetearyl Alcohol, Citric Acid, Dehydroacetic Acid, Disodium EDTA, Glycerin, Glyceryl Stearate, Panthenol, Pantolactone, Phenoxyethanol, Sodium Citrate, Tocopheryl Acetate"
+    },
+    {
+      "brand": "Alia",
+      "name": "HYA Water Boost Sun Essence SPF50 50ml",
+      "source": "Watsons MY / Alia Official MY",
+      "fullIngredients": "Aqua, C12-15 Alkyl Benzoate, Ethylhexyl Salicylate, Phenylbenzimidazole Sulfonic Acid, Isopropyl Myristate, Ethylhexyl Triazone, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Titanium Dioxide, Zinc Oxide, Ammonium Acryloyldimethyltaurate/VP Copolymer, Phenoxyethanol, Triethoxycaprylylsilane, Tocopherol, Sodium Polyacrylate, Parfum, Ethylhexylglycerin, Butylene Glycol, Glycerin, Sodium Hyaluronate, Nigella Sativa Seed Extract, Royal Jelly Extract, Potassium Sorbate, Sodium Benzoate, Citric Acid, Citronellol, Limonene, Hexyl Cinnamal, Linalool"
+    },
+    {
+      "brand": "Alia",
+      "name": "HYA Water Boost Sun Milk SPF50 30ml",
+      "source": "Watsons MY / Alia Official MY",
+      "fullIngredients": "Aqua, Isododecane, Dicaprylyl Carbonate, Ethylhexyl Salicylate, Phenylbenzimidazole Sulfonic Acid, Ethylhexyl Triazone, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Silica, Cetyl PEG/PPG-10/1 Dimethicone, Titanium Dioxide, Zinc Oxide, Zea Mays Starch, Phenoxyethanol, Triethoxycaprylylsilane, Sodium Chloride, Propanediol, Tocopherol, Parfum, Ethylhexylglycerin, Butylene Glycol, Hydrangea Macrophylla Leaf Extract, Glycerin, Nigella Sativa Seed Extract, Sodium Hyaluronate, 1,2-Hexanediol, Glycine Soja Oil, Oryza Sativa Germ Extract, Citronellol, Limonene, Hexyl Cinnamal, Linalool"
+    },
+    {
+      "brand": "Biore",
+      "name": "Cleansing Oil In Cotton Wipes Travel Pack 10's",
+      "source": "Guardian MY / Sasa MY",
+      "fullIngredients": "Aqua, Isododecane, Butylene Glycol, PPG-9 Diglyceryl Ether, Phenoxyethanol, Methylparaben, Sodium Stearoxy PG-Hydroxyethylcellulose Sulfonate, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, PEG-12 Laurate, Parfum, Potassium Hydroxide, Sodium Hyaluronate, Tocopherol"
+    },
+    {
+      "brand": "Biore",
+      "name": "Mild Cleansing Liquid 230ml",
+      "source": "Watsons / Kao Biore Official",
+      "fullIngredients": "Aqua, Glycerin, Butylene Glycol, PEG-12 Laurate, Paraffinum Liquidum, Polyglyceryl-2 Isostearate, Isononyl Isononanoate, Decyl Glucoside, Sorbeth-30 Tetraoleate, PPG-9 Diglyceryl Ether, Parfum, Alcohol, Tocopherol"
+    },
+    {
+      "brand": "Biore",
+      "name": "Cleansing Strips Pore Pack Black 10's",
+      "source": "Guardian MY / INCIDecoder",
+      "fullIngredients": "Polyquaternium-37, Silica, Aqua, Glycerin, Polysilicone-13, PEG-12 Dimethicone, Menthol, Charcoal Powder, Styrene/Stearyl Methacrylate Crosspolymer, Tocopherol, Methylparaben, CI 77499"
+    },
+    {
+      "brand": "Biore",
+      "name": "Cleansing Strips Pore Pack T-Zone 10's",
+      "source": "Guardian MY / Kao Biore Official",
+      "fullIngredients": "Polyquaternium-37, Silica, Aqua, Glycerin, Polysilicone-13, PEG-12 Dimethicone, Titanium Dioxide, Hamamelis Virginiana Extract, Butylene Glycol, Stearyl Glycyrrhetinate, Aluminum Hydroxide, Methylparaben"
+    },
+    {
+      "brand": "Biore",
+      "name": "UV Perfect Face Milk SPF50+ Daily Sunscreen 30ml",
+      "source": "INCIDecoder / Kao Biore Official",
+      "fullIngredients": "Cyclopentasiloxane, Zinc Oxide, Alcohol, Aqua, Ethylhexyl Methoxycinnamate, Dimethicone, Hydrogenated Polyisobutene, Lauryl Methacrylate/Sodium Methacrylate Crosspolymer, Isopropyl Palmitate, Titanium Dioxide, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Polymethylsilsesquioxane, Talc, Glycerin, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, PEG-12 Dimethicone, Triethoxycaprylylsilane, Polysilicone-9, PEG-3 Dimethicone, Vinyl Dimethicone/Methicone Silsesquioxane Crosspolymer, Aluminum Hydroxide, Dimethicone/Vinyl Dimethicone Crosspolymer, Stearic Acid, PEG-32, Styrene/Stearyl Methacrylate Crosspolymer, Methicone, BHT, Sodium Hyaluronate, Phenoxyethanol"
+    },
+    {
+      "brand": "Biore",
+      "name": "UV Perfect Milk SPF50+ Daily Sunscreen 40ml",
+      "source": "INCIDecoder / Kao Biore Official",
+      "fullIngredients": "Cyclopentasiloxane, Zinc Oxide, Alcohol, Aqua, Ethylhexyl Methoxycinnamate, Lauryl Methacrylate/Sodium Methacrylate Crosspolymer, Dimethicone, Hydrogenated Polyisobutene, Isopropyl Palmitate, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Talc, Neopentyl Glycol Dicaprate, Titanium Dioxide, Glycerin, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, PEG-12 Dimethicone, Triethoxycaprylylsilane, PEG-3 Dimethicone, Polysilicone-9, Vinyl Dimethicone/Methicone Silsesquioxane Crosspolymer, Polymethylsilsesquioxane, Aluminum Hydroxide, Stearic Acid, Methicone, BHT, Sodium Hyaluronate, Phenoxyethanol, Parfum"
+    },
+    {
+      "brand": "Cetaphil",
+      "name": "Sun SPF50 Light Gel Sunscreen For Face & Body 50ml",
+      "source": "INCIDecoder / Cetaphil Official",
+      "fullIngredients": "Aqua, Ethylhexyl Methoxycinnamate, Alcohol, C12-15 Alkyl Benzoate, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Dibutyl Adipate, Titanium Dioxide, Dimethicone, VP/Eicosene Copolymer, Cyclodextrin, Ethylhexyl Triazone, Methylene Bis-Benzotriazolyl Tetramethylbutylphenol, Tocopherol, Polyglyceryl-2 Dipolyhydroxystearate, Silica, Decyl Glucoside, Triethanolamine, Xanthan Gum, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Trisodium Ethylenediamine Disuccinate, Lauryl Glucoside, BHT, Propylene Glycol"
+    },
+    {
+      "brand": "Eucerin",
+      "name": "Ultra Sensitive Repair Essence Mask 5s",
+      "source": "INCIDecoder / Eucerin Official",
+      "fullIngredients": "Aqua, Butylene Glycol, Glycerin, Dipropylene Glycol, Panthenol, 4-t-Butylcyclohexanol, Hyaluronic Acid, Hydrolyzed Hyaluronic Acid, Arginine, Allantoin, 1,2-Hexanediol, Propanediol, Polysorbate 20, Polysorbate 60, Sodium Hyaluronate, Hydroxyacetophenone, Pentylene Glycol, Carbomer, Ethylhexylglycerin, Hydroxyethylcellulose, Sodium Phosphate, Centella Asiatica Extract, Centella Asiatica Leaf Extract, Centella Asiatica Root Extract, Pinus Pinaster Bark Extract, Asiatic Acid, Asiaticoside, Madecassic Acid, Madecassoside, Disodium Phosphate, Disodium EDTA"
+    },
+    {
+      "brand": "Garnier",
+      "name": "Bright Complete Serum 8ml",
+      "source": "INCIDecoder / Watsons MY",
+      "fullIngredients": "Aqua, Glycerin, Alcohol Denat., Dipropylene Glycol, Butylene Glycol, Niacinamide, PEG/PPG/Polybutylene Glycol-8/5/3 Glycerin, Hydroxyethylpiperazine Ethane Sulfonic Acid, Bis-PEG-18 Methyl Ether Dimethyl Silane, Isononyl Isononanoate, 3-O-Ethyl Ascorbic Acid, Ammonium Polyacryloyldimethyl Taurate, Salicylic Acid, Phenylethyl Resorcinol, Hydrogenated Lecithin, Citric Acid, Xanthan Gum, Parfum, Sodium Citrate, Sodium Hyaluronate, Adenosine, Tocopheryl Acetate, Citrus Limon Fruit Extract, Trisodium Ethylenediamine Disuccinate, Ananas Sativus Fruit Extract, Oxothiazolidinecarboxylic Acid, Silica, Linalool, Limonene, Tocopherol, Geraniol"
+    },
+    {
+      "brand": "Himalaya",
+      "name": "Gentle Exfoliating Daily Face Wash 100ml",
+      "source": "INCIDecoder / INCI Beauty",
+      "fullIngredients": "Aqua, Ammonium Lauryl Sulfate, Cocamidopropyl Betaine, Microcrystalline Cellulose, Glycerin, Sodium Cocoyl Glutamate, Disodium Cocoyl Glutamate, Aloe Barbadensis Leaf Extract, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Citrus Limon Peel Extract, Melia Azadirachta Leaf Extract, Sodium Hydroxide, Parfum, Phenoxyethanol, Prunus Armeniaca Seed Powder, Lens Culinaris Seed Extract, Citric Acid, Disodium EDTA, Tocopheryl Acetate, Sodium Metabisulfite, Copernicia Cerifera Wax, CI 73360"
+    },
+    {
+      "brand": "Himalaya",
+      "name": "Oil Control Lemon Face Wash 150ml",
+      "source": "INCIDecoder / INCI Beauty",
+      "fullIngredients": "Aqua, Ammonium Lauryl Sulfate, Citrus Limon Peel Extract, Cocamidopropyl Betaine, Sodium Cocoyl Glutamate, Disodium Cocoyl Glutamate, Glycerin, Mel, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Parfum, Phenoxyethanol, Sodium Hydroxide, Hydrogenated Jojoba Oil, Citric Acid, Sodium Metabisulfite, Disodium EDTA"
+    },
+    {
+      "brand": "Himalaya",
+      "name": "Gentle Exfoliating Apricot Scrub 150ml",
+      "source": "Himalaya Official / INCI Beauty",
+      "fullIngredients": "Aqua, Stearic Acid, Caprylic/Capric Triglyceride, Cetyl Alcohol, Juglans Regia Shell Powder, Prunus Armeniaca Seed Powder, Sorbitan Stearate, Triticum Vulgare Germ Oil, Pyrus Malus Fruit Extract, Phenoxyethanol, Carbomer, Parfum, Sodium Hydroxide, Benzyl Alcohol, Sucrose Cocoate, Ethylhexylglycerin, Tocopheryl Acetate, Disodium EDTA, Hexyl Cinnamal, Linalool, Limonene"
+    },
+    {
+      "brand": "Himalaya",
+      "name": "Clear Complexion Brightening Day Cream 50ml",
+      "source": "INCIDecoder / Watsons MY",
+      "fullIngredients": "Aqua, Caprylic/Capric Triglyceride, Isopropyl Myristate, Glycerin, Cetearyl Alcohol, Cetyl Alcohol, Cetearyl Ethylhexanoate, Glyceryl Stearate, Ricinus Communis Seed Oil, Hydrogenated Castor Oil, Sorbitan Stearate, Sucrose Cocoate, Titanium Dioxide, Phenoxyethanol, Sodium Cetearyl Sulfate, Parfum, Sodium Benzoate, Carbomer, Glycyrrhiza Glabra Root Extract, Hedychium Spicatum Extract, Alpinia Galanga Rhizome Extract, Ethylhexylglycerin, Vateria Indica Bark Extract, Disodium EDTA, Tocopheryl Acetate, Sodium Hydroxide, Bombax Malabaricum Flower Extract, Rheum Emodi Root Extract, CI 14700"
+    },
+    {
+      "brand": "Men's Biore",
+      "name": "Men's Double Scrub Oil Clear 100g Face Wash",
+      "source": "Kao Official / Guardian MY / Watsons MY",
+      "description": "Men's Biore Double Scrub Oil Clear Facial Foam is formulated with Japan Million-Scrub Technology and Black Tea extract to flush out deep-seated excess oil, unclog pores, and exfoliate dull skin cells for a clean, matte, shine-free finish.",
+      "fullIngredients": "Aqua, Glycerin, Sorbitol, Stearic Acid, Palmitic Acid, Dipropylene Glycol, Behenic Acid, Ethoxydiglycol, Myristic Acid, Potassium Hydroxide, Lauric Acid, Cellulose, Zea Mays Starch, Parfum, Menthol, Magnesium Potassium Fluorosilicate, Sodium MA/Vinyl Alcohol Copolymer, Disodium EDTA, Etidronic Acid, Polyquaternium-7, Alcohol, Camellia Sinensis Leaf Extract, Arginine, Bentonite, Betaine, Methylparaben, Propylparaben, CI 11680, CI 74160, CI 77120, CI 77499"
+    },
+    {
+      "brand": "Men's Biore",
+      "name": "Men's Pore Pack Black Strip 10'S",
+      "source": "Guardian MY / Kao Official",
+      "fullIngredients": "Polyquaternium-37, Silica, Aqua, Glycerin, Polysilicone-13, PEG-12 Dimethicone, Menthol, Charcoal Powder, Styrene/Stearyl Methacrylate Crosspolymer, Tocopherol, Methylparaben, CI 77499"
+    },
+    {
+      "brand": "Wardah",
+      "name": "EyeXpert Eye Makeup Remover 100ml",
+      "source": "Guardian MY / Wardah Official",
+      "fullIngredients": "Aqua, Cyclomethicone, Isohexadecane, Paraffinum Liquidum, Sodium Chloride, Phenoxyethanol, Ethylhexylglycerin, Disodium EDTA, Decyl Glucoside, Benzalkonium Chloride, PEG-40 Hydrogenated Castor Oil, Trideceth-9, Polysorbate 20, CI 61565, CI 42090"
+    }
+  ]
+}

@@ -217,12 +217,12 @@ class _RetailerCatalogueSheetState extends State<RetailerCatalogueSheet> {
                         ),
                       )
                     else ...[
-                      // Option 1: Watsons Malaysia (Default 356)
+                      // Option 1: Watsons Malaysia (Default Catalogue)
                       _catalogueOptionCard(
                         title: 'Watsons Malaysia',
                         subtitle: context.tr(
-                          '356 facial products · Default retail dataset',
-                          '356 produk muka · Set data runcit asal',
+                          '1,162 facial products · Default retail dataset',
+                          '1,162 produk muka · Set data runcit asal',
                         ),
                         icon: Icons.storefront_rounded,
                         selected:

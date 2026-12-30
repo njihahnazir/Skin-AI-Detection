@@ -291,8 +291,8 @@ class _SkinAssistantSheetState extends State<SkinAssistantSheet> {
                           ),
                           Text(
                             context.tr(
-                              '356 Watsons MY products · INCI guidance',
-                              '356 produk Watsons MY · panduan INCI',
+                              '${_products.isNotEmpty ? _products.length : 1162} Watsons MY products · INCI guidance',
+                              '${_products.isNotEmpty ? _products.length : 1162} produk Watsons MY · panduan INCI',
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

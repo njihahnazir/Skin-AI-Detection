@@ -417,8 +417,8 @@ class _BottleScannerScreenState extends State<BottleScannerScreen> {
                                 ms: 'Mengesan alergi peribadi, pewangi, alkohol pengering & amaran umur (<18)',
                               ),
                               (
-                                en: 'Works for bottles inside or outside the 356 Watsons catalogue',
-                                ms: 'Berfungsi untuk botol di dalam atau di luar 356 katalog Watsons',
+                                en: 'Works for bottles inside or outside our Watsons MY catalogue',
+                                ms: 'Berfungsi untuk botol di dalam atau di luar katalog Watsons MY kami',
                               ),
                               (
                                 en: 'Suggests gentler alternatives from our catalogue when a bottle clashes',

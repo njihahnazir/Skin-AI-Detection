@@ -871,8 +871,8 @@ class DiscoverScreenState extends State<DiscoverScreen> {
                                   const SizedBox(height: 6),
                                   Text(
                                     context.tr(
-                                      '"${groupedSearch.query}" isn\'t in our 356-product Watsons Malaysia list yet. Try another brand, ingredient, or ask SkinBot for safe alternatives.',
-                                      '"${groupedSearch.query}" belum tersenarai dalam katalog 356 produk Watsons Malaysia kami. Cuba jenama atau ramuan lain, atau tanya SkinBot untuk alternatif.',
+                                      '"${groupedSearch.query}" isn\'t in our ${data.allScoredProducts.length}-product Watsons Malaysia list yet. Try another brand, ingredient, or ask SkinBot for safe alternatives.',
+                                      '"${groupedSearch.query}" belum tersenarai dalam katalog ${data.allScoredProducts.length} produk Watsons Malaysia kami. Cuba jenama atau ramuan lain, atau tanya SkinBot untuk alternatif.',
                                     ),
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(

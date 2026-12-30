@@ -56,8 +56,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           icon: Icons.auto_fix_high_rounded,
           title: context.tr('Buy what actually fits', 'Pilih yang betul-betul sesuai'),
           body: context.tr(
-            'Compare 356 Watsons Malaysia products, read every ingredient in plain language, and log your daily routine.',
-            'Bandingkan 356 produk Watsons Malaysia, semak ramuan dengan bahasa mudah, dan rekod rutin harian anda.',
+            'Compare 1,160+ Watsons Malaysia products, read every ingredient in plain language, and log your daily routine.',
+            'Bandingkan 1,160+ produk Watsons Malaysia, semak ramuan dengan bahasa mudah, dan rekod rutin harian anda.',
           ),
         ),
       ];

@@ -68,7 +68,7 @@ class BottleMatchOutcome {
 
 /// Pure-Dart smart classifier for Bottle Scanner OCR text:
 /// - Auto-detects back-of-bottle INCI ingredient lists (works for ANY bottle worldwide!)
-/// - Auto-matches front-of-bottle brand/product names against the active 356 catalogue
+/// - Auto-matches front-of-bottle brand/product names against the active catalogue
 /// - Politely detects outside-catalogue front labels and unreadable/blurry shots
 class BottleMatchHelper {
   static const Set<String> _inciAnchorKeywords = {
@@ -130,6 +130,58 @@ class BottleMatchHelper {
     'fl',
     'oz',
   };
+
+  static const Set<String> _genericCategoryWords = {
+    'cream',
+    'gel',
+    'lotion',
+    'serum',
+    'toner',
+    'cleanser',
+    'wash',
+    'mask',
+    'water',
+    'oil',
+    'foam',
+    'essence',
+    'sunscreen',
+    'moisturiser',
+    'moisturizer',
+    'balm',
+    'mist',
+    'scrub',
+    'wipes',
+    'pads',
+    'strip',
+    'strips',
+    'pack',
+    'daily',
+    'gentle',
+    'hydrating',
+    'soothing',
+    'brightening',
+    'repair',
+    'barrier',
+    'relief',
+    'mild',
+    'deep',
+    'clean',
+    'cleansing',
+    'moisture',
+    'day',
+    'night',
+  };
+
+  static final RegExp _sizeTokenRegex =
+      RegExp(r'^\d+(?:\.\d+)?(?:ml|g|mg|oz|l|s|pcs|sheets|pads)$');
+
+  static bool _isDistinctiveToken(String token) {
+    if (token.length < 3) return false;
+    if (_stopWords.contains(token)) return false;
+    if (_genericCategoryWords.contains(token)) return false;
+    if (_sizeTokenRegex.hasMatch(token)) return false;
+    return true;
+  }
 
   /// Quick on-device brightness & contrast pre-check (`<40ms`).
   static BottleImageQuality assessImageQuality(Uint8List bytes) {
@@ -221,34 +273,45 @@ class BottleMatchHelper {
       final nameTokens = _tokenize(p.name);
 
       var score = 0.0;
+      var brandMatched = false;
 
       // Exact brand phrase match is a strong signal
       if (brandLower.length >= 3 && lower.contains(brandLower)) {
         score += 4.5;
+        brandMatched = true;
       } else {
         for (final bt in brandTokens) {
-          if (ocrTokens.contains(bt)) score += 2.2;
+          if (bt.length >= 3 && !_stopWords.contains(bt) && ocrTokens.contains(bt)) {
+            score += 2.2;
+            brandMatched = true;
+          }
         }
       }
 
       // Specific product name tokens
       var nameHits = 0;
+      var distinctiveExactHits = 0;
       for (final nt in nameTokens) {
-        if (nt.length < 3 || _stopWords.contains(nt)) continue;
+        if (nt.length < 3 || _stopWords.contains(nt) || _sizeTokenRegex.hasMatch(nt)) {
+          continue;
+        }
         if (ocrTokens.contains(nt)) {
           nameHits++;
-          score += 1.6;
-        } else if (ocrTokens.any((ot) =>
-            ot.length >= 4 &&
-            nt.length >= 4 &&
-            (ot.contains(nt) || nt.contains(ot)))) {
+          score += _isDistinctiveToken(nt) ? 1.8 : 0.9;
+          if (_isDistinctiveToken(nt)) distinctiveExactHits++;
+        } else if (brandMatched &&
+            ocrTokens.any((ot) =>
+                ot.length >= 4 &&
+                nt.length >= 4 &&
+                (ot.contains(nt) || nt.contains(ot)))) {
           nameHits++;
           score += 1.0;
         }
       }
 
-      // Must match either brand + at least 1 distinctive product word, or >= 2 strong product words
-      if ((score >= 5.5 && nameHits >= 1) || nameHits >= 3) {
+      // Must match either brand + at least 1 product word, or >= 3 distinctive exact product words
+      if ((brandMatched && score >= 5.4 && nameHits >= 1) ||
+          distinctiveExactHits >= 3) {
         scored.add((product: p, score: score));
       }
     }

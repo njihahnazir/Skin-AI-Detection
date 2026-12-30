@@ -429,8 +429,8 @@ class _RoutineCalendarScreenState extends State<RoutineCalendarScreen> {
                         Tab(
                           height: 36,
                           text: context.tr(
-                            'Watsons MY (356)',
-                            'Katalog Watsons',
+                            'Watsons MY (${_catalog.length})',
+                            'Katalog Watsons (${_catalog.length})',
                           ),
                         ),
                         Tab(

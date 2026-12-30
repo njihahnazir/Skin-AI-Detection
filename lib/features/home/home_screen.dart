@@ -407,7 +407,7 @@ class HomeScreenState extends State<HomeScreen> {
                         Navigator.pop(ctx);
                         widget.onDiscoverTap();
                       },
-                      child: Text(context.tr('All 356 Items', 'Semua 356')),
+                      child: Text(context.tr('Browse All', 'Lihat Semua')),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -675,7 +675,7 @@ class HomeScreenState extends State<HomeScreen> {
                       context,
                       quizSkinType: quizSkinType,
                       scan: scan,
-                      totalProducts: data?.totalProducts ?? 356,
+                      totalProducts: data?.totalProducts ?? 1162,
                       retailerName: data?.retailerName ?? 'Watsons Malaysia',
                     ),
                   ),
@@ -879,8 +879,8 @@ class HomeScreenState extends State<HomeScreen> {
                                 onTap: widget.onDiscoverTap,
                                 child: Text(
                                   context.tr(
-                                    'All ${data?.totalProducts ?? 356}',
-                                    'Semua ${data?.totalProducts ?? 356}',
+                                    'All ${data?.totalProducts ?? 1162}',
+                                    'Semua ${data?.totalProducts ?? 1162}',
                                   ),
                                   style: const TextStyle(
                                     fontSize: 12.5,
@@ -1005,8 +1005,8 @@ class HomeScreenState extends State<HomeScreen> {
                               children: [
                                 Text(
                                   context.tr(
-                                    'Browse all ${data?.totalProducts ?? 356} products',
-                                    'Lihat semua ${data?.totalProducts ?? 356} produk',
+                                    'Browse all ${data?.totalProducts ?? 1162} products',
+                                    'Lihat semua ${data?.totalProducts ?? 1162} produk',
                                   ),
                                   style: const TextStyle(
                                     fontSize: 13,
@@ -1436,8 +1436,8 @@ class HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 5),
             Text(
               context.tr(
-                '"${res.query}" isn\'t in our 356-product Watsons Malaysia list yet. Try another brand or ingredient, or ask SkinBot for an alternative.',
-                '"${res.query}" tiada dalam senarai 356 produk Watsons Malaysia kami buat masa ini. Cuba jenama atau ramuan lain, atau tanya SkinBot untuk alternatif.',
+                '"${res.query}" isn\'t in our Watsons Malaysia catalogue yet. Try another brand or ingredient, or ask SkinBot for an alternative.',
+                '"${res.query}" tiada dalam katalog Watsons Malaysia kami buat masa ini. Cuba jenama atau ramuan lain, atau tanya SkinBot untuk alternatif.',
               ),
               textAlign: TextAlign.center,
               style: const TextStyle(
