@@ -662,10 +662,10 @@ void main() {
       expect(customItems.first.ingredients.length, greaterThanOrEqualTo(5));
       expect(customInfo.retailerName, 'My Skincare Store');
 
-      // 3. Restore default Watsons Malaysia catalogue (356 products)
+      // 3. Restore default Watsons Malaysia catalogue (1,162 facial products)
       await ProductDataService.useWatsonsDefault();
       final restored = await service.loadProducts();
-      expect(restored.length, greaterThanOrEqualTo(350));
+      expect(restored.length, greaterThanOrEqualTo(1100));
     });
   });
 
@@ -859,6 +859,35 @@ void main() {
         },
       );
       expect(ranked.first.id, 'p_safe');
+    });
+  });
+
+  group('Skin Atelier v4.8 — Expanded 1,162 Catalogue & Full Brand Alignment', () {
+    test('SkinBot dynamically matches newly added brands (COSRX & Beauty of Joseon)', () async {
+      SharedPreferences.setMockInitialValues({});
+      await SkinAssistantService.ensureKnowledgeBaseLoaded();
+      final products = await ProductDataService().loadProducts();
+      expect(products.length, greaterThanOrEqualTo(1160));
+
+      final cosrxReply = SkinAssistantService.respond(
+        query: 'recommend COSRX serum for oily skin',
+        products: products,
+        answers: const {'skinType': 'Oily', 'concerns': ['Acne']},
+        isMalay: false,
+      );
+      expect(cosrxReply.isGuardrailRefusal, isFalse);
+      expect(cosrxReply.text.toUpperCase(), contains('COSRX'));
+      expect(cosrxReply.text, contains('1. '));
+
+      final bojReply = SkinAssistantService.respond(
+        query: 'ada sunscreen beauty of joseon tak',
+        products: products,
+        answers: const {'skinType': 'Combination'},
+        isMalay: true,
+      );
+      expect(bojReply.isGuardrailRefusal, isFalse);
+      expect(bojReply.text.toUpperCase(), contains('BEAUTY OF JOSEON'));
+      expect(bojReply.text, contains('1. '));
     });
   });
 }

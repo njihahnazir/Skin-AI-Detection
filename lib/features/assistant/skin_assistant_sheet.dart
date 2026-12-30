@@ -28,7 +28,7 @@ class _ChatMsg {
 }
 
 /// Interactive Guardrailed Bilingual Multi-Turn AI Skincare Advisor Bottom Sheet.
-/// Powered by Skin Atelier's curated 36-topic Skincare Knowledge Base + 356 Watsons MY
+/// Powered by Skin Atelier's curated 36-topic Skincare Knowledge Base + 1,162 Watsons MY
 /// product catalogue & INCI safety engine (zero developer API setup needed).
 class SkinAssistantSheet extends StatefulWidget {
   const SkinAssistantSheet({super.key});

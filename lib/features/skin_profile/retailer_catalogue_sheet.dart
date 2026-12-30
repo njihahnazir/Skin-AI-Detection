@@ -9,7 +9,7 @@ import '../../services/product_data_service.dart';
 
 /// Module 2b: Replaceable Retailer Catalogue (B2B Commercialization Demo).
 /// Lets skincare retailers or workshop panelists swap between the default
-/// Watsons Malaysia catalogue (356 products), a built-in local partner demo
+/// Watsons Malaysia catalogue (1,162 products), a built-in local partner demo
 /// boutique (12 products), or paste their own custom JSON catalogue live.
 class RetailerCatalogueSheet extends StatefulWidget {
   const RetailerCatalogueSheet({super.key});

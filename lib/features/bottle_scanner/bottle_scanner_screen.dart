@@ -20,7 +20,7 @@ import '../questionnaire/questionnaire_data.dart';
 /// Smart Dual-Mode Bottle Scanner (Web Tesseract.js + Android ML Kit OCR):
 /// - Locked behind ProfileUnlockGate until user completes their Skin Quiz so
 ///   every warning is tailored to their actual skin profile & triggers.
-/// - Scans FRONT of bottle -> fuzzy matches active 356+ catalogue (RM price,
+/// - Scans FRONT of bottle -> fuzzy matches active 1,162+ catalogue (RM price,
 ///   full INCI & 1-tap ProductDetailScreen).
 /// - Scans BACK of bottle ("Ingredients:") -> works for ANY bottle worldwide!
 /// - Supports custom Personal Avoid / Allergies (`+ Add`), proactive photo tips,

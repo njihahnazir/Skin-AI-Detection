@@ -110,7 +110,7 @@ class _ConversationContext {
 
 /// Skin Atelier Multi-Turn Bilingual Conversational Skincare Advisor:
 /// - Backed by a curated 36-topic Bilingual Skincare Knowledge Base JSON dataset
-///   (`assets/data/skinai_knowledge_base_v1.json`) + 356 Watsons MY products.
+///   (`assets/data/skinai_knowledge_base_v1.json`) + 1,162 Watsons MY products.
 /// - Auto-detects Bahasa Melayu / Manglish vs English per message.
 /// - Maintains true multi-turn conversation memory across follow-up questions
 ///   (e.g. "pstu sya kna buat apa", "lepas tu?", "yang murah?", "kenapa?").
@@ -641,7 +641,9 @@ $catalogContext
       final lt = turn.text.toLowerCase();
       // Skip initial generic greeting bubble so it doesn't pollute context
       if (!turn.isUser &&
-          (lt.contains('penasihat skincare skinai') ||
+          (lt.contains('penasihat skincare skin atelier') ||
+              lt.contains('penasihat skincare skinai') ||
+              lt.contains("i'm your skin atelier skincare advisor") ||
               lt.contains("i'm your skinai skincare advisor"))) {
         continue;
       }
@@ -809,7 +811,7 @@ $catalogContext
     final extractedPositiveSkin = _extractSkinType(lower);
     final extractedPositiveConcerns = _extractConcerns(lower);
     final wantedCat = _extractCategory(lower);
-    final wantedBrand = _extractBrand(lower);
+    final wantedBrand = _extractBrand(lower, products);
     final maxRm = _extractMaxBudget(lower);
     final isExplicitShop = _hasAnyWord(lower, _explicitShoppingWords) || maxRm != null;
     final isEducational = _hasAnyWord(lower, _educationalIntentWords);
@@ -1242,14 +1244,37 @@ $catalogContext
     return null;
   }
 
-  static String? _extractBrand(String lower) {
-    const knownBrands = [
-      'cerave', 'la roche', 'skintific', 'medicube', 'simple', 'glad2glow',
-      'hada labo', 'the raw', 'cosmoderm', 'wardah', 'safi', 'cetaphil',
-      'eucerin',
-    ];
-    for (final b in knownBrands) {
+  static String? _extractBrand(String lower, List<Product> products) {
+    // Common Malaysian skincare brand shorthand aliases
+    const aliases = <String, String>{
+      'boj': 'beauty of joseon',
+      'lrp': 'la roche-posay',
+      'la roche': 'la roche-posay',
+      'g2g': 'glad2glow',
+      'the raw': 'the raw.',
+      'mens biore': "men's biore",
+    };
+    for (final entry in aliases.entries) {
+      if (RegExp('\\b${RegExp.escape(entry.key)}\\b').hasMatch(lower)) {
+        return entry.value;
+      }
+    }
+
+    // Dynamically match every brand in the active catalogue (longest first so
+    // "garnier men" / "men's biore" match before "garnier" / "biore")
+    final brands = products
+        .map((p) => p.brand.trim().toLowerCase())
+        .where((b) => b.length >= 3)
+        .toSet()
+        .toList()
+      ..sort((a, b) => b.length.compareTo(a.length));
+
+    for (final b in brands) {
       if (lower.contains(b)) return b;
+      final noDot = b.replaceAll('.', '').trim();
+      if (noDot.length >= 3 && noDot != b && lower.contains(noDot)) {
+        return b;
+      }
     }
     return null;
   }

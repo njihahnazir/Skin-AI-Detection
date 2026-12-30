@@ -154,7 +154,7 @@ class RoutineStepItem {
   }
 }
 
-/// Pure dermatological AM/PM sequencing engine (uses our 356-product Watsons MY
+/// Pure dermatological AM/PM sequencing engine (uses our 1,162-product Watsons MY
 /// categories + INCI active intelligence).
 class RoutineScheduler {
   /// Returns all 10 dermatological blueprint slots with `isActive: false`
@@ -317,7 +317,7 @@ class RoutineScheduler {
   }
 
   /// Automatically builds a complete AM + PM routine matched to the user's
-  /// skin profile from our 356-product Watsons MY catalogue (age-safe for <18!).
+  /// skin profile from our 1,162-product Watsons MY catalogue (age-safe for <18!).
   static List<RoutineStepItem> buildAutoRoutine({
     required List<Product> products,
     Map<String, dynamic>? answers,

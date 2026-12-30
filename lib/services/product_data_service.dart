@@ -23,7 +23,7 @@ class RetailerCatalogueInfo {
   bool get isDefaultWatsons => sourceKey == 'watsons';
 }
 
-/// Loads the active skincare product catalogue (default: Watsons Malaysia 356
+/// Loads the active skincare product catalogue (default: Watsons Malaysia 1,162
 /// products). Supports Module 2b "Replaceable Retailer Catalogue" so any
 /// skincare retailer or local brand can swap in their own JSON catalogue.
 class ProductDataService {
