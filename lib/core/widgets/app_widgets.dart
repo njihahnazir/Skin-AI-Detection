@@ -162,6 +162,7 @@ class SoftCard extends StatelessWidget {
   final Gradient? gradient;
   final double radius;
   final BoxBorder? border;
+  final bool enableBackdropBlur;
 
   const SoftCard({
     super.key,
@@ -173,6 +174,7 @@ class SoftCard extends StatelessWidget {
     this.gradient,
     this.radius = AppTheme.radiusMd,
     this.border,
+    this.enableBackdropBlur = false,
   });
 
   @override
@@ -206,12 +208,12 @@ class SoftCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         boxShadow: isDarkGradient ? AppTheme.glowShadow : AppTheme.softShadow,
       ),
-      child: (useGlass || isDarkGradient)
+      child: (enableBackdropBlur && (useGlass || isDarkGradient))
           ? ClipRRect(
               borderRadius: BorderRadius.circular(radius),
               child: BackdropFilter(
                 filter: LiquidGlassShaderEngine.buildBackdropFilter(
-                  blurSigma: 20,
+                  blurSigma: 18,
                   radius: radius,
                 ),
                 child: innerContent,
@@ -236,6 +238,7 @@ class LiquidGlassBox extends StatelessWidget {
   final BoxBorder? border;
   final List<BoxShadow>? shadows;
   final bool darkSurface;
+  final bool enableBackdropBlur;
 
   const LiquidGlassBox({
     super.key,
@@ -248,51 +251,60 @@ class LiquidGlassBox extends StatelessWidget {
     this.border,
     this.shadows,
     this.darkSurface = false,
+    this.enableBackdropBlur = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final surface = CustomPaint(
+      foregroundPainter: border == null
+          ? _GlassRimPainter(
+              radius: radius,
+              strokeWidth: 1.45,
+              darkSurface: darkSurface,
+            )
+          : null,
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          gradient: gradient ?? AppTheme.glassSurfaceGradient,
+          borderRadius: BorderRadius.circular(radius),
+          border: border,
+        ),
+        child: child,
+      ),
+    );
+
     return Container(
       margin: margin,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         boxShadow: shadows ?? AppTheme.softShadow,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final sz = constraints.hasBoundedWidth && constraints.hasBoundedHeight
-                ? Size(constraints.maxWidth, constraints.maxHeight)
-                : null;
-            return BackdropFilter(
-              filter: LiquidGlassShaderEngine.buildBackdropFilter(
-                blurSigma: blurSigma,
-                size: sz,
-                radius: radius,
+      child: enableBackdropBlur
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(radius),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final sz =
+                      constraints.hasBoundedWidth && constraints.hasBoundedHeight
+                          ? Size(constraints.maxWidth, constraints.maxHeight)
+                          : null;
+                  return BackdropFilter(
+                    filter: LiquidGlassShaderEngine.buildBackdropFilter(
+                      blurSigma: blurSigma,
+                      size: sz,
+                      radius: radius,
+                    ),
+                    child: surface,
+                  );
+                },
               ),
-              child: CustomPaint(
-                foregroundPainter: border == null
-                    ? _GlassRimPainter(
-                        radius: radius,
-                        strokeWidth: 1.45,
-                        darkSurface: darkSurface,
-                      )
-                    : null,
-                child: Container(
-                  padding: padding,
-                  decoration: BoxDecoration(
-                    gradient: gradient ?? AppTheme.glassSurfaceGradient,
-                    borderRadius: BorderRadius.circular(radius),
-                    border: border,
-                  ),
-                  child: child,
-                ),
-              ),
-            );
-          },
-        ),
-      ),
+            )
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(radius),
+              child: surface,
+            ),
     );
   }
 }

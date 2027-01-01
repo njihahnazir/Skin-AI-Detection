@@ -37,6 +37,16 @@ class ProductDataService {
   static const String sourcePartnerDemo = 'partner_demo';
   static const String sourceCustom = 'custom';
 
+  // In-memory cache so the 4.2 MB Watsons JSON (1,174+ facial products) is
+  // decoded ONCE per app session instead of re-parsing on every tab switch.
+  static List<Product>? _cachedWatsonsAll;
+  static List<Product>? _cachedWatsonsFacial;
+
+  static void clearCache() {
+    _cachedWatsonsAll = null;
+    _cachedWatsonsFacial = null;
+  }
+
   static const String sampleCustomJsonTemplate = '''{
   "retailer": "My Skincare Store",
   "products": [
@@ -210,6 +220,13 @@ class ProductDataService {
       }
     }
 
+    if (includeNonFacial && _cachedWatsonsAll != null) {
+      return _cachedWatsonsAll!;
+    }
+    if (!includeNonFacial && _cachedWatsonsFacial != null) {
+      return _cachedWatsonsFacial!;
+    }
+
     final jsonString = await rootBundle.loadString(_catalogPath);
     final decoded = jsonDecode(jsonString);
 
@@ -226,10 +243,15 @@ class ProductDataService {
       );
     }
 
-    return _parseProductList(
+    final allParsed = _parseProductList(
       rawProducts,
-      includeNonFacial: includeNonFacial,
+      includeNonFacial: true,
     );
+    _cachedWatsonsAll = List<Product>.unmodifiable(allParsed);
+    _cachedWatsonsFacial = List<Product>.unmodifiable(
+      allParsed.where((p) => p.isFacialProduct),
+    );
+    return includeNonFacial ? _cachedWatsonsAll! : _cachedWatsonsFacial!;
   }
 
   List<Product> _parseProductList(

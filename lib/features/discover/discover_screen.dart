@@ -593,14 +593,15 @@ class DiscoverScreenState extends State<DiscoverScreen> {
                 children: [
                   RefreshIndicator(
                     onRefresh: refresh,
-                    child: ListView(
-                      padding: EdgeInsets.fromLTRB(
-                        18,
-                        12,
-                        18,
-                        _compareList.isNotEmpty ? 196 : 124,
-                      ),
-                      children: [
+                    child: CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+                          sliver: SliverToBoxAdapter(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
                         // EDITORIAL HEADER
                         _buildHeader(
                           context,
@@ -843,10 +844,17 @@ class DiscoverScreenState extends State<DiscoverScreen> {
                         _buildCompactScanBanner(data.selectedScan),
 
                         const SizedBox(height: 14),
+                              ],
+                            ),
+                          ),
+                        ),
 
                         if (isSearching && groupedSearch != null) ...[
                           if (groupedSearch.isEmpty)
-                            LiquidGlassBox(
+                            SliverPadding(
+                              padding: const EdgeInsets.symmetric(horizontal: 18),
+                              sliver: SliverToBoxAdapter(
+                                child: LiquidGlassBox(
                               radius: 24,
                               blurSigma: 26,
                               padding: const EdgeInsets.all(20),
@@ -954,187 +962,264 @@ class DiscoverScreenState extends State<DiscoverScreen> {
                                   ),
                                 ],
                               ),
-                            )
+                            ),
+                            ),
+                          )
                           else ...[
-                            // SECTION 1: BRANDS & PRODUCTS STARTING WITH QUERY
+                            // SECTION 1: BRANDS & PRODUCTS STARTING WITH QUERY (LAZY)
                             if (groupedSearch
                                 .brandAndProductMatches.isNotEmpty) ...[
-                              SectionHeader(
-                                title: context.tr(
-                                  'Brands & Products (${groupedSearch.brandAndProductMatches.length})',
-                                  'Jenama & Produk (${groupedSearch.brandAndProductMatches.length})',
+                              SliverPadding(
+                                padding: const EdgeInsets.symmetric(horizontal: 18),
+                                sliver: SliverToBoxAdapter(
+                                  child: SectionHeader(
+                                    title: context.tr(
+                                      'Brands & Products (${groupedSearch.brandAndProductMatches.length})',
+                                      'Jenama & Produk (${groupedSearch.brandAndProductMatches.length})',
+                                    ),
+                                  ),
                                 ),
                               ),
-                              ...groupedSearch.brandAndProductMatches.map(
-                                (p) => _DiscoverProductCard(
-                                  product: p,
-                                  skinType: skinType,
-                                  sensitivity: sensitivity,
-                                  showMatchScore: data.hasQuestionnaire,
-                                  isInCompare:
-                                      _compareList.any((c) => c.id == p.id),
-                                  onToggleCompare: () => _toggleCompare(p),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                            ],
-                            // SECTION 2: BILINGUAL CATEGORY MATCHES
-                            if (groupedSearch.categoryMatches.isNotEmpty) ...[
-                              SectionHeader(
-                                title: context.tr(
-                                  'Category · ${groupedSearch.matchedCategoryEn} (${groupedSearch.categoryMatches.length})',
-                                  'Kategori · ${groupedSearch.matchedCategoryMs} (${groupedSearch.categoryMatches.length})',
-                                ),
-                              ),
-                              ...groupedSearch.categoryMatches.map(
-                                (p) => _DiscoverProductCard(
-                                  product: p,
-                                  skinType: skinType,
-                                  sensitivity: sensitivity,
-                                  showMatchScore: data.hasQuestionnaire,
-                                  isInCompare:
-                                      _compareList.any((c) => c.id == p.id),
-                                  onToggleCompare: () => _toggleCompare(p),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                            ],
-                            // SECTION 3: INGREDIENTS (INCI) STARTING WITH QUERY
-                            if (groupedSearch
-                                .matchedIngredients.isNotEmpty) ...[
-                              SectionHeader(
-                                title: context.tr(
-                                  'Ingredients · "${groupedSearch.query.toUpperCase()}..." (${groupedSearch.ingredientProductMatches.length})',
-                                  'Ramuan (INCI) · "${groupedSearch.query.toUpperCase()}..." (${groupedSearch.ingredientProductMatches.length})',
-                                ),
-                              ),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: groupedSearch.matchedIngredients
-                                    .map(
-                                      (ing) => LiquidGlassBox(
-                                        radius: 999,
-                                        blurSigma: 18,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 5,
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            const Icon(
-                                              Icons.science_outlined,
-                                              size: 13,
-                                              color: _pine,
-                                            ),
-                                            const SizedBox(width: 5),
-                                            Text(
-                                              ing,
-                                              style: const TextStyle(
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w600,
-                                                color: _inkDeep,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    )
-                                    .toList(),
-                              ),
-                              const SizedBox(height: 10),
-                              ...groupedSearch.ingredientProductMatches
-                                  .take(25)
-                                  .map(
-                                    (p) => _DiscoverProductCard(
+                              SliverPadding(
+                                padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+                                sliver: SliverList.builder(
+                                  itemCount: groupedSearch
+                                      .brandAndProductMatches.length,
+                                  itemBuilder: (context, i) {
+                                    final p = groupedSearch
+                                        .brandAndProductMatches[i];
+                                    return _DiscoverProductCard(
                                       product: p,
                                       skinType: skinType,
                                       sensitivity: sensitivity,
                                       showMatchScore: data.hasQuestionnaire,
-                                      isInCompare:
-                                          _compareList.any((c) => c.id == p.id),
+                                      isInCompare: _compareList
+                                          .any((c) => c.id == p.id),
                                       onToggleCompare: () => _toggleCompare(p),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                            // SECTION 2: BILINGUAL CATEGORY MATCHES (LAZY)
+                            if (groupedSearch.categoryMatches.isNotEmpty) ...[
+                              SliverPadding(
+                                padding: const EdgeInsets.symmetric(horizontal: 18),
+                                sliver: SliverToBoxAdapter(
+                                  child: SectionHeader(
+                                    title: context.tr(
+                                      'Category · ${groupedSearch.matchedCategoryEn} (${groupedSearch.categoryMatches.length})',
+                                      'Kategori · ${groupedSearch.matchedCategoryMs} (${groupedSearch.categoryMatches.length})',
                                     ),
                                   ),
+                                ),
+                              ),
+                              SliverPadding(
+                                padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+                                sliver: SliverList.builder(
+                                  itemCount:
+                                      groupedSearch.categoryMatches.length,
+                                  itemBuilder: (context, i) {
+                                    final p = groupedSearch.categoryMatches[i];
+                                    return _DiscoverProductCard(
+                                      product: p,
+                                      skinType: skinType,
+                                      sensitivity: sensitivity,
+                                      showMatchScore: data.hasQuestionnaire,
+                                      isInCompare: _compareList
+                                          .any((c) => c.id == p.id),
+                                      onToggleCompare: () => _toggleCompare(p),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                            // SECTION 3: INGREDIENTS (INCI) STARTING WITH QUERY (LAZY)
+                            if (groupedSearch
+                                .matchedIngredients.isNotEmpty) ...[
+                              SliverPadding(
+                                padding: const EdgeInsets.symmetric(horizontal: 18),
+                                sliver: SliverToBoxAdapter(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      SectionHeader(
+                                        title: context.tr(
+                                          'Ingredients · "${groupedSearch.query.toUpperCase()}..." (${groupedSearch.ingredientProductMatches.length})',
+                                          'Ramuan (INCI) · "${groupedSearch.query.toUpperCase()}..." (${groupedSearch.ingredientProductMatches.length})',
+                                        ),
+                                      ),
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 6,
+                                        children: groupedSearch
+                                            .matchedIngredients
+                                            .map(
+                                              (ing) => LiquidGlassBox(
+                                                radius: 999,
+                                                blurSigma: 18,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 10,
+                                                  vertical: 5,
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    const Icon(
+                                                      Icons.science_outlined,
+                                                      size: 13,
+                                                      color: _pine,
+                                                    ),
+                                                    const SizedBox(width: 5),
+                                                    Text(
+                                                      ing,
+                                                      style: const TextStyle(
+                                                        fontSize: 11.5,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: _inkDeep,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            )
+                                            .toList(),
+                                      ),
+                                      const SizedBox(height: 10),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              SliverPadding(
+                                padding: const EdgeInsets.symmetric(horizontal: 18),
+                                sliver: SliverList.builder(
+                                  itemCount: groupedSearch
+                                      .ingredientProductMatches.length
+                                      .clamp(0, 25),
+                                  itemBuilder: (context, i) {
+                                    final p = groupedSearch
+                                        .ingredientProductMatches[i];
+                                    return _DiscoverProductCard(
+                                      product: p,
+                                      skinType: skinType,
+                                      sensitivity: sensitivity,
+                                      showMatchScore: data.hasQuestionnaire,
+                                      isInCompare: _compareList
+                                          .any((c) => c.id == p.id),
+                                      onToggleCompare: () => _toggleCompare(p),
+                                    );
+                                  },
+                                ),
+                              ),
                             ],
                           ],
                         ] else if (visibleProducts.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 24),
-                            child: EmptyState(
-                              icon: Icons.search_off_rounded,
-                              title: context.tr(
-                                'No matching products',
-                                'Tiada produk dijumpai',
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 24,
+                            ),
+                            sliver: SliverToBoxAdapter(
+                              child: EmptyState(
+                                icon: Icons.search_off_rounded,
+                                title: context.tr(
+                                  'No matching products',
+                                  'Tiada produk dijumpai',
+                                ),
+                                message: context.tr(
+                                  'Try clearing your search, switching category, or browsing all catalogue items.',
+                                  'Cuba kosongkan carian, tukar kategori, atau lihat semua produk dalam katalog.',
+                                ),
+                                actionLabel: !useFull
+                                    ? context.tr(
+                                        'Browse all products',
+                                        'Lihat semua produk',
+                                      )
+                                    : context.tr('Update quiz', 'Kemas kini kuiz'),
+                                onAction: !useFull
+                                    ? () => setState(() {
+                                          _browseAllCatalogue = true;
+                                          _selectedCategory = 'All';
+                                          _searchQuery = '';
+                                        })
+                                    : widget.onQuestionnaireTap,
                               ),
-                              message: context.tr(
-                                'Try clearing your search, switching category, or browsing all catalogue items.',
-                                'Cuba kosongkan carian, tukar kategori, atau lihat semua produk dalam katalog.',
-                              ),
-                              actionLabel: !useFull
-                                  ? context.tr(
-                                      'Browse all products',
-                                      'Lihat semua produk',
-                                    )
-                                  : context.tr('Update quiz', 'Kemas kini kuiz'),
-                              onAction: !useFull
-                                  ? () => setState(() {
-                                        _browseAllCatalogue = true;
-                                        _selectedCategory = 'All';
-                                        _searchQuery = '';
-                                      })
-                                  : widget.onQuestionnaireTap,
                             ),
                           )
                         else ...[
-                          if (topPick != null) ...[
-                            _TopPickHero(
-                              product: topPick,
-                              skinType: skinType,
-                              sensitivity: sensitivity,
-                              isInCompare:
-                                  _compareList.any((p) => p.id == topPick.id),
-                              onToggleCompare: () => _toggleCompare(topPick),
-                            ),
-                            const SizedBox(height: 18),
-                          ],
-                          if (listProducts.isNotEmpty) ...[
-                            SectionHeader(
-                              title: useFull
-                                  ? context.tr(
-                                      '${data.retailerName} (${listProducts.length})',
-                                      'Katalog ${data.retailerName} (${listProducts.length})',
-                                    )
-                                  : context.tr(
-                                      'More tailored picks (${listProducts.length})',
-                                      'Lagi cadangan sesuai (${listProducts.length})',
-                                    ),
-                              actionLabel: context.tr(
-                                'Tap Compare on 2–3 items',
-                                'Pilih 2–3 untuk banding',
-                              ),
-                            ),
-                            ...List.generate(listProducts.length, (i) {
-                              final product = listProducts[i];
-                              return FadeSlideIn(
-                                index: i.clamp(0, 6),
-                                child: _DiscoverProductCard(
-                                  product: product,
+                          if (topPick != null)
+                            SliverPadding(
+                              padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                              sliver: SliverToBoxAdapter(
+                                child: _TopPickHero(
+                                  product: topPick,
                                   skinType: skinType,
                                   sensitivity: sensitivity,
-                                  showMatchScore: data.hasQuestionnaire,
                                   isInCompare: _compareList
-                                      .any((p) => p.id == product.id),
+                                      .any((p) => p.id == topPick.id),
                                   onToggleCompare: () =>
-                                      _toggleCompare(product),
+                                      _toggleCompare(topPick),
                                 ),
-                              );
-                            }),
+                              ),
+                            ),
+                          if (listProducts.isNotEmpty) ...[
+                            SliverPadding(
+                              padding: const EdgeInsets.symmetric(horizontal: 18),
+                              sliver: SliverToBoxAdapter(
+                                child: SectionHeader(
+                                  title: useFull
+                                      ? context.tr(
+                                          '${data.retailerName} (${listProducts.length})',
+                                          'Katalog ${data.retailerName} (${listProducts.length})',
+                                        )
+                                      : context.tr(
+                                          'More tailored picks (${listProducts.length})',
+                                          'Lagi cadangan sesuai (${listProducts.length})',
+                                        ),
+                                  actionLabel: context.tr(
+                                    'Tap Compare on 2–3 items',
+                                    'Pilih 2–3 untuk banding',
+                                  ),
+                                ),
+                              ),
+                            ),
+                            // TRUE LAZY VIRTUALIZATION: only builds the ~4 visible cards!
+                            SliverPadding(
+                              padding: const EdgeInsets.symmetric(horizontal: 18),
+                              sliver: SliverList.builder(
+                                itemCount: listProducts.length,
+                                itemBuilder: (context, i) {
+                                  final product = listProducts[i];
+                                  return _DiscoverProductCard(
+                                    product: product,
+                                    skinType: skinType,
+                                    sensitivity: sensitivity,
+                                    showMatchScore: data.hasQuestionnaire,
+                                    isInCompare: _compareList
+                                        .any((p) => p.id == product.id),
+                                    onToggleCompare: () =>
+                                        _toggleCompare(product),
+                                  );
+                                },
+                              ),
+                            ),
                           ],
-                          const SizedBox(height: 12),
-                          _buildDisclaimer(context),
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+                            sliver: SliverToBoxAdapter(
+                              child: _buildDisclaimer(context),
+                            ),
+                          ),
                         ],
+                        SliverToBoxAdapter(
+                          child: SizedBox(
+                            height: _compareList.isNotEmpty ? 196 : 124,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -1147,7 +1232,8 @@ class DiscoverScreenState extends State<DiscoverScreen> {
                       bottom: 96,
                       child: LiquidGlassBox(
                         radius: 26,
-                        blurSigma: 30,
+                        blurSigma: 22,
+                        enableBackdropBlur: true,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 11,

@@ -147,7 +147,8 @@ class _FloatingNavBar extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(14, 0, 14, 12 + bottomInset),
       child: LiquidGlassBox(
         radius: 999,
-        blurSigma: 28,
+        blurSigma: 22,
+        enableBackdropBlur: true,
         padding: const EdgeInsets.all(5),
         gradient: LinearGradient(
           colors: [

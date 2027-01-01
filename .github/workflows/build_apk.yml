@@ -41,22 +41,22 @@ jobs:
         run: flutter build apk --release --android-skip-build-dependency-validation
 
       - name: Rename Release APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk SkinAtelier-v4.9-Ready-To-Install.apk
+        run: cp build/app/outputs/flutter-apk/app-release.apk SkinAtelier-v4.9.1-Ready-To-Install.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SkinAtelier-v4.9-Ready-To-Install-APK
-          path: SkinAtelier-v4.9-Ready-To-Install.apk
+          name: SkinAtelier-v4.9.1-Ready-To-Install-APK
+          path: SkinAtelier-v4.9.1-Ready-To-Install.apk
 
-      - name: Publish to GitHub Release (v4.9)
+      - name: Publish to GitHub Release (v4.9.1)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v4.9 >/dev/null 2>&1; then
-            gh release upload v4.9 SkinAtelier-v4.9-Ready-To-Install.apk --clobber
+          if gh release view v4.9.1 >/dev/null 2>&1; then
+            gh release upload v4.9.1 SkinAtelier-v4.9.1-Ready-To-Install.apk --clobber
           else
-            gh release create v4.9 SkinAtelier-v4.9-Ready-To-Install.apk \
-              --title "Skin Atelier v4.9 — 1,174 Products (inc. AXIS-Y), Fixed Web+APK Scan/OCR & New Logo" \
-              --notes "Android Release APK for Skin Atelier v4.9 with 1,174 facial products across 43 brands (including 12 AXIS-Y SKUs), fixed Android ML Kit ProGuard & INTERNET permissions, new Skin Atelier home screen logo, and 100% Skin Atelier branding."
+            gh release create v4.9.1 SkinAtelier-v4.9.1-Ready-To-Install.apk \
+              --title "Skin Atelier v4.9.1 — 60fps Turbo Performance + 1,174 Products" \
+              --notes "60fps performance overhaul: lazy SliverList.builder for 1,174 products, static JSON memory cache, lightweight scrolling glass, 12 AXIS-Y SKUs, fixed Web+APK Scan/OCR, and new Skin Atelier home screen logo."
           fi
