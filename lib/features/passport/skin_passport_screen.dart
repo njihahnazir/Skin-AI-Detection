@@ -180,7 +180,7 @@ class _SkinPassportScreenState extends State<SkinPassportScreen> {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     const Text(
-                                      'SKINAI PASSPORT',
+                                      'SKIN ATELIER PASSPORT',
                                       style: TextStyle(
                                         color: Color(0xFFE5DAC0),
                                         fontSize: 11.2,

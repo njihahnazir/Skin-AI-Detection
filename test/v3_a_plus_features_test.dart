@@ -888,6 +888,22 @@ void main() {
       expect(bojReply.isGuardrailRefusal, isFalse);
       expect(bojReply.text.toUpperCase(), contains('BEAUTY OF JOSEON'));
       expect(bojReply.text, contains('1. '));
+
+      final axisReply = SkinAssistantService.respond(
+        query: 'recommend axis-y dark spot serum',
+        products: products,
+        answers: const {'skinType': 'Combination', 'concerns': ['Dark spots']},
+        isMalay: false,
+      );
+      expect(axisReply.isGuardrailRefusal, isFalse);
+      expect(axisReply.text.toUpperCase(), contains('AXIS-Y'));
+
+      final axisBottle = BottleMatchHelper.classifyAndMatch(
+        'AXIS-Y Dark Spot Correcting Glow Serum 5ml',
+        products,
+      );
+      expect(axisBottle.mode, BottleScanMode.catalogueMatch);
+      expect(axisBottle.matchedProducts.first.brand.toUpperCase(), 'AXIS-Y');
     });
   });
 }

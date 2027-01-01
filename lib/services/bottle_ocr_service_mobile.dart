@@ -4,12 +4,40 @@ import 'dart:typed_data';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'bottle_match_helper.dart';
+
+class BottleOcrOutcome {
+  final String text;
+  final BottleImageQuality? quality;
+  final String? error;
+
+  const BottleOcrOutcome({
+    required this.text,
+    this.quality,
+    this.error,
+  });
+}
+
 class BottleOcrService {
   final TextRecognizer _recognizer = TextRecognizer(
     script: TextRecognitionScript.latin,
   );
 
   bool get isNativeOcrSupported => true;
+
+  Future<BottleOcrOutcome> extractWithQuality({
+    String? filePath,
+    Uint8List? imageBytes,
+  }) async {
+    final quality = (imageBytes != null && imageBytes.isNotEmpty)
+        ? BottleMatchHelper.assessImageQuality(imageBytes)
+        : null;
+    final text = await extractText(
+      filePath: filePath,
+      imageBytes: imageBytes,
+    );
+    return BottleOcrOutcome(text: text, quality: quality);
+  }
 
   /// Runs 100% offline Google ML Kit OCR on a captured bottle label image.
   Future<String> extractText({

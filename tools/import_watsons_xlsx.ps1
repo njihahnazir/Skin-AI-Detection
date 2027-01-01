@@ -13,7 +13,8 @@
 param(
   [string]$XlsxPath = "$PSScriptRoot\Dataset_Product_Watsons_CLEAN_FINAL.xlsx",
   [string]$CatalogPath = "$PSScriptRoot\..\assets\data\skinai_watsons_catalog_v1.json",
-  [string]$OverridesPath = "$PSScriptRoot\watsons_enrichment_overrides.json"
+  [string]$OverridesPath = "$PSScriptRoot\watsons_enrichment_overrides.json",
+  [string]$ExtraCatalogPath = "$PSScriptRoot\axis_y_verified_catalog.json"
 )
 
 Set-StrictMode -Version Latest
@@ -517,6 +518,53 @@ foreach ($r in $xml.SelectNodes("//x:sheetData/x:row", $ns)) {
   if ($bp) { $bpToIdx[$bp] = $idx }
   if ($nk) { $keyToIdx[$nk] = $idx }
   $addedCount++
+}
+
+# 2b. Merge verified supplementary brand catalog (e.g. AXIS-Y Malaysia lineup)
+$extraAddedCount = 0
+if ($ExtraCatalogPath -and (Test-Path $ExtraCatalogPath)) {
+  $extraJson = Get-Content -Raw -Encoding UTF8 $ExtraCatalogPath | ConvertFrom-Json
+  foreach ($ep in $extraJson.products) {
+    $brand = Normalize-Brand $ep.brand
+    $cleanName = $ep.name.Trim()
+    $nk = Norm-Key $brand $cleanName
+    if ($keyToIdx.ContainsKey($nk)) { continue }
+    $inciNames = @(Split-InciList $ep.fullIngredients)
+    if ($inciNames.Count -lt 2) { continue }
+    $dummyVer = 0
+    $compactIngs = Build-CompactIngredients $inciNames $ingFuncLookup ([ref]$dummyVer)
+    $cat = Normalize-Category $ep.category
+    $size = Extract-Size $cleanName
+    $priceVal = [math]::Round([double]$ep.priceRM, 2)
+    $maxIdNum++
+    $prodId = "WAT-{0:D4}" -f $maxIdNum
+    $newProd = [ordered]@{
+      product_id = $prodId
+      product_name = $cleanName
+      brand = $brand
+      category = $cat
+      product_size = $size
+      price_current_rm = $priceVal
+      price_regular_rm = $priceVal
+      price_retrieved_date = (Get-Date -Format "yyyy-MM-dd")
+      skin_type_as_listed = if ($ep.listedSkinType) { $ep.listedSkinType } else { "All skin types" }
+      skin_concerns_as_listed = if ($ep.listedConcerns) { $ep.listedConcerns } else { $null }
+      product_description = if ($ep.description) { $ep.description } else { "" }
+      how_to_use = if ($ep.usage) { $ep.usage } else { "" }
+      warnings = "External use only. Patch test before first use and stop use if irritation occurs."
+      source_url = if ($ep.sourceUrl) { $ep.sourceUrl } else { "" }
+      image_url = $null
+      source_type = "Watsons Malaysia Excel Dataset"
+      data_status = "Verified Official INCI (AXIS-Y MY)"
+      is_face_product = $true
+      ingredients = @($compactIngs)
+    }
+    $idx = $existingProducts.Count
+    $existingProducts.Add($newProd)
+    $keyToIdx[$nk] = $idx
+    $extraAddedCount++
+  }
+  Write-Host "Merged verified supplementary brand products (AXIS-Y): $extraAddedCount"
 }
 
 # 3. Recompute metadata and save

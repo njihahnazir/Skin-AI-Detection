@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
@@ -191,10 +192,20 @@ class _FaceScanScreenState extends State<FaceScanScreen>
         ),
       );
 
+      Uint8List? previewBytes = bytes;
+      if (kIsWeb && savedPath.startsWith('data:image/')) {
+        final commaIdx = savedPath.indexOf(',');
+        if (commaIdx > 0) {
+          try {
+            previewBytes = base64Decode(savedPath.substring(commaIdx + 1));
+          } catch (_) {}
+        }
+      }
+
       if (!mounted) return;
       setState(() {
         _savedImagePath = savedPath;
-        _capturedImageBytes = bytes;
+        _capturedImageBytes = previewBytes;
         _prediction = prediction;
         _latestRecord = record;
       });

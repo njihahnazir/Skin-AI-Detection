@@ -41,22 +41,22 @@ jobs:
         run: flutter build apk --release --android-skip-build-dependency-validation
 
       - name: Rename Release APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk SkinAtelier-v4.8-Ready-To-Install.apk
+        run: cp build/app/outputs/flutter-apk/app-release.apk SkinAtelier-v4.9-Ready-To-Install.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SkinAtelier-v4.8-Ready-To-Install-APK
-          path: SkinAtelier-v4.8-Ready-To-Install.apk
+          name: SkinAtelier-v4.9-Ready-To-Install-APK
+          path: SkinAtelier-v4.9-Ready-To-Install.apk
 
-      - name: Publish to GitHub Release (v4.8)
+      - name: Publish to GitHub Release (v4.9)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v4.8 >/dev/null 2>&1; then
-            gh release upload v4.8 SkinAtelier-v4.8-Ready-To-Install.apk --clobber
+          if gh release view v4.9 >/dev/null 2>&1; then
+            gh release upload v4.9 SkinAtelier-v4.9-Ready-To-Install.apk --clobber
           else
-            gh release create v4.8 SkinAtelier-v4.8-Ready-To-Install.apk \
-              --title "Skin Atelier v4.8 — 1,162 Watsons MY Products" \
-              --notes "Android Release APK for Skin Atelier v4.8 (1,162 facial products across 42 Watsons MY brands, full Skin Atelier branding, dynamic 42-brand SkinBot, and verified INCI analysis)."
+            gh release create v4.9 SkinAtelier-v4.9-Ready-To-Install.apk \
+              --title "Skin Atelier v4.9 — 1,174 Products (inc. AXIS-Y), Fixed Web+APK Scan/OCR & New Logo" \
+              --notes "Android Release APK for Skin Atelier v4.9 with 1,174 facial products across 43 brands (including 12 AXIS-Y SKUs), fixed Android ML Kit ProGuard & INTERNET permissions, new Skin Atelier home screen logo, and 100% Skin Atelier branding."
           fi

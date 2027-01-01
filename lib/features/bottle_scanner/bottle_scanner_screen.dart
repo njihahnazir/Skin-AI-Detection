@@ -240,21 +240,33 @@ class _BottleScannerScreenState extends State<BottleScannerScreen> {
       }
 
       final bytes = await picked.readAsBytes();
-      final quality = BottleMatchHelper.assessImageQuality(bytes);
-
       if (!mounted) return;
       setState(() {
         _capturedBytes = bytes;
-        _qualityCheck = quality;
       });
 
-      // Run real on-device OCR (ML Kit on Android, Tesseract.js WASM on Web)
-      final extracted = await _ocr.extractText(
+      // Run real on-device OCR + fast quality check (native <canvas> on Web to avoid
+      // freezing mobile browsers on 12MP photos; Google ML Kit on Android)
+      final ocrRes = await _ocr.extractWithQuality(
         filePath: picked.path,
         imageBytes: bytes,
       );
 
       if (!mounted) return;
+      if (ocrRes.quality != null) {
+        setState(() {
+          _qualityCheck = ocrRes.quality;
+        });
+      }
+      if (ocrRes.error != null && ocrRes.error!.isNotEmpty && ocrRes.text.isEmpty) {
+        setState(() {
+          _isScanning = false;
+          _errorNotice = ocrRes.error;
+        });
+        return;
+      }
+
+      final extracted = ocrRes.text;
       final outcome = BottleMatchHelper.classifyAndMatch(extracted, _catalogue);
 
       setState(() {

@@ -675,7 +675,7 @@ class HomeScreenState extends State<HomeScreen> {
                       context,
                       quizSkinType: quizSkinType,
                       scan: scan,
-                      totalProducts: data?.totalProducts ?? 1162,
+                      totalProducts: data?.totalProducts ?? 1174,
                       retailerName: data?.retailerName ?? 'Watsons Malaysia',
                     ),
                   ),
@@ -879,8 +879,8 @@ class HomeScreenState extends State<HomeScreen> {
                                 onTap: widget.onDiscoverTap,
                                 child: Text(
                                   context.tr(
-                                    'All ${data?.totalProducts ?? 1162}',
-                                    'Semua ${data?.totalProducts ?? 1162}',
+                                    'All ${data?.totalProducts ?? 1174}',
+                                    'Semua ${data?.totalProducts ?? 1174}',
                                   ),
                                   style: const TextStyle(
                                     fontSize: 12.5,
@@ -1005,8 +1005,8 @@ class HomeScreenState extends State<HomeScreen> {
                               children: [
                                 Text(
                                   context.tr(
-                                    'Browse all ${data?.totalProducts ?? 1162} products',
-                                    'Lihat semua ${data?.totalProducts ?? 1162} produk',
+                                    'Browse all ${data?.totalProducts ?? 1174} products',
+                                    'Lihat semua ${data?.totalProducts ?? 1174} produk',
                                   ),
                                   style: const TextStyle(
                                     fontSize: 13,

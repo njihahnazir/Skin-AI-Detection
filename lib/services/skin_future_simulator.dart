@@ -214,7 +214,7 @@ class SkinFutureSimulator {
         final sg = smoothG[idx];
         final sb = smoothB[idx];
 
-        // --- A. WITH SKINAI ROUTINE (+5 YEARS GLOW & YOUTH) ---
+        // --- A. WITH SKIN ATELIER ROUTINE (+5 YEARS GLOW & YOUTH) ---
         // 1) Surface smoothing (blemishes, pores, fine lines softened)
         final blend = m * smoothStrength;
         var rr = r0 * (1.0 - blend) + sr * blend;

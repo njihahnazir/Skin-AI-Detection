@@ -218,8 +218,8 @@ class UserGuideSheet extends StatelessWidget {
                           'Teroka Produk, Banding & Pasport QR',
                         ),
                         desc: context.tr(
-                          'Browse 1,162 Watsons MY products, tap any item to decode INCI, compare 2 to 3 items side-by-side, or generate your shareable QR Digital Skin Passport.',
-                          'Teroka 1,162 produk Watsons MY, tekan produk untuk semak INCI, banding 2 hingga 3 produk sebelah-menyebelah, atau jana Pasport Kulit Digital QR anda.',
+                          'Browse 1,174 Watsons MY products, tap any item to decode INCI, compare 2 to 3 items side-by-side, or generate your shareable QR Digital Skin Passport.',
+                          'Teroka 1,174 produk Watsons MY, tekan produk untuk semak INCI, banding 2 hingga 3 produk sebelah-menyebelah, atau jana Pasport Kulit Digital QR anda.',
                         ),
                         cta: context.tr(
                           'Explore Matched Products',
