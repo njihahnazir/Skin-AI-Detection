@@ -1,4 +1,4 @@
-// SkinAI ONNX Runtime Web Bridge (100% On-Device Browser Inference)
+// Skin Atelier ONNX Runtime Web Bridge (100% On-Device Browser Inference)
 // Runs the exact same PyTorch->ONNX CNN (skinai_skin_type_v2.onnx) on iPhone,
 // iPad, Android, Mac, and Windows browsers with zero cloud image upload.
 (function () {
@@ -42,6 +42,10 @@
       const modelUrl = 'assets/assets/models/skinai_skin_type_v2.onnx';
       sessionPromise = window.ort.InferenceSession.create(modelUrl, {
         executionProviders: ['wasm'],
+      }).catch(err => {
+        // Reset cached promise on transient network error so retry succeeds without reload
+        sessionPromise = null;
+        throw err;
       });
     }
     return await sessionPromise;
@@ -51,7 +55,7 @@
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('Unable to decode face image in browser.'));
+      img.onerror = () => reject(new Error('Unable to decode face image in browser. Please upload a JPG or PNG photo.'));
       img.src = dataUrl;
     });
   }
@@ -59,7 +63,7 @@
   window.skinaiRunOnnxWeb = async function (dataUrl) {
     try {
       const img = await loadImage(dataUrl);
-      // Center-square face ROI crop into 224x224 canvas
+      // Center-square face ROI crop into 224x224 canvas (fast native GPU resize even for 12MP phone photos)
       const size = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
       const sx = Math.max(0, Math.floor(((img.naturalWidth || img.width) - size) / 2));
       const sy = Math.max(0, Math.floor(((img.naturalHeight || img.height) - size) / 2.4));
@@ -99,7 +103,7 @@
         probabilities[CLASS_NAMES[i]] = Number((raw[i] * 100).toFixed(2));
       }
 
-      const previewDataUrl = canvas.toDataURL('image/jpeg', 0.80);
+      const previewDataUrl = canvas.toDataURL('image/jpeg', 0.85);
 
       // Optional 2nd trained CNN model for Acne / Redness / Dark Spots
       let concernsCues = null;
